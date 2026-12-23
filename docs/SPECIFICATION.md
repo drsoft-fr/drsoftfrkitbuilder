@@ -445,12 +445,13 @@ rolls back its transaction and leaves the shop as it was.
 
 ## 11. Compatibility notes
 
-Checked in 8.2.7, to check in 8.1.x and 9.0.x
-([PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md)):
+Checked in 8.2.7, 9.0.3, 9.1.5 and 9.2.0-rc.1; 8.1.x to confirm on a shop
+([PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md) §6):
 
-- PrestaShop 8.1 and 8.2 run Symfony 4.4; 9.x runs Symfony 6.4. Admin controllers, service
-  definitions and Twig templates must work on both: base admin controller class on 9.x still to
-  check; services declared in YAML.
+- PrestaShop 8.x runs Symfony 4.4, Doctrine DBAL 2.13, Twig 3.4; 9.x runs Symfony 6.4, DBAL 3.9.
+  Code at PHP 8.1 language level, DBAL calls valid in both, Twig 3.4 features only.
+- Admin controllers extend `FrameworkBundleAdminController` (present in 8.x and 9.x, deprecated
+  in 9.0) with constructor-injected services; services declared in YAML.
 - Combination CQRS commands (create, update, stock, delete) and their setters.
 - `actionUpdateQuantity` with `delta_quantity` on every stock write, without the order.
 - Order hooks around the stock writes (creation, state change, edition, refund and return).

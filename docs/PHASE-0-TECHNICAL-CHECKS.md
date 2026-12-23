@@ -5,9 +5,11 @@ File paths are relative to the PrestaShop root.
 
 | Version | Status |
 |---|---|
-| 8.2.7 | Checked (this note) |
-| 8.1.x | To check: same files, same questions |
-| 9.0.x | To check: same files, same questions |
+| 8.2.7 | Checked (§1 to §5) |
+| 9.0.3, 9.1.5, 9.2.0-rc.1 | Checked: same answers, differences in §6 |
+| 8.1.x | Not checked (no source at hand). Same major version and same Symfony as 8.2: to confirm on an 8.1 shop in phase 1 |
+
+Line numbers change between versions; the answers below name methods, not lines.
 
 ## 1. Stock changes of a kit combination in an order context
 
@@ -120,11 +122,16 @@ Commands available in 8.2.7 (`src/Core/Domain/Product/Combination/Command/`):
 ## 4. Admin controllers
 
 - 8.2.7 runs Symfony 4.4. `PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController` is the
-  base class; some of its helpers are deprecated since 8.0 or 8.1 (e.g. use
+  only base class; some of its helpers are deprecated since 8.0 or 8.1 (e.g. use
   `$this->getConfiguration()`).
-- 9.x: to check whether `FrameworkBundleAdminController` still exists and which base class
-  replaces it, and how services must be declared, before phase 1. If one base class cannot serve
-  both, the module keeps a thin base controller of its own per major version.
+- 9.x runs Symfony 6.4 and adds `PrestaShopBundle\Controller\Admin\PrestaShopAdminController`
+  (service subscriber, typed context getters). `FrameworkBundleAdminController` is still there,
+  marked "deprecated since 9.0, to be removed in future versions (10+ at least)".
+- Decision: the module's controllers extend `FrameworkBundleAdminController`, the only class
+  present in both, and use only what works on both: rendering, JSON responses, redirects,
+  services **injected in the constructor** (controllers declared as services), never
+  `$this->get()`. Moving to `PrestaShopAdminController` is a task for when 8.x support is dropped.
+  The phase 1 skeleton checks one such controller on 8.2 and 9.x.
 
 ## 5. Performance
 
@@ -132,9 +139,39 @@ Not measured yet: it needs a running shop. To do at the start of phase 1 on a lo
 generate then update 300 combinations on one product through the commands above, and record time
 and memory.
 
-## 6. Changes made to the specification
+## 6. PrestaShop 9.x compared with 8.2.7
+
+| Point | 8.2.7 | 9.0.3 / 9.1.5 / 9.2.0-rc.1 |
+|---|---|---|
+| `actionUpdateQuantity` parameters | `id_product`, `id_product_attribute`, `quantity`, `delta_quantity`, `id_shop` | Same |
+| Stock write at order creation | `OrderDetail::updateProductQuantityInStock()`, skipped for canceled/error initial state; skipped for products under advanced stock | Same, without the advanced stock branch |
+| Order creation sequence | All orders of the cart created (stock written), then per order `actionValidateOrder`, then `changeIdOrderState()` | Same. 9.1 and 9.2 add a second creation branch (all packages in one order); both branches create every order before the `actionValidateOrder` loop |
+| State change | `actionOrderStatusUpdate` → stock writes → `actionOrderStatusPostUpdate` | Same |
+| Order edition | `actionOrderEdited` after the writes, in the update, add and delete handlers | Same |
+| Refund, return, cancel | `reinjectQuantity()` then `actionProductCancel` | Same |
+| Product and combination updates | Through `ObjectModel::update()`; `actionProductUpdate` and generic `actionObject…` hooks | Same |
+| Combination commands | 8 commands, same setters (`setImpactOnPrice`, `setImpactOnWeight`, `setReference`, `setIsDefault`, `setFixedQuantity`, `setDeltaQuantity`) | Same names, same constructor of `GenerateProductCombinationsCommand`; creator still skips existing combinations |
+| `Combination::setAttributes()` | Present | Present |
+| `displayAdminProductsExtra`, `displayAdminOrderMain`, `displayPDFDeliverySlip` | Present | Present |
+| Admin base controller | `FrameworkBundleAdminController` | `PrestaShopAdminController` added; `FrameworkBundleAdminController` deprecated (§4) |
+| Symfony | 4.4 | 6.4 |
+| Doctrine DBAL | 2.13 | 3.9 |
+| Twig | 3.4 | 3.20 to 3.27 |
+| PHP supported by the installer | 7.2.5 to 8.1 | 8.1 to 8.4 (9.0), 8.1 to 8.5 (9.1, 9.2) |
+
+Constraints for the code:
+
+- **PHP 8.1 language level only**: it is the only version all targets run (8.2.7 stops at PHP
+  8.1). No readonly classes, no DNF types, no constants in traits, no typed class constants.
+- **DBAL calls valid in 2.13 and 3.9**: `Connection::executeQuery()`, `executeStatement()`,
+  `fetchAllAssociative()`, `fetchAssociative()`, `fetchOne()`. The query builder is used to build
+  SQL only (`getSQL()`, `getParameters()`); its `executeQuery()` does not exist in 2.13 and its
+  `execute()` is deprecated in 3.x.
+- **Twig 3.4 features only** in templates.
+
+## 7. Changes made to the specification
 
 - §6.3 rewritten with the buffer / claim design of §1.3.
 - §10.2 hooks list completed (`actionOrderStatusUpdate`, `actionOrderEdited`,
   `actionObjectCombinationUpdateAfter`).
-- §11 updated with what was checked in 8.2.7.
+- §11 updated with what was checked in 8.2.7 and 9.x, and the code constraints of §6.

@@ -8,7 +8,7 @@ Status legend: `todo`, `in progress`, `done`.
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Technical checks (spike) | in progress — 8.2.7 done, 8.1.x and 9.0.x to check, performance to measure |
+| 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
 | 1 | Module skeleton | todo |
 | 2 | Domain: rules, formulas, composition | todo |
 | 3 | Model editor (back office) | todo |
@@ -23,22 +23,21 @@ Status legend: `todo`, `in progress`, `done`.
 
 Goal: remove the unknowns before writing the module. Throw-away code allowed.
 
-Answers: [PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md).
+Answers: [PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md). Read in 8.2.7, 9.0.3, 9.1.5
+and 9.2.0-rc.1.
 
-- [ ] List every path that changes a kit combination's stock in an order context (creation, state
-      change to cancelled / back to valid, order edition: add, remove, change quantity; returns
-      and partial refunds with restock) and check which ones fire `actionUpdateQuantity` with
-      `delta_quantity`, on 8.1, 8.2 and 9.x. *(8.2.7 done: every write fires it with a delta but
-      without the order; design changed to buffer / claim, spec §6.3.)*
-- [ ] Check which hooks fire when a component price or weight is changed from the new product
-      page (product and combination), on 8.1, 8.2 and 9.x. *(8.2.7 done.)*
-- [ ] Check the combination CQRS commands (create, update price/weight/reference, stock, delete)
-      on 8.1, 8.2 and 9.x, and how to add one attribute to an existing combination (§7.3 of the
-      specification). *(8.2.7 done.)*
-- [ ] Check the admin controller base class, service and Twig conventions that work on both
-      Symfony 4.4 (8.x) and 6.4 (9.x). *(8.2.7 done; 9.x to check.)*
-- [ ] Measure: generate and update 300 combinations on one product (time, memory, cache
-      clearing). *(Needs a running shop: start of phase 1.)*
+- [x] List every path that changes a kit combination's stock in an order context and check which
+      ones fire `actionUpdateQuantity` with `delta_quantity`. *(Every write fires it with a delta
+      but without the order; design changed to buffer / claim, spec §6.3.)*
+- [x] Check which hooks fire when a component price or weight is changed from the new product
+      page (product and combination).
+- [x] Check the combination CQRS commands and how to add one attribute to an existing
+      combination (§7.3 of the specification).
+- [x] Check the admin controller base class, service and Twig conventions that work on both
+      Symfony 4.4 (8.x) and 6.4 (9.x). *(`FrameworkBundleAdminController` with constructor
+      injection; PHP 8.1, DBAL and Twig constraints in the note §6.)*
+- [ ] ~~Measure 300 combinations~~ moved to phase 1 (needs a running shop).
+- [ ] ~~Check 8.1.x~~ moved to phase 1 (no source at hand).
 
 Done when: a short note in `docs/` records each answer and the chosen way for each path; the
 specification is updated where an assumption was wrong.
@@ -50,6 +49,9 @@ specification is updated where an assumption was wrong.
 - [ ] `_dev` Vite build for the admin editors (Vue 3, Pinia, PrimeVue, zod), output in `views/`.
 - [ ] `Makefile`: `test`, `package` (archive without `_dev`, tests, docs, hidden files).
 - [ ] French translations scaffold; README.
+- [ ] Install and run one admin controller on 8.1, 8.2 and 9.x (phase 0 decision, note §4).
+- [ ] Measure: generate then update 300 combinations on one product through the CQRS commands
+      (time, memory, cache clearing); record the result in the phase 0 note §5.
 
 Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
 back office pages open; `make package` builds an installable archive.
