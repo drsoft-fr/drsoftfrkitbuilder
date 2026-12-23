@@ -1,0 +1,7 @@
+admin_drsoft_fr_kit_builder_model_index:
+  path: /
+  methods: [ GET ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController::indexAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+    _legacy_link: AdminDrSoftFrKitBuilderModel

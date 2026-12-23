@@ -1,0 +1,37 @@
+###> composer ###
+composer.lock
+/vendor/
+###< composer ###
+
+###> log ###
+*.log
+###< log ###
+
+###> package ###
+/dist/
+###< package ###
+
+###> editors ###
+/.idea/
+/.vscode/
+###< editors ###
+
+###> prestashop ###
+config*.xml
+###< prestashop ###
+
+###> views (built by _dev) ###
+/views/.vite/*
+!/views/.vite/index.php
+/views/css/*
+!/views/css/index.php
+/views/img/*
+!/views/img/index.php
+/views/js/*
+!/views/js/index.php
+###< views ###
+
+/.env
+/.env.*
+*.sql.gz
+*.zip

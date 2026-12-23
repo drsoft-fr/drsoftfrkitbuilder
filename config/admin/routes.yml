@@ -1,0 +1,11 @@
+_admin_drsoft_fr_kit_builder_kit_routing:
+  resource: "routes/kit.yml"
+  prefix: /kits
+
+_admin_drsoft_fr_kit_builder_model_routing:
+  resource: "routes/model.yml"
+  prefix: /models
+
+_admin_drsoft_fr_kit_builder_diagnostic_routing:
+  resource: "routes/diagnostic.yml"
+  prefix: /diagnostics

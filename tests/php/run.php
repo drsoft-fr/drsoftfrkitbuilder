@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Checks that need no PrestaShop: run with `make test`, after `make build`.
+ */
+
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
+use DrSoftFr\Module\KitBuilder\Infrastructure\Asset\AssetManifest;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
+
+$checks = 0;
+$check = static function (bool $ok, string $message) use (&$checks): void {
+    ++$checks;
+    if (!$ok) {
+        throw new RuntimeException($message);
+    }
+};
+
+$root = dirname(__DIR__, 2);
+$sqlDir = $root . '/src/Infrastructure/Install/Resources/sql/';
+$install = (string) file_get_contents($sqlDir . 'install.sql');
+$uninstall = (string) file_get_contents($sqlDir . 'uninstall.sql');
+
+preg_match_all('/CREATE TABLE IF NOT EXISTS `_DB_PREFIX_([a-z_]+)`/', $install, $created);
+preg_match_all('/DROP TABLE IF EXISTS `_DB_PREFIX_([a-z_]+)`/', $uninstall, $dropped);
+preg_match_all('/REFERENCES `_DB_PREFIX_([a-z_]+)`/', $install, $referenced);
+
+$check($created[1] === TableNames::ALL, 'install.sql must create every table of TableNames::ALL, in that order.');
+$check(array_reverse($dropped[1]) === TableNames::ALL, 'uninstall.sql must drop every table, in reverse order.');
+$check(array_diff($referenced[1], TableNames::ALL) === [], 'Foreign keys must reference module tables only.');
+$check(!str_contains($install, 'ENGINE = InnoDB') && str_contains($install, '_MYSQL_ENGINE_'), 'The engine must come from _MYSQL_ENGINE_.');
+
+foreach (preg_split('/;\s*[\r\n]+/', trim($install)) as $statement) {
+    $check(1 === substr_count($statement, 'CREATE TABLE'), 'Each install statement must create one table.');
+}
+
+foreach (TableNames::ALL as $position => $table) {
+    preg_match('/CREATE TABLE IF NOT EXISTS `_DB_PREFIX_' . $table . '`(.*?)\) ENGINE/s', $install, $body);
+    preg_match_all('/REFERENCES `_DB_PREFIX_([a-z_]+)`/', $body[1] ?? '', $parents);
+
+    foreach ($parents[1] as $parent) {
+        $check(array_search($parent, TableNames::ALL, true) < $position, "$table must be created after $parent.");
+    }
+}
+
+$tmp = sys_get_temp_dir() . '/drsoftfrkitbuilder-manifest-' . getmypid() . '.json';
+file_put_contents($tmp, json_encode([
+    'src/js/admin/common/index.js' => [
+        'file' => 'js/admin-common-abc.js',
+        'css' => ['css/admin-common-def.css'],
+        'isEntry' => true,
+    ],
+]));
+$manifest = new AssetManifest($tmp, '../modules/drsoftfrkitbuilder/views/');
+$entry = $manifest->entry('src/js/admin/common/index.js');
+$check($entry['js'] === ['../modules/drsoftfrkitbuilder/views/js/admin-common-abc.js'], 'Entry scripts must be prefixed.');
+$check($entry['css'] === ['../modules/drsoftfrkitbuilder/views/css/admin-common-def.css'], 'Entry styles must be prefixed.');
+$check($manifest->entry('unknown.js') === ['js' => [], 'css' => []], 'An unknown entry must be empty.');
+unlink($tmp);
+
+$missing = new AssetManifest($tmp, '/');
+$check($missing->entry('src/js/admin/common/index.js') === ['js' => [], 'css' => []], 'A missing manifest must not fail.');
+
+echo "OK: $checks checks\n";

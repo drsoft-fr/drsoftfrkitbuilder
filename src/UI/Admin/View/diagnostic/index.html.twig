@@ -1,0 +1,72 @@
+{% extends '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/base.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block main %}
+    <div class="card">
+        <h3 class="card-header">{{ 'Environment'|trans }}</h3>
+        <div class="card-body">
+            <table class="table">
+                <tbody>
+                {% for check in checks %}
+                    <tr>
+                        <th scope="row">{{ check.label }}</th>
+                        <td>{{ check.value }}</td>
+                        <td class="text-right">
+                            {% if check.ok %}
+                                <span class="badge badge-success">{{ 'OK'|trans }}</span>
+                            {% else %}
+                                <span class="badge badge-danger">{{ 'To check'|trans }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <h3 class="card-header">{{ 'Combination benchmark'|trans }}</h3>
+        <div class="card-body">
+            <p>{{ 'Creates a temporary disabled product with N combinations, updates their price, weight and reference, then deletes it. Debug mode only.'|trans }}</p>
+
+            {% if benchmarkEnabled %}
+                <form method="post" action="{{ path('admin_drsoft_fr_kit_builder_diagnostic_benchmark') }}" class="form-inline">
+                    <label class="mr-2" for="kit-builder-benchmark-combinations">{{ 'Combinations'|trans }}</label>
+                    <input type="number" class="form-control mr-2" id="kit-builder-benchmark-combinations"
+                           name="combinations" min="1" max="{{ maxCombinations }}" value="{{ defaultCombinations }}">
+                    <button type="submit" class="btn btn-primary">{{ 'Run'|trans }}</button>
+                </form>
+            {% else %}
+                <div class="alert alert-info mb-0">{{ 'Enable debug mode to run the benchmark.'|trans }}</div>
+            {% endif %}
+
+            {% if result %}
+                <table class="table mt-3">
+                    <thead>
+                    <tr>
+                        <th>{{ 'Step'|trans }}</th>
+                        <th class="text-right">{{ 'Time (ms)'|trans }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for step, ms in result.steps %}
+                        <tr>
+                            <td><code>{{ step }}</code></td>
+                            <td class="text-right">{{ ms }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <p class="mb-0">
+                    {{ 'Combinations'|trans }}: {{ result.combinations }}
+                    - {{ 'Peak memory (MB)'|trans }}: {{ result.peak_memory_mb }}
+                </p>
+                {% if result.error %}
+                    <div class="alert alert-danger mt-3 mb-0">{{ result.error }}</div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

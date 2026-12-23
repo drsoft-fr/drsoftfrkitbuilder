@@ -1,0 +1,14 @@
+admin_drsoft_fr_kit_builder_diagnostic_index:
+  path: /
+  methods: [ GET ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\DiagnosticController::indexAction
+    _legacy_controller: AdminDrSoftFrKitBuilderDiagnostic
+    _legacy_link: AdminDrSoftFrKitBuilderDiagnostic
+
+admin_drsoft_fr_kit_builder_diagnostic_benchmark:
+  path: /benchmark
+  methods: [ POST ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\DiagnosticController::benchmarkAction
+    _legacy_controller: AdminDrSoftFrKitBuilderDiagnostic

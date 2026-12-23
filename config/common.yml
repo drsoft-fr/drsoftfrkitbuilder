@@ -1,0 +1,9 @@
+services:
+  _defaults:
+    public: true
+
+  drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Asset\AssetManifest
+    arguments:
+      - '%kernel.project_dir%/modules/drsoftfrkitbuilder/views/.vite/manifest.json'
+      - '../modules/drsoftfrkitbuilder/views/'

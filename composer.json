@@ -1,0 +1,45 @@
+{
+  "name": "drsoft-fr/drsoftfrkitbuilder",
+  "description": "PrestaShop module that builds and maintains kit products from rules: combinations, prices, weights, references and component stock.",
+  "license": "MIT",
+  "type": "prestashop-module",
+  "authors": [
+    {
+      "name": "drSoft.fr",
+      "email": "contact@drsoft.fr",
+      "homepage": "https://github.com/drsoft-fr"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "DrSoftFr\\Module\\KitBuilder\\": "src/"
+    },
+    "classmap": [
+      "drsoftfrkitbuilder.php"
+    ],
+    "exclude-from-classmap": []
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "DrSoftFr\\Module\\KitBuilder\\Tests\\": "tests/php/"
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.1.0"
+    },
+    "preferred-install": "dist",
+    "classmap-authoritative": true,
+    "optimize-autoloader": true,
+    "sort-packages": true,
+    "prepend-autoloader": false
+  },
+  "homepage": "https://github.com/drsoft-fr/drsoftfrkitbuilder",
+  "require": {
+    "php": ">=8.1",
+    "drsoft-fr/prestashop-module-helper": "^1.0"
+  },
+  "support": {
+    "issues": "https://github.com/drsoft-fr/drsoftfrkitbuilder/issues"
+  }
+}

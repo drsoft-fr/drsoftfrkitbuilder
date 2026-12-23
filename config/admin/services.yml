@@ -1,0 +1,33 @@
+imports:
+  - { resource: ../common.yml }
+
+services:
+  _defaults:
+    public: true
+    # Gives the controllers the container.service_subscriber tag: required by Symfony 6.4 (9.x).
+    autoconfigure: true
+
+  drsoft_fr.module.kit_builder.module:
+    class: drsoftfrkitbuilder
+    factory: [ 'Module', 'getInstanceByName' ]
+    arguments:
+      - 'drsoftfrkitbuilder'
+
+  DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController:
+    tags: [ 'controller.service_arguments' ]
+    arguments:
+      - '@drsoft_fr.module.kit_builder.module'
+      - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+
+  DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController:
+    tags: [ 'controller.service_arguments' ]
+    arguments:
+      - '@drsoft_fr.module.kit_builder.module'
+      - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+
+  DrSoftFr\Module\KitBuilder\UI\Admin\Controller\DiagnosticController:
+    tags: [ 'controller.service_arguments' ]
+    arguments:
+      - '@drsoft_fr.module.kit_builder.module'
+      - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+      - '@prestashop.core.command_bus'

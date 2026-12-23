@@ -44,14 +44,18 @@ specification is updated where an assumption was wrong.
 
 ## Phase 1 — Module skeleton
 
-- [ ] `drsoftfrkitbuilder.php`, `composer.json` (PSR-4 `DrSoftFr\Module\KitBuilder\`), `config/`
+- [x] `drsoftfrkitbuilder.php`, `composer.json` (PSR-4 `DrSoftFr\Module\KitBuilder\`), `config/`
       services and routes, installer (tables, tab Catalogue › Kit Builder, hooks), uninstaller.
-- [ ] `_dev` Vite build for the admin editors (Vue 3, Pinia, PrimeVue, zod), output in `views/`.
-- [ ] `Makefile`: `test`, `package` (archive without `_dev`, tests, docs, hidden files).
-- [ ] French translations scaffold; README.
+      Hooks are registered by the phases that use them.
+- [x] `_dev` Vite build for the admin editors (Vue 3, Pinia, PrimeVue, zod), output in `views/`.
+      One shared entry for now; the editors add theirs.
+- [x] `Makefile`: `assets`, `build`, `check`, `test`, `package` (archive without `_dev`, tests,
+      docs, hidden files).
+- [x] French translations scaffold; README.
 - [ ] Install and run one admin controller on 8.1, 8.2 and 9.x (phase 0 decision, note §4).
 - [ ] Measure: generate then update 300 combinations on one product through the CQRS commands
-      (time, memory, cache clearing); record the result in the phase 0 note §5.
+      (time, memory, cache clearing); record the result in the phase 0 note §5. Tool ready:
+      Diagnostics page, debug mode only.
 
 Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
 back office pages open; `make package` builds an installable archive.

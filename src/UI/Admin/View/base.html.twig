@@ -1,0 +1,27 @@
+{% extends '@PrestaShop/Admin/layout.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {% for href in assets.css|default([]) %}
+        <link rel="stylesheet" href="{{ asset(href) }}">
+    {% endfor %}
+{% endblock %}
+
+{% block content %}
+    <div id="drsoft-fr-kit-builder">
+        {% include '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/common/_nav.html.twig' %}
+
+        {% block main %}{% endblock %}
+
+        {% include '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/common/_footer.html.twig' %}
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% for src in assets.js|default([]) %}
+        <script type="module" src="{{ asset(src) }}"></script>
+    {% endfor %}
+{% endblock %}

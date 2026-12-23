@@ -1,0 +1,12 @@
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+<div class="card mt-3">
+    <div class="card-body">
+        <p class="my-0 text-center">
+            {{ 'Module:'|trans }} {{ module.name }} - v{{ module.version }}
+            - {{ 'Author:'|trans }} {{ module.author }}
+            - <a href="{{ module.moduleGithubRepositoryUrl }}" target="_blank" rel="noopener noreferrer">{{ 'GitHub repository'|trans }}</a>
+            - <a href="{{ module.moduleGithubIssuesUrl }}" target="_blank" rel="noopener noreferrer">{{ 'Report an issue'|trans }}</a>
+        </p>
+    </div>
+</div>

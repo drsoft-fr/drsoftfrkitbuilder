@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file original="drsoftfrkitbuilder" source-language="en" target-language="fr" datatype="plaintext">
+    <body>
+      <trans-unit id="63be3b882c42df189f2de8da1f7c97fa">
+        <source>drSoft.fr Kit Builder</source>
+        <target>drSoft.fr Kit Builder</target>
+      </trans-unit>
+      <trans-unit id="3e5ca2da5f0810f6945de5e592968a6d">
+        <source>Build and maintain kit products from rules: combinations, prices, weights, references and component stock.</source>
+        <target>Créez et maintenez des produits kits à partir de règles : déclinaisons, prix, poids, références et stock des composants.</target>
+      </trans-unit>
+      <trans-unit id="5f808b443bc1bdf4818e6c6d757c89a3">
+        <source>Uninstalling deletes the kit rules and the order compositions stored by the module. Kit products and their combinations are kept. Continue?</source>
+        <target>La désinstallation supprime les règles des kits et les compositions de commande enregistrées par le module. Les produits kits et leurs déclinaisons sont conservés. Continuer ?</target>
+      </trans-unit>
+      <trans-unit id="41ba31f9c3c2ab02cd89633d0edcbead">
+        <source>This module does not support multistore yet. Disable multistore before installing it.</source>
+        <target>Ce module ne gère pas encore le multiboutique. Désactivez le multiboutique avant de l’installer.</target>
+      </trans-unit>
+      <trans-unit id="c077a41fe3cd23221910cb17cd098907">
+        <source>Kits</source>
+        <target>Kits</target>
+      </trans-unit>
+      <trans-unit id="2a47c92646233263614c68c39059f770">
+        <source>Kit models</source>
+        <target>Modèles de kit</target>
+      </trans-unit>
+      <trans-unit id="36b64aad8a26246fe3ad4116a2b6f289">
+        <source>Diagnostics</source>
+        <target>Diagnostic</target>
+      </trans-unit>
+      <trans-unit id="d4f8f7131906853897d55e172313e6f6">
+        <source>No kit yet. Kits are products managed by a kit model.</source>
+        <target>Aucun kit pour l’instant. Un kit est un produit géré par un modèle de kit.</target>
+      </trans-unit>
+      <trans-unit id="182675e38d793e57475a5cb0d35282fc">
+        <source>No kit model yet. A kit model holds the rules shared by several kits.</source>
+        <target>Aucun modèle de kit pour l’instant. Un modèle de kit regroupe les règles communes à plusieurs kits.</target>
+      </trans-unit>
+      <trans-unit id="53b3cae42737979c884275593a01f468">
+        <source>Module:</source>
+        <target>Module :</target>
+      </trans-unit>
+      <trans-unit id="91401f053501b716b4a695b048c9b827">
+        <source>Author:</source>
+        <target>Auteur :</target>
+      </trans-unit>
+      <trans-unit id="4a6c7893abd7ef92fb09d3359e17324d">
+        <source>GitHub repository</source>
+        <target>Dépôt GitHub</target>
+      </trans-unit>
+      <trans-unit id="1ed0e75eff9abebaaab606a416c58707">
+        <source>Report an issue</source>
+        <target>Signaler un problème</target>
+      </trans-unit>
+      <trans-unit id="0ba29c6a1afacf586b03a26162c72274">
+        <source>Environment</source>
+        <target>Environnement</target>
+      </trans-unit>
+      <trans-unit id="c103bafd6451f1f08200bebff539606f">
+        <source>Multistore</source>
+        <target>Multiboutique</target>
+      </trans-unit>
+      <trans-unit id="6795ad22ab902e544cf736e6d438a905">
+        <source>Enabled (not supported)</source>
+        <target>Activé (non pris en charge)</target>
+      </trans-unit>
+      <trans-unit id="b9f5c797ebbf55adccdd8539a65a0241">
+        <source>Disabled</source>
+        <target>Désactivé</target>
+      </trans-unit>
+      <trans-unit id="7a088039e1de655ea8600bda17f4ad81">
+        <source>Module tables</source>
+        <target>Tables du module</target>
+      </trans-unit>
+      <trans-unit id="b88a5efb64bd9d1ad0bb2dc411b1c710">
+        <source>Missing:</source>
+        <target>Manquantes :</target>
+      </trans-unit>
+      <trans-unit id="614fa83bd767a4da499dc45cdd92ab64">
+        <source>Version in database</source>
+        <target>Version en base de données</target>
+      </trans-unit>
+      <trans-unit id="e0aa021e21dddbd6d8cecec71e9cf564">
+        <source>OK</source>
+        <target>OK</target>
+      </trans-unit>
+      <trans-unit id="22ebedb3dbd3ccc7a398e276f7492548">
+        <source>To check</source>
+        <target>À vérifier</target>
+      </trans-unit>
+      <trans-unit id="09ef3e961763b85470f1abaa6170dfdb">
+        <source>Combination benchmark</source>
+        <target>Test de performance des déclinaisons</target>
+      </trans-unit>
+      <trans-unit id="38ee17914fb4d9036caf7f70f7f778d1">
+        <source>Creates a temporary disabled product with N combinations, updates their price, weight and reference, then deletes it. Debug mode only.</source>
+        <target>Crée un produit temporaire désactivé avec N déclinaisons, met à jour leur prix, leur poids et leur référence, puis le supprime. Mode debug uniquement.</target>
+      </trans-unit>
+      <trans-unit id="b9208b03bcc9eb4a336258dcdcb66207">
+        <source>Combinations</source>
+        <target>Déclinaisons</target>
+      </trans-unit>
+      <trans-unit id="c5301693c4e792bcd5a479ef38fb8f8d">
+        <source>Run</source>
+        <target>Lancer</target>
+      </trans-unit>
+      <trans-unit id="d0e9dddf28446dad9e96bcf04dcd57d3">
+        <source>Enable debug mode to run the benchmark.</source>
+        <target>Activez le mode debug pour lancer le test.</target>
+      </trans-unit>
+      <trans-unit id="18fe9378e64ba15f33eec9b61a88cb7a">
+        <source>The benchmark is available in debug mode only.</source>
+        <target>Le test de performance n’est disponible qu’en mode debug.</target>
+      </trans-unit>
+      <trans-unit id="48c7c41b72e1d678923ce3571aa65b2d">
+        <source>Step</source>
+        <target>Étape</target>
+      </trans-unit>
+      <trans-unit id="758cba189e7a716d59e3abf9a3f7d14d">
+        <source>Time (ms)</source>
+        <target>Durée (ms)</target>
+      </trans-unit>
+      <trans-unit id="ffaf49df7ced26446878fed2b97dc1b7">
+        <source>Peak memory (MB)</source>
+        <target>Mémoire maximale (Mo)</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

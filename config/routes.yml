@@ -1,0 +1,3 @@
+_admin_drsoft_fr_kit_builder_routing:
+  resource: "admin/routes.yml"
+  prefix: /drsoft-fr/kit-builder

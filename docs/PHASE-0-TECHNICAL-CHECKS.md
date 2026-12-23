@@ -132,12 +132,38 @@ Commands available in 8.2.7 (`src/Core/Domain/Product/Combination/Command/`):
   services **injected in the constructor** (controllers declared as services), never
   `$this->get()`. Moving to `PrestaShopAdminController` is a task for when 8.x support is dropped.
   The phase 1 skeleton checks one such controller on 8.2 and 9.x.
+- Constructor: `FrameworkBundleAdminController::__construct()` exists in 8.2.7 only (deprecated
+  since 8.1; it only sets `$this->configuration`). It is gone in 9.x, so the module's controllers
+  never call `parent::__construct()`.
+- Container: 9.x (Symfony 6.4) throws when an `AbstractController` service has no container
+  ("did you forget to define it as a service subscriber?"); 8.2.7 (Symfony 4.4) injects it with a
+  deprecation. 9.x `ModuleControllerRegisterPass` autoconfigures module controllers, but finds
+  them by matching `class X extends FrameworkBundleAdminController` in the file text: a controller
+  that extends an intermediate base class is missed. So every controller extends
+  `FrameworkBundleAdminController` directly (shared code in a trait), and the module services set
+  `autoconfigure: true` as well.
+- Security: 9.x removes the `@ModuleActivated` annotation. `@AdminSecurity` stays: in 8.2.7 it is
+  the only form; in 9.x the docblock annotation is still read (deprecated) beside the new
+  `#[AdminSecurity]` attribute (`PrestaShopBundle\Security\Attribute\AdminSecurity`, absent from
+  8.x). The module uses the docblock annotation only, read by both. Switching to the attribute is
+  part of dropping 8.x.
+- Twig: the base template extends `@PrestaShop/Admin/layout.html.twig` and fills `content`,
+  `stylesheets` and `javascripts`, present in both layouts (8.2.7 builds it from the legacy Smarty
+  layout, 9.x from `Layout/default_layout.html.twig`).
 
 ## 5. Performance
 
-Not measured yet: it needs a running shop. To do at the start of phase 1 on a local shop:
-generate then update 300 combinations on one product through the commands above, and record time
-and memory.
+Not measured yet: it needs a running shop. Phase 1 adds the tool: Catalogue › Kit Builder ›
+Diagnostics › Combination benchmark (debug mode only). It creates a temporary attribute group with
+N values and a disabled product, runs `GenerateProductCombinationsCommand`, then one
+`UpdateCombinationCommand` per combination (price, weight, reference), then deletes both, and shows
+the time per step and the peak memory. Results to record here:
+
+| Version | Combinations | Generate (ms) | Update (ms) | Peak memory (MB) |
+|---|---|---|---|---|
+| 8.1 | 300 | | | |
+| 8.2 | 300 | | | |
+| 9.x | 300 | | | |
 
 ## 6. PrestaShop 9.x compared with 8.2.7
 
