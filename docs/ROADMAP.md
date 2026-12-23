@@ -1,0 +1,152 @@
+# drSoft.fr Kit Builder — Roadmap
+
+Companion of [SPECIFICATION.md](SPECIFICATION.md). Each phase ends with its checks passed on a
+local shop with a copy of real kit products, before the next one starts. Nothing touches a
+production shop before phase 8.
+
+Status legend: `todo`, `in progress`, `done`.
+
+| Phase | Content | Status |
+|---|---|---|
+| 0 | Technical checks (spike) | in progress — 8.2.7 done, 8.1.x and 9.0.x to check, performance to measure |
+| 1 | Module skeleton | todo |
+| 2 | Domain: rules, formulas, composition | todo |
+| 3 | Model editor (back office) | todo |
+| 4 | Kits, adoption and preview (dry run) | todo |
+| 5 | Publish, in-place sync, history and rollback | todo |
+| 6 | Automatic resync and stock of kits | todo |
+| 7 | Orders: composition, component stock, preparation | todo |
+| 8 | Migration of existing kits and go-live | todo |
+| 9 | v2 candidates | — |
+
+## Phase 0 — Technical checks
+
+Goal: remove the unknowns before writing the module. Throw-away code allowed.
+
+Answers: [PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md).
+
+- [ ] List every path that changes a kit combination's stock in an order context (creation, state
+      change to cancelled / back to valid, order edition: add, remove, change quantity; returns
+      and partial refunds with restock) and check which ones fire `actionUpdateQuantity` with
+      `delta_quantity`, on 8.1, 8.2 and 9.x. *(8.2.7 done: every write fires it with a delta but
+      without the order; design changed to buffer / claim, spec §6.3.)*
+- [ ] Check which hooks fire when a component price or weight is changed from the new product
+      page (product and combination), on 8.1, 8.2 and 9.x. *(8.2.7 done.)*
+- [ ] Check the combination CQRS commands (create, update price/weight/reference, stock, delete)
+      on 8.1, 8.2 and 9.x, and how to add one attribute to an existing combination (§7.3 of the
+      specification). *(8.2.7 done.)*
+- [ ] Check the admin controller base class, service and Twig conventions that work on both
+      Symfony 4.4 (8.x) and 6.4 (9.x). *(8.2.7 done; 9.x to check.)*
+- [ ] Measure: generate and update 300 combinations on one product (time, memory, cache
+      clearing). *(Needs a running shop: start of phase 1.)*
+
+Done when: a short note in `docs/` records each answer and the chosen way for each path; the
+specification is updated where an assumption was wrong.
+
+## Phase 1 — Module skeleton
+
+- [ ] `drsoftfrkitbuilder.php`, `composer.json` (PSR-4 `DrSoftFr\Module\KitBuilder\`), `config/`
+      services and routes, installer (tables, tab Catalogue › Kit Builder, hooks), uninstaller.
+- [ ] `_dev` Vite build for the admin editors (Vue 3, Pinia, PrimeVue, zod), output in `views/`.
+- [ ] `Makefile`: `test`, `package` (archive without `_dev`, tests, docs, hidden files).
+- [ ] French translations scaffold; README.
+
+Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
+back office pages open; `make package` builds an installable archive.
+
+## Phase 2 — Domain
+
+Plain PHP, no PrestaShop calls, unit-tested.
+
+- [ ] Model value objects: options, values, parameters, lines, resolvers, attribute mapping,
+      conditions, exclusions, settings.
+- [ ] Formula engine (§5.5): tokenizer, parser, evaluator, `line()` dependency graph and cycle
+      detection, clear error messages with position.
+- [ ] Option-set generator: cartesian product minus exclusions, signatures.
+- [ ] Composition resolver: per option set, lines → condition → resolver → component combination
+      (§5.4) → quantity; errors and warnings per option set.
+- [ ] Calculator: price, weight, reference, kit quantity from component data passed in.
+
+Done when: tests cover the example of §3 of the specification (120 option sets, expected
+compositions and totals) and every error case listed in §5.
+
+## Phase 3 — Model editor
+
+- [ ] Models grid (§9.1), duplicate, delete guard.
+- [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
+      advanced field with live validation, condition builder), Exclusions, Settings.
+- [ ] Save with structure validation and revision; JSON export and import.
+
+Done when: the example model of §3 can be built in the back office without typing any JSON, saved,
+exported, reimported identical, and an invalid formula or a cycle is refused with a clear message.
+
+## Phase 4 — Kits, adoption and preview
+
+- [ ] Kits grid (§9.3); attach a product to a model with parameter values.
+- [ ] Adoption analysis: match current combinations to option sets by signature; list create /
+      update / delete / unmatched.
+- [ ] Preview table (§7.1): composition, price, weight, reference, quantity, errors, differences
+      with the shop; filters; CSV export.
+- [ ] Product page block (§9.5), read-only.
+
+Done when: on a copy of a real kit product, the preview shows every combination with its
+composition and the difference with the current prices, and **nothing in the shop has changed**
+(checked by comparing the product's combinations before and after).
+
+## Phase 5 — Publish, sync, history, rollback
+
+- [ ] Publish (§7.2) in one transaction per kit, through CQRS commands; in-place update by
+      signature; creation; obsolete combinations deleted only when ticked.
+- [ ] Adding and removing an option on an existing kit (§7.3), keeping combination IDs.
+- [ ] Manual drift detection (§7.4).
+- [ ] Sync log with previous values and restore (§7.5); model revisions restore.
+
+Done when: on the local copy, publish then restore brings every combination back to its previous
+price, weight, reference and quantity; combination IDs and product URLs are unchanged after
+publish; adding an option keeps the existing IDs.
+
+## Phase 6 — Automatic resync and kit stock
+
+- [ ] `component_index` maintained at each publish.
+- [ ] Component price or weight change → kit marked "to resync" and auto-sync per setting.
+- [ ] Component stock change → kit combination quantities recomputed (§6.1); native "when out of
+      stock" setting respected (§6.2).
+- [ ] Component deleted or disabled → kit flagged, quantities 0.
+- [ ] Command-line full resync for cron.
+
+Done when: changing a component price in the product page updates the kits that use it (or flags
+them); setting a component stock to 0 makes the matching kit combinations unavailable when the
+product denies out-of-stock orders, and still orderable when it allows them.
+
+## Phase 7 — Orders
+
+- [ ] Order composition stored at order creation (§8).
+- [ ] Component stock mirrored on every order path found in phase 0 (§6.3); guard against
+      double application.
+- [ ] Back office order block "Components to prepare"; delivery slip option.
+
+Done when, on local test orders (offline payment): ordering 2 kits decreases each component by
+2 × its quantity; cancelling gives it back; editing the order quantity moves the difference; a
+return with restock gives it back; the order block and the delivery slip list the right
+components; changing the model afterwards does not change the past order's list.
+
+## Phase 8 — Migration and go-live
+
+- [ ] On a copy of the production database: build the models, adopt the existing kit products,
+      export the preview CSV (old price → new price per combination) for the shop owner to check.
+- [ ] Fix rules until the owner accepts the prices; decide what to do with combinations whose
+      option set no longer exists.
+- [ ] Production: database dump and file archive first, install, adopt, publish one kit, check
+      product page, cart, shipping cost and a test order; then the other kits.
+- [ ] Rollback plan: sync log restore, then uninstall (combinations stay as last written).
+
+Done when: all kits are in sync in production, their combination IDs and URLs are unchanged, and a
+real order shows its components to prepare.
+
+## Phase 9 — v2 candidates
+
+- Combination images by option value.
+- "What's in the kit" block on the product page (template only, no global CSS).
+- Multistore.
+- Generated EAN/UPC from a shop-provided range.
+- Kit components on the invoice.

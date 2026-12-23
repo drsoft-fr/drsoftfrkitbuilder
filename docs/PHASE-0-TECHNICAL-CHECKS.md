@@ -1,0 +1,140 @@
+# Phase 0 — Technical checks
+
+Answers to the phase 0 questions of [ROADMAP.md](ROADMAP.md), read in the PrestaShop core source.
+File paths are relative to the PrestaShop root.
+
+| Version | Status |
+|---|---|
+| 8.2.7 | Checked (this note) |
+| 8.1.x | To check: same files, same questions |
+| 9.0.x | To check: same files, same questions |
+
+## 1. Stock changes of a kit combination in an order context
+
+### 1.1 Every stock change fires `actionUpdateQuantity`, with a delta, but no order
+
+All order paths below change stock through `StockAvailable::updateQuantity()`, which delegates to
+`PrestaShop\PrestaShop\Core\Stock\StockManager::updateQuantity()`. That method fires:
+
+```php
+'actionUpdateQuantity', [
+    'id_product' => ..., 'id_product_attribute' => ..., 'quantity' => <new quantity>,
+    'delta_quantity' => <delta>, 'id_shop' => ...,
+]
+```
+
+(`src/Core/Stock/StockManager.php`, `updateQuantity()`). `StockAvailable::setQuantity()` and the
+back office combination stock updater (`src/Adapter/Product/Combination/Update/CombinationStockUpdater.php`)
+fire the same hook with `delta_quantity` too.
+
+**The hook carries no order ID and no reason.** The `id_order` and movement reason passed by
+some callers go to the stock movement only, not to the hook. From the hook alone, a delta caused
+by an order cannot be told apart from an employee typing a quantity in the product page.
+
+### 1.2 Each order path has its own hook around its stock writes
+
+| Path | Stock write | Order hook, and when it fires |
+|---|---|---|
+| Order creation (front and back office) | `OrderDetail::createList()` → `updateProductQuantityInStock()`: −quantity per line, skipped if the initial state is canceled or error (`classes/order/OrderDetail.php`) | `actionValidateOrder`, **after** the writes. `PaymentModule::validateOrder()` first creates every order of the cart (one per package) with their lines, then loops over the orders and fires `actionValidateOrder` for each one, then `changeIdOrderState()` (`classes/PaymentModule.php`) |
+| Order state change | `OrderHistory::changeIdOrderState()`: −quantity when becoming logable, +quantity when becoming unlogable or canceled (`classes/order/OrderHistory.php`) | `actionOrderStatusUpdate` **before** the writes, `actionOrderStatusPostUpdate` **after** |
+| Back office order edition: change a line quantity, add a product, delete a line | `src/Adapter/Order/OrderProductQuantityUpdater.php` (`updateStocks()`, `reinjectQuantity()`); new lines through `OrderDetail::createList()` | `actionOrderEdited` **after** (`UpdateProductInOrderHandler`, `AddProductToOrderHandler`, `DeleteProductFromOrderHandler`) |
+| Partial refund, standard refund, return with restock | `AbstractOrderCommandHandler::reinjectQuantity()`: +quantity | `actionProductCancel` **after**, with `id_order_detail` and `cancel_quantity` (`IssuePartialRefundHandler`, `IssueStandardRefundHandler`, `IssueReturnProductHandler`) |
+| Cancel product (order not paid yet) | Through `changeIdOrderState()` to the canceled state, and line quantity changes | `actionProductCancel` and the state change hooks (`CancelOrderProductHandler`) |
+
+### 1.3 Consequence for the design
+
+The specification assumed the module could recognise order-related deltas in
+`actionUpdateQuantity`. It cannot. The chosen design, which does not depend on reproducing the
+core's stock rules:
+
+1. **Buffer.** In `actionUpdateQuantity`, a delta on a kit combination that the module did not
+   write itself is stored in an in-memory buffer for the current request: (product, combination,
+   delta). Nothing is applied yet.
+2. **Claim.** The order hooks claim the buffered deltas that belong to their order lines:
+   - `actionOrderStatusUpdate` opens an order context; `actionOrderStatusPostUpdate` claims the
+     deltas buffered since then for that order's kit lines;
+   - `actionValidateOrder` claims, for its order, the buffered deltas matching its kit lines
+     (product, combination and −quantity). With several orders from one cart, each order claims
+     its own lines;
+   - `actionOrderEdited` claims the deltas buffered for that order's kit lines;
+   - `actionProductCancel` claims the delta for its `id_order_detail`.
+3. **Apply.** A claimed delta *d* on a kit line is applied to each component of that line's stored
+   composition (spec §8): component delta = *d* × quantity per kit. Then the kit quantities that
+   use those components are recomputed.
+4. **Unclaimed deltas** (employee edits of a kit quantity, imports, other modules) are not
+   mirrored to the components. The kit quantity is derived, so the next recomputation overwrites
+   it; the product page block says so.
+
+This mirrors exactly what PrestaShop did to the kit, whatever the order state rules are, and
+keeps working if those rules change between versions, as long as the hooks above still fire.
+
+Edge cases for the phase 7 tests: two orders of one cart holding the same kit combination;
+order created directly in a canceled state (no stock write, nothing to claim); bulk state change
+of several orders in one request (each change has its own Update/PostUpdate pair); order edition
+that adds a kit line (composition must be stored at `actionOrderEdited`, before the claim).
+
+## 2. Hooks fired when a component changes in the new product page
+
+The new product page writes through CQRS handlers and repositories
+(`src/Adapter/Product/Repository/ProductRepository.php`,
+`src/Adapter/Product/Combination/Repository/CombinationRepository.php`). Their partial updates go
+through `AbstractMultiShopObjectModelRepository::partiallyUpdateObjectModelForShops()` →
+`updateObjectModel()` → `ObjectModel::update()`.
+
+So, for a component:
+
+| Change | Hooks |
+|---|---|
+| Product price, weight, reference… | `actionObjectProductUpdateBefore/After` (generic `ObjectModel`), `actionProductSave`, `actionProductUpdate` (`Product::update()`) |
+| Combination price impact, weight impact, reference… | `actionObjectCombinationUpdateBefore/After` (generic `ObjectModel`; `Combination::update()` fires no specific hook) |
+| Stock | `actionUpdateQuantity` (§1.1) |
+| Combination deleted | `actionObjectCombinationDeleteAfter` |
+| Product deleted | `actionObjectProductDeleteAfter`, `actionProductDelete` |
+
+The module's own writes fire the same hooks: they must be guarded (re-entrance flag) so that a
+sync does not trigger itself.
+
+## 3. Writing combinations
+
+Commands available in 8.2.7 (`src/Core/Domain/Product/Combination/Command/`):
+`GenerateProductCombinationsCommand`, `UpdateCombinationCommand`, `DeleteCombinationCommand`,
+`BulkDeleteCombinationCommand`, `UpdateCombinationStockAvailableCommand`,
+`SetCombinationImagesCommand`, `RemoveAllCombinationImagesCommand`,
+`UpdateCombinationSuppliersCommand`.
+
+- **Create**: `GenerateProductCombinationsCommand(productId, groupedAttributeIds, shopConstraint)`
+  builds the cartesian product of the given attribute groups and **skips combinations that already
+  exist** (`src/Adapter/Product/Combination/Create/CombinationCreator.php`). To create one precise
+  option set (exclusions, spec §5.6), pass one attribute per group.
+- **Update**: `UpdateCombinationCommand` has setters for `impactOnPrice`, `impactOnWeight`,
+  `reference`, `isDefault`, and more. Each field is written only if set.
+- **Stock**: `UpdateCombinationStockAvailableCommand` with `setFixedQuantity()` (the module sets
+  the derived quantity) or `setDeltaQuantity()`.
+- **Delete**: `DeleteCombinationCommand`, `BulkDeleteCombinationCommand`.
+- **Add an attribute to an existing combination** (spec §7.3): no command. Legacy
+  `Combination::setAttributes(array $attributeIds)` deletes the combination's attribute
+  associations and inserts the new list, keeping the combination ID, and fires
+  `actionAttributeCombinationSave`. The module passes the full new list (old attributes + the
+  default value of the new option).
+
+## 4. Admin controllers
+
+- 8.2.7 runs Symfony 4.4. `PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController` is the
+  base class; some of its helpers are deprecated since 8.0 or 8.1 (e.g. use
+  `$this->getConfiguration()`).
+- 9.x: to check whether `FrameworkBundleAdminController` still exists and which base class
+  replaces it, and how services must be declared, before phase 1. If one base class cannot serve
+  both, the module keeps a thin base controller of its own per major version.
+
+## 5. Performance
+
+Not measured yet: it needs a running shop. To do at the start of phase 1 on a local shop:
+generate then update 300 combinations on one product through the commands above, and record time
+and memory.
+
+## 6. Changes made to the specification
+
+- §6.3 rewritten with the buffer / claim design of §1.3.
+- §10.2 hooks list completed (`actionOrderStatusUpdate`, `actionOrderEdited`,
+  `actionObjectCombinationUpdateAfter`).
+- §11 updated with what was checked in 8.2.7.

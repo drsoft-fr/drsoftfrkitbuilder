@@ -1,0 +1,479 @@
+# drSoft.fr Kit Builder — Functional and technical specification
+
+Status: draft, before any code. Version of this document: 0.1 (2026-12-23).
+
+## 1. Purpose
+
+Many shops sell **kits**: one product page whose options (colour, height, fixing type, optional
+accessory…) each stand for a precise list of component products sold separately in the same
+catalogue (panels, posts, fixings, slats…).
+
+In PrestaShop such a kit is usually built by hand as a product with combinations. That does not
+scale:
+
+- every combination price is typed by hand, and drifts from the component prices;
+- weights, references and stock are typed by hand too, or left empty or fake, so carriers
+  charge wrong shipping costs and the order line does not say what to pick;
+- selling a kit does not decrease the stock of its components;
+- adding one option multiplies the number of combinations: all of them must be recreated;
+- the people who maintain the catalogue need a developer to change anything.
+
+Native PrestaShop packs do not solve it: since PrestaShop 8.1 a product of type pack has no
+combinations tab (the Combinations and Stock tabs are replaced by the Pack tab), so one pack per
+option set would be needed.
+
+**drSoft.fr Kit Builder** lets a shop administrator describe a kit once, as rules ("this option
+value means these components, in these quantities"), and generates and maintains the kit
+product's native combinations from those rules: price, weight, reference, stock and the list of
+components to prepare.
+
+### 1.1 Goals
+
+1. The administrator writes and changes the rules alone, in the back office, without a developer.
+2. Nothing is published until the rules produce a valid result for every combination: a preview
+   lists every combination and every error first.
+3. Existing products are adopted as they are: product ID, URL, name, descriptions, images and
+   existing combination IDs are kept.
+4. Price, weight, reference and availability of each combination are computed from the
+   components and stay in sync when a component changes.
+5. Selling a kit moves the stock of its components; cancelling gives it back.
+6. Each order line of a kit shows the list of components to prepare, as they were at order time.
+7. The storefront stays 100 % native PrestaShop: product page, cart, checkout, carriers, feeds
+   and themes see ordinary combinations. The module ships **no front-office asset**.
+
+### 1.2 Non-goals
+
+- A customer-side configurator where the buyer composes freely (that is a product wizard, a
+  different tool).
+- Replacing native packs for simple fixed bundles.
+- Multistore in the first version (see §12).
+- Selling a kit as several cart lines: the cart holds one line, the kit combination.
+
+### 1.3 Vocabulary
+
+| Term | Meaning |
+|---|---|
+| Kit product | The PrestaShop product the customer buys (one product page, with combinations) |
+| Kit model | A reusable set of rules: options, parameters and component lines |
+| Kit | The link between one kit product and one kit model, with the parameter values for that product |
+| Option | An attribute group of the kit product (e.g. Colour, Height) and the values it uses |
+| Option set | One combination of option values (= one kit combination) |
+| Parameter | A named number set per kit (e.g. `LENGTH = 25`, `PANEL_WIDTH = 2.5`) |
+| Component line | One kind of component in the kit, with how to choose it and how many |
+| Composition | The resolved list of components (product, combination, quantity) for one option set |
+| Sync | Writing the computed combinations into the kit product |
+
+## 2. Requirements
+
+| Item | Value |
+|---|---|
+| PrestaShop | 8.1, 8.2 and 9.x (one code base; compatibility points in §11) |
+| PHP | 8.1 or later |
+| Shops | Single shop in v1 |
+| Product page | New (Symfony) product page only |
+| Stock | Native stock (`stock_available`), no advanced stock management |
+
+## 3. How it works — an example
+
+Fictitious figures, for illustration only.
+
+Kit product: "Rigid fence kit 25 m". Its options, as PrestaShop attribute groups:
+
+| Option | Values |
+|---|---|
+| Colour | Grey, Green, White |
+| Height | 1.03 m, 1.23 m, 1.53 m, 1.73 m, 1.93 m |
+| Fixing | Set in the ground, On base plates |
+| Slats | None, Grey, Bamboo, Green |
+
+That is 3 × 5 × 2 × 4 = 120 combinations. The administrator writes **one kit model** instead of
+120 prices:
+
+| Line | Component | Quantity | Only if |
+|---|---|---|---|
+| Panels | by Height: 1.03 → "Panel 1.03 m", 1.23 → "Panel 1.23 m", … | `ceil(LENGTH / PANEL_WIDTH)` | — |
+| Posts | by Height + Fixing: 1.03 + ground → "Post 1.60 m", 1.03 + plates → "Post 1.10 m", … | `line(panels) + 1` | — |
+| Post caps | "Post cap" | `line(posts)` | — |
+| Base plates | "Base plate" | `line(posts)` | Fixing = On base plates |
+| Anchor bolts | "Anchor bolt" | `line(base_plates) * 4` | Fixing = On base plates |
+| Slats | by Height + Slats: 1.03 + Bamboo → "Slat kit bamboo 1.03 m", … | `line(panels)` | Slats ≠ None |
+
+Colour needs no rule: the components share the kit's Colour attribute group, so the module picks
+each component's combination with the same Colour value (§5.4).
+
+The same model serves the 50 m and 100 m kits: they only set `LENGTH = 50` or `100` in their own
+kit settings. A second panel range (thicker wire) is either a second model or a parameter-driven
+choice in the Panels line.
+
+For each of the 120 option sets the module resolves the composition, then computes:
+
+- price = sum of component prices (tax excluded) − kit product base price → combination price
+  impact;
+- weight = sum of component weights − kit product weight → combination weight impact;
+- reference = pattern, e.g. `{product.reference}-{Colour}-{Height}-{Fixing}-{Slats}` with short
+  codes per value → `KIT25-GR-173-GD-BA`;
+- available quantity = how many complete kits the component stock allows.
+
+The administrator checks the preview, then publishes. From then on, a change to a component's
+price, weight or stock updates the kits that use it.
+
+## 4. Data model
+
+The module adds its own tables only. It writes PrestaShop data (combinations, stock) only through
+PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
+
+| Table | Content |
+|---|---|
+| `model` | id, name, description, settings (JSON: reference pattern, rounding, price source…), active, dates |
+| `model_option` | id_model, id_attribute_group, position |
+| `model_option_value` | id_model_option, id_attribute, code (short code used in references), position, is_default |
+| `model_parameter` | id_model, code, label, default value, unit |
+| `model_line` | id_model, code, label, position, resolver (JSON), quantity formula, condition (JSON), attribute mapping (JSON), active |
+| `model_revision` | id_model, revision number, full JSON snapshot of the model, employee, date |
+| `kit` | id_product, id_model, parameter values (JSON), settings overrides (JSON), status, last sync date, last sync revision |
+| `kit_combination` | id_kit, id_product_attribute, option-set signature, computed composition (JSON), computed price/weight/reference, computed date, manual-drift flag |
+| `component_index` | id_product, id_product_attribute (0 = any), id_kit: reverse lookup "which kits use this component" |
+| `order_composition` | id_order, id_order_detail, component id_product, id_product_attribute, reference, name, quantity per kit, total quantity, stock movement applied (bool) |
+| `sync_log` | id_kit, date, employee or "system", trigger, counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback) |
+
+The option-set signature is the sorted list of attribute IDs of a combination. It is how the module
+finds an existing combination again without relying on its ID.
+
+## 5. Rules
+
+### 5.1 Options
+
+- An option is an attribute group that already exists in PrestaShop, with the subset of its values
+  the kit uses. The module never creates attribute groups or values itself; it links to the
+  native screens.
+- Each value gets a short code (for references) and a position.
+- One value per option is the default; it is used when an option is added to a kit that already
+  has combinations (§7.3).
+- The kit product's combinations are exactly the cartesian product of the selected option values,
+  minus option sets excluded by an exclusion rule (§5.6).
+
+### 5.2 Parameters
+
+Named numbers declared on the model (code, label, unit, default value) and overridable per kit
+(e.g. `LENGTH`, `PANEL_WIDTH`, `BOLTS_PER_PLATE`). They let one model serve several products.
+
+### 5.3 Component lines and resolvers
+
+A line says which component to use. Resolver types:
+
+| Type | Use |
+|---|---|
+| Fixed | Always the same product (and optionally a fixed combination) |
+| Table | A table keyed by the values of one or more options (e.g. Height, or Height + Fixing) → product (and optionally combination). The editor shows it as a grid the administrator fills in |
+| None | Placeholder line, ignored (lets an administrator prepare a line before its products exist) |
+
+A table cell may be left empty only if the line's condition excludes that case; otherwise the
+preview reports it.
+
+### 5.4 Choosing the component's combination (attribute mapping)
+
+When the chosen component product has combinations, the module must pick one:
+
+1. **Shared attribute groups (default, automatic)**: for each attribute group the component's
+   combinations use, if the kit has an option on the same group, the component combination with
+   the same attribute value is taken (same Colour as the kit).
+2. **Explicit mapping**: for a component group the kit has no option for, or uses under another
+   group, the line maps kit option values to component attribute values (e.g. kit "Fixing = On
+   base plates" → component "Type = Plate").
+3. **Fixed attribute**: the line fixes a component attribute value (e.g. always "Galvanised").
+
+If no combination or several combinations match, the preview reports an error for that option set.
+
+### 5.5 Quantities
+
+Each line has a quantity formula. The formula language is the module's own, small and safe (no
+`eval`, no PHP or Symfony expression engine, so it behaves the same on PrestaShop 8 and 9):
+
+- numbers, `+ - * /`, parentheses;
+- functions `ceil`, `floor`, `round`, `min`, `max`;
+- parameters by code (`LENGTH`);
+- quantities of other lines: `line(posts)`. Circular references are rejected when saving;
+- the result must be a whole number ≥ 0; 0 means "not in this composition".
+
+The editor offers a simple builder for the common cases ("fixed number", "other line × n + m",
+"parameter ÷ parameter, rounded up") and an advanced text field, with live validation.
+
+### 5.6 Conditions and exclusions
+
+- **Line condition**: a line applies only to option sets that match it. A condition is a list of
+  groups; a group is a list of tests `option = value`, `option ≠ value` or `option in [values]`; the
+  line applies if all tests of at least one group pass (OR of ANDs).
+- **Exclusion rule** (model level): option sets matching it are not sold, so no combination is
+  generated for them (e.g. a slat type that does not exist above a given height).
+
+### 5.7 Price
+
+- Price source per model: the component combination's **base price tax excluded** (product price
+  + combination impact). Specific prices, catalogue price rules and customer-group prices of the
+  components are ignored by default, so the kit price does not change when a component goes on
+  sale (open question Q1).
+- Kit price = Σ (component price × quantity). Combination price impact = kit price − kit product
+  base price. The kit product's base price is never changed.
+- The kit discount stays a **native** specific price or catalogue rule on the kit product, set by
+  the administrator as today. The module computes the undiscounted price; PrestaShop applies the
+  discount as usual.
+- Optional rounding of the computed kit price (none, to the cent, to a given step) in the model
+  settings (Q2).
+- Tax: the kit product keeps its own tax rule. If a component has a different tax rule, the
+  preview shows a warning.
+
+### 5.8 Weight and dimensions
+
+- Kit weight = Σ (component weight × quantity), where component weight = product weight +
+  combination weight impact. Combination weight impact = kit weight − kit product weight.
+- PrestaShop stores width, height and depth per product, not per combination. Optional model
+  setting: set the kit product dimensions to the largest component dimensions across all
+  combinations, for carriers that price by size. Off by default.
+
+### 5.9 Reference and other identifiers
+
+- Reference pattern in the model settings with tokens `{product.reference}`, `{option:<group>}`
+  (value short code), `{param:<code>}`. The preview reports duplicates.
+- EAN13, UPC, ISBN and MPN are not generated in v1: they are left as they are.
+
+### 5.10 Images (v2)
+
+Optional mapping "option value → product images" to associate images with combinations (e.g. by
+Colour). In v1 the module leaves combination images as they are.
+
+## 6. Stock and availability
+
+### 6.1 Kit available quantity
+
+For each kit combination: available quantity = min over its components of
+`floor(component available quantity / quantity per kit)`. A kit made only of components whose
+stock is not tracked (virtual products) is given a configurable fixed quantity.
+
+The module writes this quantity into the kit combination's native stock, so PrestaShop's product
+page, cart checks and availability labels work unchanged.
+
+### 6.2 Ordering when out of stock
+
+Native behaviour, as in the classic back office: the kit product's "When out of stock" setting
+(deny, allow, or the shop's default setting) applies to the computed quantity. The module only
+shows this setting next to the kit, with a link to the native field. Per-kit override inside the
+module is not needed.
+
+### 6.3 Stock movements of components
+
+PrestaShop moves the stock of the **kit combination** itself when an order is created, when an
+order changes state, when an order is edited and when products are refunded or returned with
+restock. Each write fires `actionUpdateQuantity` with `delta_quantity`, but **without the order**
+([PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md) §1). The module therefore mirrors these
+moves in three steps, without reproducing the core's stock rules:
+
+1. **Buffer**: a delta on a kit combination that the module did not write itself is kept in memory
+   for the current request.
+2. **Claim**: the order hook of each path claims the buffered deltas of its own kit lines:
+   `actionValidateOrder` (creation), `actionOrderStatusUpdate` / `actionOrderStatusPostUpdate`
+   (state change), `actionOrderEdited` (edition), `actionProductCancel` (refund, return, cancel).
+3. **Apply**: a claimed delta *d* on a kit line moves each component of that line's stored
+   composition (§8) by *d* × quantity per kit; then the kit quantities are recomputed (§6.1).
+
+Unclaimed deltas (an employee typing a kit quantity in the product page, an import, another
+module) are not mirrored: the kit quantity is derived, and the next recomputation overwrites it.
+The product page block says so (§9.5). The module's own writes are guarded so they do not trigger
+themselves again.
+
+### 6.4 Component changes
+
+- Component stock change (`actionUpdateQuantity` on a component) → recompute the quantity of the
+  kit combinations that use it (`component_index`).
+- Component price or weight change (`actionProductUpdate`, `actionObjectCombinationUpdateAfter`,
+  and the CQRS update paths of the new product page: to confirm in phase 0) → the kits that use
+  it are marked "to resync". Depending on the model setting, the sync runs at once or waits for
+  the administrator (default: at once if the preview has no error, otherwise the kit is flagged).
+- Component deleted or disabled → the affected kit combinations get quantity 0 and the kit is
+  flagged with an error; nothing is deleted automatically (Q4).
+- A full resync is also available from the back office and from the command line (cron).
+
+## 7. Sync
+
+### 7.1 Preview (dry run)
+
+Computes everything and writes nothing. Shows, per option set: composition, price, weight,
+reference, available quantity, errors and warnings, and the difference with what is in the shop
+now (current price → new price, current weight → new weight…). Filters: errors only, changed only,
+by option value. Export as CSV, which is useful to have new prices checked before they go live.
+
+### 7.2 Publish
+
+Allowed only when the preview has no error (warnings allowed). In one transaction per kit:
+
+1. Existing combinations are matched by option-set signature: **updated in place**, ID kept.
+2. Missing option sets → combinations created (through PrestaShop's combination commands).
+3. Combinations whose option set is no longer generated → listed in the preview; deleted only if
+   the administrator ticks "delete obsolete combinations" (otherwise quantity 0).
+4. Price impact, weight impact, reference and quantity written; default combination kept if it
+   still exists, else the first generated one.
+5. A `sync_log` entry stores the previous values for rollback.
+
+### 7.3 Adding an option to an existing kit
+
+Adding an option would change every option-set signature. To keep combination IDs, the module
+first adds the new option's **default value** to every existing combination (native attribute
+association), then creates the combinations for the other values. Removing an option works the
+other way round: combinations that differ only by that option are merged into the one holding the
+default value; the others are deleted after confirmation.
+
+### 7.4 Manual drift
+
+If someone edits a managed field (price impact, weight impact, reference) of a kit combination by
+hand, the next preview shows it as "changed by hand" and publishing overwrites it. The product
+page block warns that these fields are managed by the module.
+
+### 7.5 Rollback
+
+From the sync log, "restore" writes back the stored previous values (price, weight, reference,
+quantity) of the combinations that still exist. Deleted combinations are not recreated. Each model
+save also creates a revision; an older revision can be restored, then previewed and published.
+
+## 8. Orders
+
+- On order creation (`actionValidateOrder`), for each order line that is a kit combination, the
+  module stores the composition **as it is at that moment** in `order_composition` (component
+  product and combination IDs, reference, name, quantity per kit, total quantity). Later rule
+  changes never alter past orders.
+- Back office order page (`displayAdminOrderMain`): a "Components to prepare" block per kit line:
+  quantity, reference, name and current stock of each component.
+- Delivery slip (`displayPDFDeliverySlip`): the same list under the kit line (optional, model
+  setting).
+- Orders placed before a kit was adopted have no stored composition: the block says so and does
+  not guess.
+
+## 9. Back office
+
+Menu: Catalogue › Kit Builder, with three pages. Administration screens follow the drSoft.fr
+module conventions (Symfony controllers and Twig, PrestaShop grids, Vue 3 for the editors).
+
+### 9.1 Models
+
+Grid: name, number of kits using it, last revision, active. Actions: edit, duplicate, export JSON,
+import JSON, delete (refused while kits use it).
+
+### 9.2 Model editor
+
+Tabs:
+
+1. **Options**: choose attribute groups and values, short codes, default value, order.
+2. **Parameters**: code, label, unit, default value.
+3. **Lines**: ordered list; per line: label, resolver (fixed or table grid), attribute mapping,
+   quantity formula (builder + advanced), condition builder; drag to reorder; enable/disable.
+4. **Exclusions**: option sets not sold.
+5. **Settings**: reference pattern, price rounding, dimension option, auto-sync mode, delivery
+   slip option.
+
+Saving validates the model structure (unknown codes, circular `line()` references, empty
+resolvers) and creates a revision. Results per combination are checked in the kit preview, not
+here.
+
+### 9.3 Kits
+
+Grid: product (name, ID, link), model, parameters, status (in sync / to resync / error), number of
+combinations, last sync. Actions: preview, publish, resync, history, detach.
+
+**Adopt a product**: pick an existing product and a model; the module matches the product's
+current combinations to option sets (signatures) and lists what it would create, update or
+delete before anything happens.
+
+### 9.4 Kit page
+
+Parameter values, preview table (§7.1), publish button, sync history with restore.
+
+### 9.5 Product page block
+
+In the product page "Modules" tab (`displayAdminProductsExtra`): "This product is managed by Kit
+Builder (model X)", status, last sync, link to the kit page, and the list of fields the module
+overwrites (combination price impact, weight impact, reference, quantity).
+
+### 9.6 Permissions
+
+Native back office tab permissions: view (read), edit models and kits (update), publish (update),
+delete (delete).
+
+## 10. Technical design
+
+### 10.1 Stack
+
+Same conventions as the other recent drSoft.fr modules:
+
+- PHP 8.1+, `declare(strict_types=1)`, PSR-4 autoload through Composer, `drsoft-fr/prestashop-module-helper`.
+- Layers: `Domain` (rules, formula engine, composition resolver: plain PHP, no PrestaShop call,
+  fully unit-tested), `Application` (commands, handlers, DTOs, ports), `Infrastructure` (Doctrine
+  DBAL repositories, PrestaShop adapters for products, combinations, stock and orders, installer),
+  `UI` (admin controllers, grids, forms, hook controllers).
+- Admin: Symfony controllers + Twig, PrestaShop Grid for lists, JSON API controllers for the
+  editors; Vue 3 + Pinia + PrimeVue + zod, built with Vite into `views/` (no front-office build).
+- Writes to products and combinations go through PrestaShop's CQRS commands when they exist
+  (`UpdateCombinationCommand`, `GenerateProductCombinationsCommand`, `DeleteCombinationCommand`,
+  `UpdateCombinationStockAvailableCommand`), falling back to the legacy `Combination` and
+  `StockAvailable` classes only where no command exists (e.g. adding one attribute to an existing
+  combination, §7.3).
+- English for code, comments and logs; French translations shipped for the back office.
+- Packaging with a `Makefile` (`make test`, `make package`), archive without `_dev`, tests or docs.
+
+### 10.2 Hooks
+
+| Hook | Use |
+|---|---|
+| `actionUpdateQuantity` | Buffer deltas on kit combinations (§6.3); recompute kits when a component's stock changes |
+| `actionValidateOrder` | Store the order composition, claim the creation deltas |
+| `actionOrderStatusUpdate`, `actionOrderStatusPostUpdate` | Open and close the order context of a state change, claim its deltas |
+| `actionOrderEdited` | Store the composition of added kit lines, claim the edition deltas |
+| `actionProductCancel` | Claim the refund, return or cancel delta of one order line |
+| `actionProductUpdate`, `actionObjectCombinationUpdateAfter`, `actionObjectCombinationDeleteAfter`, `actionObjectProductDeleteAfter` | Mark kits "to resync" or in error when a component changes |
+| `displayAdminProductsExtra` | Product page block |
+| `displayAdminOrderMain` | Components to prepare |
+| `displayPDFDeliverySlip` | Components on the delivery slip |
+
+### 10.3 Performance
+
+A kit has a few hundred combinations; a model has a few lines. Resolution is in memory: load
+component prices, weights and stock once per sync. Writes are batched per kit in one transaction.
+Recomputations triggered by a component stock change only touch the kit combinations listed in
+`component_index`, and are deduplicated per request.
+
+### 10.4 Logging and errors
+
+Errors are logged through PrestaShop's logger with the kit, model and option set. A failed publish
+rolls back its transaction and leaves the shop as it was.
+
+## 11. Compatibility notes
+
+Checked in 8.2.7, to check in 8.1.x and 9.0.x
+([PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md)):
+
+- PrestaShop 8.1 and 8.2 run Symfony 4.4; 9.x runs Symfony 6.4. Admin controllers, service
+  definitions and Twig templates must work on both: base admin controller class on 9.x still to
+  check; services declared in YAML.
+- Combination CQRS commands (create, update, stock, delete) and their setters.
+- `actionUpdateQuantity` with `delta_quantity` on every stock write, without the order.
+- Order hooks around the stock writes (creation, state change, edition, refund and return).
+- New product page writes go through `ObjectModel::update()`, so the generic `actionObject…`
+  hooks fire for products and combinations.
+- `displayAdminProductsExtra` is rendered in the new product page's Modules tab.
+
+## 12. Limits of v1
+
+- Single shop. Tables carry no `id_shop`; a multistore shop is refused at installation.
+- No combination images (v2).
+- No generated EAN/UPC.
+- No storefront change: the product page shows standard combinations. A "what's in the kit"
+  block on the product page is a possible v2 (it would need a template, not a style sheet).
+
+## 13. Open questions
+
+| # | Question | Proposed default |
+|---|---|---|
+| Q1 | Kit price from component base prices, or including the components' own discounts? | Base prices |
+| Q2 | Rounding of the computed kit price? | To the cent |
+| Q3 | Auto-sync when a component price changes, or wait for the administrator? | Auto if no error |
+| Q4 | Component deleted or disabled: quantity 0 and flag, or remove the combinations? | Quantity 0 + flag |
+| Q5 | Show the component list on the delivery slip? | Yes, per model |
+| Q6 | Several kit products for one model with different component ranges: second model, or a parameter-driven table? | Second model, duplicated |
+| Q7 | Kit stock derived from components, or a fixed quantity for kits whose components are not stock-managed? | Derived; fixed only when no component tracks stock |
