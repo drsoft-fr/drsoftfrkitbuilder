@@ -9,8 +9,10 @@ ARCHIVE := $(CURDIR)/dist/$(MODULE_NAME)-$(VERSION).zip
 .PHONY: assets build check clean test package
 
 # Back office assets: Vite writes views/js, views/css and views/.vite/manifest.json.
+# _dev/package-lock.json is tracked: `npm ci` installs exactly the locked versions. The first run,
+# before the lock file exists, creates it with `npm install`.
 assets:
-	cd _dev && $(NPM) ci && $(NPM) run build
+	cd _dev && if [ -f package-lock.json ]; then $(NPM) ci; else $(NPM) install; fi && $(NPM) run build
 
 # `install` (not `dump-autoload`) also writes Composer's InstalledVersions class, which the
 # generated classmap references. Generated directories get the same listing guard as sources.

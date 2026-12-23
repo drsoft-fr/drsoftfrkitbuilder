@@ -29,9 +29,6 @@ coverage
 
 *.tsbuildinfo
 
-###> npm ###
-package-lock.json
-###< npm ###
 
 ###> yarn ###
 .yarn/*

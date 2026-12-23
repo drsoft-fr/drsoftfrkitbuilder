@@ -140,8 +140,13 @@ Commands available in 8.2.7 (`src/Core/Domain/Product/Combination/Command/`):
   deprecation. 9.x `ModuleControllerRegisterPass` autoconfigures module controllers, but finds
   them by matching `class X extends FrameworkBundleAdminController` in the file text: a controller
   that extends an intermediate base class is missed. So every controller extends
-  `FrameworkBundleAdminController` directly (shared code in a trait), and the module services set
-  `autoconfigure: true` as well.
+  `FrameworkBundleAdminController` directly (shared code in a trait).
+- Do **not** set `autoconfigure: true` on the controller services: on 8.x it makes them service
+  subscribers with a reduced container (Symfony 4.4 `AbstractController::getSubscribedServices()`
+  has no `translator`, no PrestaShop service), and 8.x `FrameworkBundleAdminController` helpers
+  that call `$this->container->get()` (`trans()`, `getContext()`, hooks…) fail. 9.x overrides
+  `setContainer()` to keep both containers. Controllers inject what they need instead
+  (translator included).
 - Security: 9.x removes the `@ModuleActivated` annotation. `@AdminSecurity` stays: in 8.2.7 it is
   the only form; in 9.x the docblock annotation is still read (deprecated) beside the new
   `#[AdminSecurity]` attribute (`PrestaShopBundle\Security\Attribute\AdminSecurity`, absent from
@@ -176,6 +181,10 @@ the time per step and the peak memory. Results to record here:
 | Order edition | `actionOrderEdited` after the writes, in the update, add and delete handlers | Same |
 | Refund, return, cancel | `reinjectQuantity()` then `actionProductCancel` | Same |
 | Product and combination updates | Through `ObjectModel::update()`; `actionProductUpdate` and generic `actionObject…` hooks | Same |
+| Stock write by delta | `StockManager::updateQuantity()` reads `StockAvailable`, adds the delta, calls `update()`: read-modify-write, not atomic | Same |
+| Combination writes and transactions | Through legacy `Db` (`DbPDO` opens its own PDO, no transaction API), not Doctrine's connection; hooks of other modules fire | Same |
+| Symfony Workflow component | Shipped (full `symfony/symfony`) | Not shipped |
+| Module controller registration | No compiler pass; Symfony 4.4 injects the full container with a deprecation | `ModuleControllerRegisterPass` autoconfigures classes whose file says `extends FrameworkBundleAdminController` |
 | Combination commands | 8 commands, same setters (`setImpactOnPrice`, `setImpactOnWeight`, `setReference`, `setIsDefault`, `setFixedQuantity`, `setDeltaQuantity`) | Same names, same constructor of `GenerateProductCombinationsCommand`; creator still skips existing combinations |
 | `Combination::setAttributes()` | Present | Present |
 | `displayAdminProductsExtra`, `displayAdminOrderMain`, `displayPDFDeliverySlip` | Present | Present |

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Infrastructure\Install;
 
+use Configuration;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Diagnostic\CombinationBenchmark;
 use DrSoftFr\PrestaShopModuleHelper\Traits\ExecuteSqlFromFileTrait;
 use Module;
 use RuntimeException;
@@ -40,5 +42,7 @@ final class Installer
         if (!$this->executeSqlFromFile($module->getLocalPath() . self::SQL_DIR . 'uninstall.sql')) {
             throw new RuntimeException('An error occurred while deleting the module tables.');
         }
+
+        Configuration::deleteByName(CombinationBenchmark::JOURNAL_KEY);
     }
 }

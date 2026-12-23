@@ -60,6 +60,17 @@ specification is updated where an assumption was wrong.
 Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
 back office pages open; `make package` builds an installable archive.
 
+Review fixes (after the skeleton commit):
+
+- [x] No `autoconfigure` on controllers (8.x crash), translator injected; version bound 9.99.99.
+- [x] Install rolled back when it fails half-way; uninstall unregisters before dropping tables.
+- [x] Schema: unique value codes, one default value per option, unique order snapshot rows,
+      optimistic lock columns, sync log kept as audit trail with a run status, drift computed.
+- [x] Benchmark: post/redirect/get, one run at a time, journal and cleanup of interrupted runs,
+      logged with the employee.
+- [x] Specification: no transaction over a publish (impossible with the core); locks, kit
+      statuses, idempotence and stock concurrency written down (§4, §6.3, §7.2, §7.6 to §7.8).
+
 ## Phase 2 — Domain
 
 Plain PHP, no PrestaShop calls, unit-tested.
@@ -72,6 +83,7 @@ Plain PHP, no PrestaShop calls, unit-tested.
 - [ ] Composition resolver: per option set, lines → condition → resolver → component combination
       (§5.4) → quantity; errors and warnings per option set.
 - [ ] Calculator: price, weight, reference, kit quantity from component data passed in.
+- [ ] Kit aggregate with its status transitions (§7.7), no free status setter.
 
 Done when: tests cover the example of §3 of the specification (120 option sets, expected
 compositions and totals) and every error case listed in §5.
@@ -81,10 +93,12 @@ compositions and totals) and every error case listed in §5.
 - [ ] Models grid (§9.1), duplicate, delete guard.
 - [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
       advanced field with live validation, condition builder), Exclusions, Settings.
-- [ ] Save with structure validation and revision; JSON export and import.
+- [ ] Save with structure validation and revision, in one short transaction with the optimistic
+      lock (§7.6); JSON export and import.
 
 Done when: the example model of §3 can be built in the back office without typing any JSON, saved,
-exported, reimported identical, and an invalid formula or a cycle is refused with a clear message.
+exported, reimported identical, and an invalid formula or a cycle is refused with a clear message;
+saving from two tabs opened on the same model refuses the second save.
 
 ## Phase 4 — Kits, adoption and preview
 
@@ -101,15 +115,18 @@ composition and the difference with the current prices, and **nothing in the sho
 
 ## Phase 5 — Publish, sync, history, rollback
 
-- [ ] Publish (§7.2) in one transaction per kit, through CQRS commands; in-place update by
-      signature; creation; obsolete combinations deleted only when ticked.
+- [ ] Publish (§7.2) through CQRS commands, under the per-kit lock (§7.6), journaled in
+      `sync_log`; in-place update by signature; creation; obsolete combinations deleted only when
+      ticked. Every write refuses to run when multistore is enabled.
 - [ ] Adding and removing an option on an existing kit (§7.3), keeping combination IDs.
 - [ ] Manual drift detection (§7.4).
 - [ ] Sync log with previous values and restore (§7.5); model revisions restore.
 
 Done when: on the local copy, publish then restore brings every combination back to its previous
 price, weight, reference and quantity; combination IDs and product URLs are unchanged after
-publish; adding an option keeps the existing IDs.
+publish; adding an option keeps the existing IDs; a publish killed half-way then run again ends
+with the same combinations as an uninterrupted one; two simultaneous publishes of one kit run one
+after the other or the second is refused.
 
 ## Phase 6 — Automatic resync and kit stock
 

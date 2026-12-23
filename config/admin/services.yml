@@ -1,17 +1,30 @@
 imports:
   - { resource: ../common.yml }
 
+# No `autoconfigure: true` here. On 8.x (Symfony 4.4) it would turn the controllers into service
+# subscribers with a reduced container, and FrameworkBundleAdminController 8.x helpers that call
+# $this->container->get() would fail. On 9.x, ModuleControllerRegisterPass autoconfigures the
+# controllers that extend FrameworkBundleAdminController directly (phase 0 note §4).
 services:
   _defaults:
     public: true
-    # Gives the controllers the container.service_subscriber tag: required by Symfony 6.4 (9.x).
-    autoconfigure: true
 
   drsoft_fr.module.kit_builder.module:
     class: drsoftfrkitbuilder
     factory: [ 'Module', 'getInstanceByName' ]
     arguments:
       - 'drsoftfrkitbuilder'
+
+  drsoft_fr.module.kit_builder.infrastructure.persistence.installation_inspector:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\InstallationInspector
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+
+  drsoft_fr.module.kit_builder.infrastructure.diagnostic.combination_benchmark:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Diagnostic\CombinationBenchmark
+    arguments:
+      - '@prestashop.core.command_bus'
 
   DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController:
     tags: [ 'controller.service_arguments' ]
@@ -30,4 +43,6 @@ services:
     arguments:
       - '@drsoft_fr.module.kit_builder.module'
       - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
-      - '@prestashop.core.command_bus'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.installation_inspector'
+      - '@drsoft_fr.module.kit_builder.infrastructure.diagnostic.combination_benchmark'
+      - '@translator'

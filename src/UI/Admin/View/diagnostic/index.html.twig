@@ -10,8 +10,8 @@
                 <tbody>
                 {% for check in checks %}
                     <tr>
-                        <th scope="row">{{ check.label }}</th>
-                        <td>{{ check.value }}</td>
+                        <th scope="row">{{ check.label|trans }}</th>
+                        <td>{{ check.translateValue ? check.value|trans : check.value }}</td>
                         <td class="text-right">
                             {% if check.ok %}
                                 <span class="badge badge-success">{{ 'OK'|trans }}</span>

@@ -46,22 +46,38 @@ foreach (TableNames::ALL as $position => $table) {
     }
 }
 
+$tableBody = static function (string $table) use ($install): string {
+    preg_match('/CREATE TABLE IF NOT EXISTS `_DB_PREFIX_' . $table . '`(.*?)\) ENGINE/s', $install, $body);
+
+    return $body[1] ?? '';
+};
+$check(str_contains($tableBody(TableNames::MODEL_OPTION_VALUE), '(`id_model_option`, `code`)'), 'Value codes must be unique per option (references).');
+$check(!str_contains($tableBody(TableNames::MODEL_OPTION_VALUE), 'is_default'), 'The default value is held by the option, so there is at most one.');
+$check(str_contains($tableBody(TableNames::KIT_COMBINATION), '(`id_kit`, `signature`)'), 'Signatures must be unique per kit.');
+$check(str_contains($tableBody(TableNames::KIT_COMBINATION), 'UNIQUE KEY `uniq_dfkb_kc_combination` (`id_product_attribute`)'), 'A combination belongs to one kit.');
+$check(str_contains($tableBody(TableNames::ORDER_COMPOSITION), '(`id_order_detail`, `id_product`, `id_product_attribute`)'), 'An order snapshot must not be stored twice.');
+$check(!str_contains($tableBody(TableNames::SYNC_LOG), 'FOREIGN KEY'), 'The sync log is an audit trail: deleting a kit must not delete it.');
+$check(str_contains($tableBody(TableNames::MODEL), '`lock_version`') && str_contains($tableBody(TableNames::KIT), '`lock_version`'), 'Models and kits need an optimistic lock.');
+
 $tmp = sys_get_temp_dir() . '/drsoftfrkitbuilder-manifest-' . getmypid() . '.json';
 file_put_contents($tmp, json_encode([
     'src/js/admin/common/index.js' => [
         'file' => 'js/admin-common-abc.js',
         'css' => ['css/admin-common-def.css'],
+        'imports' => ['_shared-1.js'],
         'isEntry' => true,
     ],
+    '_shared-1.js' => ['file' => 'js/shared-1.js', 'css' => ['css/shared-1.css'], 'imports' => ['src/js/admin/common/index.js']],
 ]));
 $manifest = new AssetManifest($tmp, '../modules/drsoftfrkitbuilder/views/');
 $entry = $manifest->entry('src/js/admin/common/index.js');
 $check($entry['js'] === ['../modules/drsoftfrkitbuilder/views/js/admin-common-abc.js'], 'Entry scripts must be prefixed.');
-$check($entry['css'] === ['../modules/drsoftfrkitbuilder/views/css/admin-common-def.css'], 'Entry styles must be prefixed.');
+$check($entry['css'] === ['../modules/drsoftfrkitbuilder/views/css/admin-common-def.css', '../modules/drsoftfrkitbuilder/views/css/shared-1.css'], 'Entry styles and styles of imported chunks must be listed once, prefixed.');
+$check($manifest->isBuilt(), 'A readable manifest means the assets are built.');
 $check($manifest->entry('unknown.js') === ['js' => [], 'css' => []], 'An unknown entry must be empty.');
 unlink($tmp);
 
 $missing = new AssetManifest($tmp, '/');
-$check($missing->entry('src/js/admin/common/index.js') === ['js' => [], 'css' => []], 'A missing manifest must not fail.');
+$check($missing->entry('src/js/admin/common/index.js') === ['js' => [], 'css' => []] && !$missing->isBuilt(), 'A missing manifest must not fail and must be reported.');
 
 echo "OK: $checks checks\n";

@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace DrSoftFr\Module\KitBuilder\UI\Admin\Controller;
 
 use Context;
-use Db;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Asset\AssetManifest;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Diagnostic\CombinationBenchmark;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\InstallationInspector;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use drsoftfrkitbuilder;
-use PrestaShop\PrestaShop\Core\CommandBus\CommandBusInterface;
 use PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController;
 use PrestaShopBundle\Security\Annotation\AdminSecurity;
 use Shop;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Environment checks and the combination benchmark (roadmap phase 1).
@@ -26,10 +27,14 @@ final class DiagnosticController extends FrameworkBundleAdminController
 
     public const TAB_CLASS_NAME = 'AdminDrSoftFrKitBuilderDiagnostic';
 
+    private const RESULT_SESSION_KEY = 'drsoft_fr_kit_builder.benchmark_result';
+
     public function __construct(
         drsoftfrkitbuilder $module,
         AssetManifest $assetManifest,
-        private readonly CommandBusInterface $commandBus
+        private readonly InstallationInspector $inspector,
+        private readonly CombinationBenchmark $benchmark,
+        private readonly TranslatorInterface $translator
     ) {
         $this->initModulePage($module, $assetManifest);
     }
@@ -39,40 +44,44 @@ final class DiagnosticController extends FrameworkBundleAdminController
      */
     public function indexAction(Request $request): Response
     {
+        // Shown once: the result is removed from the session when read.
+        $result = $request->getSession()->remove(self::RESULT_SESSION_KEY);
+
         return $this->renderPage('diagnostic/index.html.twig', 'diagnostics', [
             'checks' => $this->checks(),
             'benchmarkEnabled' => $this->isBenchmarkEnabled(),
             'defaultCombinations' => CombinationBenchmark::DEFAULT_COMBINATIONS,
             'maxCombinations' => CombinationBenchmark::MAX_COMBINATIONS,
-            'result' => null,
+            'result' => is_array($result) ? $result : null,
         ]);
     }
 
     /**
+     * Post/redirect/get: reloading the page shows the result again without running the benchmark.
+     *
      * @AdminSecurity("is_granted('create', request.get('_legacy_controller')) && is_granted('delete', request.get('_legacy_controller'))")
      */
-    public function benchmarkAction(Request $request): Response
+    public function benchmarkAction(Request $request): RedirectResponse
     {
-        $result = null;
-
         if (!$this->isBenchmarkEnabled()) {
-            $this->addFlash('error', $this->trans('The benchmark is available in debug mode only.', drsoftfrkitbuilder::TRANSLATION_DOMAIN));
-        } else {
-            @set_time_limit(600);
-            $benchmark = new CombinationBenchmark($this->commandBus);
-            $result = $benchmark->run(
-                (int) $request->request->get('combinations', CombinationBenchmark::DEFAULT_COMBINATIONS),
-                (int) Context::getContext()->shop->id
-            );
+            $this->addFlash('error', $this->translator->trans(
+                'The benchmark is available in debug mode only.',
+                [],
+                drsoftfrkitbuilder::TRANSLATION_DOMAIN
+            ));
+
+            return $this->redirectToRoute('admin_drsoft_fr_kit_builder_diagnostic_index');
         }
 
-        return $this->renderPage('diagnostic/index.html.twig', 'diagnostics', [
-            'checks' => $this->checks(),
-            'benchmarkEnabled' => $this->isBenchmarkEnabled(),
-            'defaultCombinations' => CombinationBenchmark::DEFAULT_COMBINATIONS,
-            'maxCombinations' => CombinationBenchmark::MAX_COMBINATIONS,
-            'result' => $result,
-        ]);
+        @set_time_limit(600);
+        $context = Context::getContext();
+        $request->getSession()->set(self::RESULT_SESSION_KEY, $this->benchmark->run(
+            $request->request->getInt('combinations', CombinationBenchmark::DEFAULT_COMBINATIONS),
+            (int) $context->shop->id,
+            (int) $context->employee->id
+        ));
+
+        return $this->redirectToRoute('admin_drsoft_fr_kit_builder_diagnostic_index');
     }
 
     /**
@@ -84,56 +93,41 @@ final class DiagnosticController extends FrameworkBundleAdminController
     }
 
     /**
-     * @return array<int, array{label: string, value: string, ok: bool}>
+     * Labels (and values flagged translateValue) are translation keys, translated in the template.
+     *
+     * @return array<int, array{label: string, value: string, translateValue: bool, ok: bool}>
      */
     private function checks(): array
     {
-        $missingTables = [];
-
-        foreach (TableNames::ALL as $table) {
-            $found = Db::getInstance()->getValue(
-                "SHOW TABLES LIKE '" . pSQL(_DB_PREFIX_ . $table) . "'"
-            );
-
-            if (!$found) {
-                $missingTables[] = $table;
-            }
-        }
-
-        $databaseVersion = (string) Db::getInstance()->getValue(
-            "SELECT `version` FROM `" . _DB_PREFIX_ . "module` WHERE `name` = '" . pSQL($this->module->name) . "'"
-        );
+        $missingTables = $this->inspector->missingTables();
+        $databaseVersion = $this->inspector->installedVersion($this->module->name);
+        $leftovers = array_filter($this->benchmark->leftovers());
+        $tableCount = count(TableNames::ALL);
 
         return [
-            [
-                'label' => 'PrestaShop',
-                'value' => _PS_VERSION_,
-                'ok' => version_compare(_PS_VERSION_, '8.1.0', '>='),
-            ],
-            [
-                'label' => 'PHP',
-                'value' => PHP_VERSION,
-                'ok' => PHP_VERSION_ID >= 80100,
-            ],
-            [
-                'label' => $this->trans('Multistore', drsoftfrkitbuilder::TRANSLATION_DOMAIN),
-                'value' => Shop::isFeatureActive()
-                    ? $this->trans('Enabled (not supported)', drsoftfrkitbuilder::TRANSLATION_DOMAIN)
-                    : $this->trans('Disabled', drsoftfrkitbuilder::TRANSLATION_DOMAIN),
-                'ok' => !Shop::isFeatureActive(),
-            ],
-            [
-                'label' => $this->trans('Module tables', drsoftfrkitbuilder::TRANSLATION_DOMAIN),
-                'value' => [] === $missingTables
-                    ? sprintf('%d / %d', count(TableNames::ALL), count(TableNames::ALL))
-                    : $this->trans('Missing:', drsoftfrkitbuilder::TRANSLATION_DOMAIN) . ' ' . implode(', ', $missingTables),
-                'ok' => [] === $missingTables,
-            ],
-            [
-                'label' => $this->trans('Version in database', drsoftfrkitbuilder::TRANSLATION_DOMAIN),
-                'value' => $databaseVersion,
-                'ok' => $databaseVersion === $this->module->version,
-            ],
+            $this->check('PrestaShop', _PS_VERSION_, false, version_compare(_PS_VERSION_, '8.1.0', '>=')),
+            $this->check('PHP', PHP_VERSION, false, PHP_VERSION_ID >= 80100),
+            Shop::isFeatureActive()
+                ? $this->check('Multistore', 'Enabled (not supported)', true, false)
+                : $this->check('Multistore', 'Disabled', true, true),
+            [] === $missingTables
+                ? $this->check('Module tables', sprintf('%d / %d', $tableCount, $tableCount), false, true)
+                : $this->check('Missing tables', implode(', ', $missingTables), false, false),
+            $this->check('Version in database', $databaseVersion ?? '-', false, $databaseVersion === $this->module->version),
+            $this->assetManifest->isBuilt()
+                ? $this->check('Back office assets', 'Built', true, true)
+                : $this->check('Back office assets', 'Not built', true, false),
+            [] === $leftovers
+                ? $this->check('Benchmark leftovers', 'None', true, true)
+                : $this->check('Benchmark leftovers', (string) json_encode($leftovers), false, false),
         ];
+    }
+
+    /**
+     * @return array{label: string, value: string, translateValue: bool, ok: bool}
+     */
+    private function check(string $label, string $value, bool $translateValue, bool $ok): array
+    {
+        return ['label' => $label, 'value' => $value, 'translateValue' => $translateValue, 'ok' => $ok];
     }
 }

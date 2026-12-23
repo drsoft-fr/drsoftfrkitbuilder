@@ -124,20 +124,29 @@ PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
 
 | Table | Content |
 |---|---|
-| `model` | id, name, description, settings (JSON: reference pattern, rounding, price source…), active, dates |
-| `model_option` | id_model, id_attribute_group, position |
-| `model_option_value` | id_model_option, id_attribute, code (short code used in references), position, is_default |
+| `model` | id, name, description, settings (JSON: reference pattern, rounding, price source…), active, lock version (§7.6), dates |
+| `model_option` | id_model, id_attribute_group, default attribute (one per option by construction), position |
+| `model_option_value` | id_model_option, id_attribute, code (short code used in references, unique per option), position |
 | `model_parameter` | id_model, code, label, default value, unit |
 | `model_line` | id_model, code, label, position, resolver (JSON), quantity formula, condition (JSON), attribute mapping (JSON), active |
 | `model_revision` | id_model, revision number, full JSON snapshot of the model, employee, date |
-| `kit` | id_product, id_model, parameter values (JSON), settings overrides (JSON), status, last sync date, last sync revision |
-| `kit_combination` | id_kit, id_product_attribute, option-set signature, computed composition (JSON), computed price/weight/reference, computed date, manual-drift flag |
+| `kit` | id_product, id_model, parameter values (JSON), settings overrides (JSON), status (§7.7), last sync date, last sync revision, lock version (§7.6) |
+| `kit_combination` | id_kit, id_product_attribute, option-set signature, computed composition (JSON), computed price/weight/reference, computed date. Manual drift is not stored: it is found by comparing these values with the shop's (§7.4) |
 | `component_index` | id_product, id_product_attribute (0 = any), id_kit: reverse lookup "which kits use this component" |
-| `order_composition` | id_order, id_order_detail, component id_product, id_product_attribute, reference, name, quantity per kit, total quantity, stock movement applied (bool) |
-| `sync_log` | id_kit, date, employee or "system", trigger, counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback) |
+| `order_composition` | id_order, id_order_detail, component id_product, id_product_attribute, reference, name, quantity per kit, total quantity, component quantity moved so far (signed). One row per order line and component (unique), so storing a snapshot twice is impossible |
+| `sync_log` | id_kit, id_product, start and end dates, employee or "system", trigger, status (running, succeeded, failed), counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback). No foreign key: the audit trail outlives the kit |
 
 The option-set signature is the sorted list of attribute IDs of a combination. It is how the module
 finds an existing combination again without relying on its ID.
+
+Constraints live in the database where MySQL can hold them: NOT NULL, UNIQUE keys (codes,
+signatures, one kit per product, one combination per kit, one snapshot row per order line and
+component) and foreign keys between the module's own tables. There are no foreign keys to
+PrestaShop tables (the core has none and deletes rows without cascading): product and combination
+deletions are handled by hooks (§10.2). No CHECK constraints: MySQL 5.6 and 5.7, still supported
+by PrestaShop 8, parse and ignore them, and changing one later needs `ALTER TABLE … DROP CHECK`,
+which 5.7 does not know. Enumerations (statuses) and JSON shapes are validated by the domain, and
+the repositories refuse unknown values when reading.
 
 ## 5. Rules
 
@@ -280,6 +289,20 @@ module) are not mirrored: the kit quantity is derived, and the next recomputatio
 The product page block says so (§9.5). The module's own writes are guarded so they do not trigger
 themselves again.
 
+Idempotence and concurrency:
+
+- The quantity moved for each component of an order line is recorded in `order_composition`
+  together with the move, so a claim handled twice for the same stock write is detected and not
+  applied again.
+- Component moves go through PrestaShop's stock API with a delta. That API reads the quantity then
+  writes it back (`StockManager::updateQuantity()`, 8.2.7 and 9.x, phase 0 note §6): two
+  simultaneous orders can lose an update. This is the core's behaviour for every product; the
+  module does not make it worse and does not bypass the API (stock movements and hooks would be
+  lost).
+- The kit quantity is derived (§6.1) and written as an absolute value: a recomputation that reads
+  stale component stock is corrected by the next one. The full resync (§6.4) also recomputes every
+  kit quantity, so the system converges (eventual consistency).
+
 ### 6.4 Component changes
 
 - Component stock change (`actionUpdateQuantity` on a component) → recompute the quantity of the
@@ -303,7 +326,11 @@ by option value. Export as CSV, which is useful to have new prices checked befor
 
 ### 7.2 Publish
 
-Allowed only when the preview has no error (warnings allowed). In one transaction per kit:
+Allowed only when the preview has no error (warnings allowed). A publish is **not** one database
+transaction, and cannot be: PrestaShop's commands write through the legacy `Db` connection, which
+has no transaction API and is not Doctrine's connection, and they fire hooks of other modules
+(phase 0 note §6). A long transaction on combination and stock tables would also block checkouts.
+A publish is instead locked (§7.6), journaled and repeatable:
 
 1. Existing combinations are matched by option-set signature: **updated in place**, ID kept.
 2. Missing option sets → combinations created (through PrestaShop's combination commands).
@@ -311,7 +338,13 @@ Allowed only when the preview has no error (warnings allowed). In one transactio
    the administrator ticks "delete obsolete combinations" (otherwise quantity 0).
 4. Price impact, weight impact, reference and quantity written; default combination kept if it
    still exists, else the first generated one.
-5. A `sync_log` entry stores the previous values for rollback.
+5. Before step 1, a `sync_log` entry is opened with status *running* and the previous values of
+   the combinations it will touch; it is closed as *succeeded* or *failed* with the counts.
+
+Running a publish again is safe: matching by signature makes every step idempotent (an existing
+combination is updated, not created twice). A publish interrupted by a timeout or a fatal error
+leaves its log *running*: the kit page shows it, and the next publish or the rollback (§7.5) brings
+the kit to a known state.
 
 ### 7.3 Adding an option to an existing kit
 
@@ -324,7 +357,8 @@ default value; the others are deleted after confirmation.
 ### 7.4 Manual drift
 
 If someone edits a managed field (price impact, weight impact, reference) of a kit combination by
-hand, the next preview shows it as "changed by hand" and publishing overwrites it. The product
+hand, the next preview finds it by comparing the shop's value with the value the module last wrote
+(`kit_combination`), shows it as "changed by hand", and publishing overwrites it. The product
 page block warns that these fields are managed by the module.
 
 ### 7.5 Rollback
@@ -332,6 +366,44 @@ page block warns that these fields are managed by the module.
 From the sync log, "restore" writes back the stored previous values (price, weight, reference,
 quantity) of the combinations that still exist. Deleted combinations are not recreated. Each model
 save also creates a revision; an older revision can be restored, then previewed and published.
+
+### 7.6 Concurrency
+
+- **Editing** a model or a kit: optimistic lock. The editor sends the lock version it loaded; the
+  save runs `UPDATE … SET lock_version = lock_version + 1 WHERE id = ? AND lock_version = ?` and
+  fails with "changed by someone else, reload" when no row is updated. The whole model aggregate
+  (options, values, parameters, lines) is saved in one short Doctrine transaction, module tables
+  only.
+- **Publishing**, resync and rollback of a kit: one at a time per kit, through a MySQL named lock
+  (`GET_LOCK`, name built from database, table prefix and kit ID, no wait). MySQL releases it if
+  PHP dies, so a crash cannot leave the kit locked. A second request gets "a publish is already
+  running". Locks are taken one kit at a time and never nested, so they cannot deadlock.
+- **Hooks** (stock, orders) do not take the publish lock: they only read the stored compositions
+  and write derived quantities, which converge (§6.3).
+
+### 7.7 Kit status
+
+| Status | Meaning | Set by |
+|---|---|---|
+| `new` | Adopted, never published | Adopt |
+| `synced` | Last publish succeeded with the current model revision | Publish (succeeded) |
+| `to_resync` | A component or the model changed since the last publish | Component hooks, model save |
+| `error` | Last publish failed, or a component is missing (§6.4) | Publish (failed), component hooks |
+
+Transitions are methods of the kit aggregate (`markSynced()`, `markToResync()`, `markError()`),
+each checking its preconditions (e.g. `synced` needs a succeeded log for the current revision);
+there is no free `setStatus()`. A plain enum and these methods are enough: the Symfony Workflow
+component ships with PrestaShop 8 (full Symfony) but not with 9.x, so the module would have to
+bundle it, for four states. The status is a
+cache of facts the module can recompute (sync log, model revision, component checks), so a wrong
+status is repaired by the next resync.
+
+### 7.8 Out of scope
+
+The module makes no network call and runs no asynchronous worker: no timeouts, retries, backoff,
+circuit breaker, outbox or replay protection are needed. Deferred work is a persisted status
+(`to_resync`) handled by the next back office action or the cron resync (§6.4), which is
+idempotent.
 
 ## 8. Orders
 
@@ -394,7 +466,11 @@ overwrites (combination price impact, weight impact, reference, quantity).
 ### 9.6 Permissions
 
 Native back office tab permissions: view (read), edit models and kits (update), publish (update),
-delete (delete).
+delete (delete). Each page is its own tab (Kits, Models, Diagnostics), so access can be granted per
+page. Every action checks its permission on the server (`@AdminSecurity`); a missing permission
+denies (fail closed). Writes also check that multistore is still disabled: it is refused at
+installation, but can be enabled afterwards, and then the module refuses to write instead of
+writing into one shop's context.
 
 ## 10. Technical design
 
@@ -434,14 +510,18 @@ Same conventions as the other recent drSoft.fr modules:
 ### 10.3 Performance
 
 A kit has a few hundred combinations; a model has a few lines. Resolution is in memory: load
-component prices, weights and stock once per sync. Writes are batched per kit in one transaction.
-Recomputations triggered by a component stock change only touch the kit combinations listed in
-`component_index`, and are deduplicated per request.
+component prices, weights and stock once per sync.
+Writes go through PrestaShop's commands per combination (§7.2). Recomputations triggered by a
+component stock change only touch the kit combinations listed in `component_index`, and are
+deduplicated per request.
 
 ### 10.4 Logging and errors
 
-Errors are logged through PrestaShop's logger with the kit, model and option set. A failed publish
-rolls back its transaction and leaves the shop as it was.
+Errors are logged through PrestaShop's logger with the kit, model and option set, and the
+`sync_log` ID as correlation ID, so one publish can be followed from the kit page to the logs.
+Every publish, resync and rollback has a `sync_log` entry (who, when, trigger, result, previous
+values): that is the audit trail. A failed publish leaves its entry *failed* with the error and the
+previous values, from which the kit can be restored (§7.5).
 
 ## 11. Compatibility notes
 
@@ -462,6 +542,9 @@ Checked in 8.2.7, 9.0.3, 9.1.5 and 9.2.0-rc.1; 8.1.x to confirm on a shop
 ## 12. Limits of v1
 
 - Single shop. Tables carry no `id_shop`; a multistore shop is refused at installation.
+- Uninstalling deletes all the module's data, order compositions and sync history included
+  (kit products and their combinations stay). To keep the data, disable the module instead: a
+  disabled module keeps its tables.
 - No combination images (v2).
 - No generated EAN/UPC.
 - No storefront change: the product page shows standard combinations. A "what's in the kit"

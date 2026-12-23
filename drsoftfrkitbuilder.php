@@ -48,9 +48,10 @@ class drsoftfrkitbuilder extends Module
         $this->dependencies = [];
         $this->name = 'drsoftfrkitbuilder';
         $this->need_instance = 0;
+        // Closed upper bound: 10.x removes FrameworkBundleAdminController (phase 0 note §4).
         $this->ps_versions_compliancy = [
             'min' => '8.1.0',
-            'max' => _PS_VERSION_,
+            'max' => '9.99.99',
         ];
         $this->tab = 'administration';
         $this->tabs = [
@@ -90,7 +91,7 @@ class drsoftfrkitbuilder extends Module
             self::TRANSLATION_DOMAIN
         );
         $this->confirmUninstall = $this->trans(
-            'Uninstalling deletes the kit rules and the order compositions stored by the module. Kit products and their combinations are kept. Continue?',
+            'Uninstalling deletes all the module data: kit models, kit history and the components of past orders. Kit products and their combinations are kept. To keep the data, disable the module instead. Continue?',
             [],
             self::TRANSLATION_DOMAIN
         );
@@ -131,7 +132,9 @@ class drsoftfrkitbuilder extends Module
         }
 
         if (!parent::install()) {
-            $this->handleException(new Exception('There was an error during the installation.'));
+            $this->logError(__METHOD__, __LINE__, new RuntimeException('There was an error during the installation.'));
+            // parent::install() can fail after it has registered the module (tabs, hooks).
+            $this->rollBackInstall();
 
             return false;
         }
@@ -139,7 +142,10 @@ class drsoftfrkitbuilder extends Module
         try {
             InstallerFactory::create()->install($this);
         } catch (Throwable $t) {
-            $this->handleException($t);
+            $this->logError(__METHOD__, __LINE__, $t);
+            // PrestaShop does not roll back a failed install: the module row, tabs and hooks
+            // created by parent::install() would stay and the module would look installed.
+            $this->rollBackInstall();
 
             return false;
         }
@@ -150,22 +156,25 @@ class drsoftfrkitbuilder extends Module
     }
 
     /**
+     * Unregisters the module first, then drops its tables: if unregistering fails, the module
+     * stays installed with its data; the reverse order could leave an installed module without
+     * tables.
+     *
      * @return bool
      */
     public function uninstall(): bool
     {
-        try {
-            InstallerFactory::create()->uninstall($this);
-        } catch (Throwable $t) {
-            $this->handleException($t);
+        if (!parent::uninstall()) {
+            $this->logError(__METHOD__, __LINE__, new RuntimeException('There was an error during the uninstallation.'));
 
             return false;
         }
 
-        if (!parent::uninstall()) {
-            $this->handleException(new Exception('There was an error during the uninstallation.'));
-
-            return false;
+        try {
+            InstallerFactory::create()->uninstall($this);
+        } catch (Throwable $t) {
+            // The module is already unregistered: report the leftover tables, do not fail.
+            $this->logError(__METHOD__, __LINE__, $t);
         }
 
         $this->clearCache();
@@ -181,7 +190,7 @@ class drsoftfrkitbuilder extends Module
     public function enable($force_all = false)
     {
         if (!parent::enable($force_all)) {
-            $this->handleException(new Exception('An error has occurred when activating the module.'));
+            $this->logError(__METHOD__, __LINE__, new RuntimeException('An error has occurred when activating the module.'));
 
             return false;
         }
@@ -199,7 +208,7 @@ class drsoftfrkitbuilder extends Module
     public function disable($force_all = false)
     {
         if (!parent::disable($force_all)) {
-            $this->handleException(new Exception('An error has occurred when deactivating the module.'));
+            $this->logError(__METHOD__, __LINE__, new RuntimeException('An error has occurred when deactivating the module.'));
 
             return false;
         }
@@ -221,16 +230,31 @@ class drsoftfrkitbuilder extends Module
                 $cacheClearerChain->clear();
             }
         } catch (Throwable $t) {
-            $this->handleException($t);
+            $this->logError(__METHOD__, __LINE__, $t);
+        }
+    }
+
+    private function rollBackInstall(): void
+    {
+        try {
+            // $this->id is set once parent::install() has inserted the module row
+            // (Module::isInstalled() is cached and may be stale here).
+            if ($this->id) {
+                parent::uninstall();
+            }
+
+            InstallerFactory::create()->uninstall($this);
+        } catch (Throwable $t) {
+            $this->logError(__METHOD__, __LINE__, $t);
         }
     }
 
     /**
-     * Logs an exception and adds it to the module errors shown by the module manager.
+     * Logs an error with the caller's location and adds it to the errors shown by the module manager.
      */
-    private function handleException(Throwable $t): void
+    private function logError(string $method, int $line, Throwable $t): void
     {
-        $errorMessage = ErrorLogger::fromThrowable(__METHOD__, __LINE__, $t);
+        $errorMessage = ErrorLogger::fromThrowable($method, $line, $t);
 
         PrestaShopLogger::addLog($errorMessage, 3);
 

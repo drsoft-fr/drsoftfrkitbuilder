@@ -10,9 +10,9 @@
         <source>Build and maintain kit products from rules: combinations, prices, weights, references and component stock.</source>
         <target>Créez et maintenez des produits kits à partir de règles : déclinaisons, prix, poids, références et stock des composants.</target>
       </trans-unit>
-      <trans-unit id="5f808b443bc1bdf4818e6c6d757c89a3">
-        <source>Uninstalling deletes the kit rules and the order compositions stored by the module. Kit products and their combinations are kept. Continue?</source>
-        <target>La désinstallation supprime les règles des kits et les compositions de commande enregistrées par le module. Les produits kits et leurs déclinaisons sont conservés. Continuer ?</target>
+      <trans-unit id="34fc56c8c2a0223817e4302fc86c411c">
+        <source>Uninstalling deletes all the module data: kit models, kit history and the components of past orders. Kit products and their combinations are kept. To keep the data, disable the module instead. Continue?</source>
+        <target>La désinstallation supprime toutes les données du module : modèles de kit, historique des kits et composants des commandes passées. Les produits kits et leurs déclinaisons sont conservés. Pour garder ces données, désactivez le module à la place. Continuer ?</target>
       </trans-unit>
       <trans-unit id="41ba31f9c3c2ab02cd89633d0edcbead">
         <source>This module does not support multistore yet. Disable multistore before installing it.</source>
@@ -74,10 +74,6 @@
         <source>Module tables</source>
         <target>Tables du module</target>
       </trans-unit>
-      <trans-unit id="b88a5efb64bd9d1ad0bb2dc411b1c710">
-        <source>Missing:</source>
-        <target>Manquantes :</target>
-      </trans-unit>
       <trans-unit id="614fa83bd767a4da499dc45cdd92ab64">
         <source>Version in database</source>
         <target>Version en base de données</target>
@@ -125,6 +121,30 @@
       <trans-unit id="ffaf49df7ced26446878fed2b97dc1b7">
         <source>Peak memory (MB)</source>
         <target>Mémoire maximale (Mo)</target>
+      </trans-unit>
+      <trans-unit id="5876c49d6557bdcfe2eb7f2396e18f59">
+        <source>Missing tables</source>
+        <target>Tables manquantes</target>
+      </trans-unit>
+      <trans-unit id="7de8801109d9e87fbc543244aed421cb">
+        <source>Back office assets</source>
+        <target>Ressources du back-office</target>
+      </trans-unit>
+      <trans-unit id="2d9f7fa495972ca9d3c905d6546a2a2b">
+        <source>Built</source>
+        <target>Compilées</target>
+      </trans-unit>
+      <trans-unit id="12bc4d809bf9fdcfc27417316506580d">
+        <source>Not built</source>
+        <target>Non compilées</target>
+      </trans-unit>
+      <trans-unit id="015bfa0ca7ded8328d17d39abebe8b7d">
+        <source>Benchmark leftovers</source>
+        <target>Restes du test de performance</target>
+      </trans-unit>
+      <trans-unit id="6adf97f83acf6453d4a6a4b1070f3754">
+        <source>None</source>
+        <target>Aucun</target>
       </trans-unit>
     </body>
   </file>
