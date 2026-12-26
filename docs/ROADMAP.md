@@ -9,7 +9,7 @@ Status legend: `todo`, `in progress`, `done`.
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
-| 1 | Module skeleton | in progress — installed and measured on 8.2.7 |
+| 1 | Module skeleton | done — tested on 8.1.7, 8.2.7 and 9.2.2 |
 | 2 | Domain: rules, formulas, composition | todo |
 | 3 | Model editor (back office) | todo |
 | 4 | Kits, adoption and preview (dry run) | todo |
@@ -52,12 +52,14 @@ specification is updated where an assumption was wrong.
 - [x] `Makefile`: `assets`, `build`, `check`, `test`, `package` (archive without `_dev`, tests,
       docs, hidden files).
 - [x] French translations scaffold; README.
-- [ ] Install and run one admin controller on 8.1, 8.2 and 9.x (phase 0 decision, note §4).
-      *(8.2.7 done 2026-12-26: 3 pages, diagnostics all OK, uninstall, install and reset without
-      error. 8.1 and 9.x left.)*
+- [x] Install and run one admin controller on 8.1, 8.2 and 9.x (phase 0 decision, note §4).
+      *(8.1.7, 8.2.7 and 9.2.2 done 2026-12-26: 3 pages, diagnostics all OK, uninstall and install
+      without error; on 8.1.7 and 9.2.2, installed from the archive and dropped tables checked.
+      9.0 and 9.1: code read, module not run.)*
 - [x] Measure: generate then update 300 combinations on one product through the CQRS commands
       (time, memory); record the result in the phase 0 note §5. *(8.2.7: 35 s to generate, 16 s to
-      update, 48 MB. 8.1 and 9.x to add when a shop is available.)*
+      update, 48 MB. 8.1.7: 36 s, 20 s, 34 MB.
+      9.2.2: 44 s, 34 s, 32 MB.)*
 
 Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
 back office pages open; `make package` builds an installable archive.

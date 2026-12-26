@@ -343,8 +343,8 @@ A publish is instead locked (§7.6), journaled, repeatable and split into batche
 5. Before step 1, a `sync_log` entry is opened with status *running* and the previous values of
    the combinations it will touch; it is closed as *succeeded* or *failed* with the counts.
 
-**Batches.** Creating a combination takes about 0.1 s and updating one about 0.05 s (phase 0 note
-§5), so a few hundred combinations do not fit in one web request:
+**Batches.** Creating a combination takes 0.12 to 0.15 s and updating one 0.05 to 0.11 s (phase 0
+note §5), so a few hundred combinations do not fit in one web request:
 
 - *Start*: one request checks the preview, computes every combination and stores the result as the
   **plan** in the `sync_log` entry, with the previous values. The whole publish uses this plan, so
@@ -548,7 +548,7 @@ previous values, from which the kit can be restored (§7.5).
 
 ## 11. Compatibility notes
 
-Checked in 8.2.7, 9.0.3, 9.1.5 and 9.2.0-rc.1; 8.1.x to confirm on a shop
+Code read in 8.1.7, 8.2.7, 9.0.3, 9.1.5, 9.2.0-rc.1 and 9.2.2; module run on 8.1.7, 8.2.7 and 9.2.2
 ([PHASE-0-TECHNICAL-CHECKS.md](PHASE-0-TECHNICAL-CHECKS.md) §6):
 
 - PrestaShop 8.x runs Symfony 4.4, Doctrine DBAL 2.13, Twig 3.4; 9.x runs Symfony 6.4, DBAL 3.9.

@@ -7,7 +7,8 @@ File paths are relative to the PrestaShop root.
 |---|---|
 | 8.2.7 | Checked (§1 to §5) |
 | 9.0.3, 9.1.5, 9.2.0-rc.1 | Checked: same answers, differences in §6 |
-| 8.1.x | Not checked (no source at hand). Same major version and same Symfony as 8.2: to confirm on an 8.1 shop in phase 1 |
+| 9.2.2 | Compared with 9.2.0-rc.1 on the files this note relies on: same answers. `validateOrder()` now holds a lock per cart; the order of stock writes and hooks is unchanged |
+| 8.1.7 | Compared with 8.2.7 on the files this note relies on: combination, stock, module and admin controller code identical, same Symfony, DBAL and Twig versions. `actionPaymentModuleProductVarTplAfter` does not exist in 8.1.7: do not depend on it |
 
 Line numbers change between versions; the answers below name methods, not lines.
 
@@ -166,14 +167,24 @@ the time per step and the peak memory. Results to record here:
 
 | Version | Combinations | Generate (ms) | Update (ms) | Peak memory (MB) |
 |---|---|---|---|---|
-| 8.1 | 300 | | | |
+| 8.1.7 | 300 | 36,296 | 19,840 | 34 |
 | 8.2.7 | 300 | 35,433 | 15,753 | 48 |
-| 9.x | 300 | | | |
+| 9.2.2 | 300 | 44,479 | 33,905 | 32 |
+
+8.1.7: local Docker shop with the demo catalogue, debug mode, one run (2026-12-26). About 121 ms
+per combination created and 66 ms per combination updated. Other steps: attribute values
+43,627 ms, product 369 ms, cleanup 54,248 ms.
 
 8.2.7: local Docker shop, debug mode, one run (2026-12-26). About 118 ms per combination created
 and 53 ms per combination updated. The other steps belong to the benchmark, not to a publish:
-300 attribute values created in 50,660 ms, product created in 741 ms, cleanup in 38,156 ms. Stock
-writes (`UpdateCombinationStockAvailableCommand`) are not measured.
+300 attribute values created in 50,660 ms, product created in 741 ms, cleanup in 38,156 ms.
+
+9.2.2: local Docker shop with the demo catalogue, debug mode, one run (2026-12-26). About 148 ms
+per combination created and 113 ms per combination updated. Other steps: attribute values
+55,323 ms, product 409 ms, cleanup 50,843 ms. The shops have different catalogues and modules, so
+the figures do not compare the versions.
+
+Stock writes (`UpdateCombinationStockAvailableCommand`) are not measured.
 
 Memory is not a concern; time is: a publish of a few hundred combinations takes tens of seconds,
 too long to rely on a single web request.
