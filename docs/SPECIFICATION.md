@@ -134,7 +134,7 @@ PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
 | `kit_combination` | id_kit, id_product_attribute, option-set signature, computed composition (JSON), computed price/weight/reference, computed date. Manual drift is not stored: it is found by comparing these values with the shop's (§7.4) |
 | `component_index` | id_product, id_product_attribute (0 = any), id_kit: reverse lookup "which kits use this component" |
 | `order_composition` | id_order, id_order_detail, component id_product, id_product_attribute, reference, name, quantity per kit, total quantity, component quantity moved so far (signed). One row per order line and component (unique), so storing a snapshot twice is impossible |
-| `sync_log` | id_kit, id_product, start and end dates, employee or "system", trigger, status (running, succeeded, failed), counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback). No foreign key: the audit trail outlives the kit |
+| `sync_log` | id_kit, id_product, start and end dates, employee or "system", trigger, model revision, publish plan (JSON) and progress (§7.2), last activity date, status (running, succeeded, failed), counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback). No foreign key: the audit trail outlives the kit |
 
 The option-set signature is the sorted list of attribute IDs of a combination. It is how the module
 finds an existing combination again without relying on its ID.
@@ -309,8 +309,10 @@ Idempotence and concurrency:
   kit combinations that use it (`component_index`).
 - Component price or weight change (`actionProductUpdate`, `actionObjectCombinationUpdateAfter`,
   and the CQRS update paths of the new product page: to confirm in phase 0) → the kits that use
-  it are marked "to resync". Depending on the model setting, the sync runs at once or waits for
-  the administrator (default: at once if the preview has no error, otherwise the kit is flagged).
+  it are only marked "to resync"; nothing is published while the component is being saved. A kit
+  update takes seconds (phase 0 note §5), and one component can be used by several kits. The
+  publish is then run by the cron resync, for kits whose model allows it and whose preview has no
+  error, or by the administrator with a button.
 - Component deleted or disabled → the affected kit combinations get quantity 0 and the kit is
   flagged with an error; nothing is deleted automatically (Q4).
 - A full resync is also available from the back office and from the command line (cron).
@@ -330,7 +332,7 @@ Allowed only when the preview has no error (warnings allowed). A publish is **no
 transaction, and cannot be: PrestaShop's commands write through the legacy `Db` connection, which
 has no transaction API and is not Doctrine's connection, and they fire hooks of other modules
 (phase 0 note §6). A long transaction on combination and stock tables would also block checkouts.
-A publish is instead locked (§7.6), journaled and repeatable:
+A publish is instead locked (§7.6), journaled, repeatable and split into batches. For each kit:
 
 1. Existing combinations are matched by option-set signature: **updated in place**, ID kept.
 2. Missing option sets → combinations created (through PrestaShop's combination commands).
@@ -341,10 +343,27 @@ A publish is instead locked (§7.6), journaled and repeatable:
 5. Before step 1, a `sync_log` entry is opened with status *running* and the previous values of
    the combinations it will touch; it is closed as *succeeded* or *failed* with the counts.
 
+**Batches.** Creating a combination takes about 0.1 s and updating one about 0.05 s (phase 0 note
+§5), so a few hundred combinations do not fit in one web request:
+
+- *Start*: one request checks the preview, computes every combination and stores the result as the
+  **plan** in the `sync_log` entry, with the previous values. The whole publish uses this plan, so
+  every batch writes prices computed from the same data.
+- *Batches*: the page sends one request per batch (about 25 combinations, adjusted to the time the
+  previous batch took) and shows a progress bar. Each batch saves its progress in the log.
+- *End*: the module computes the kit again and compares it with the plan. No difference → `synced`;
+  a component or the model changed meanwhile → `to_resync`.
+- *Resume*: closing the page or losing the connection stops the publish between two batches. The
+  kit page then offers to resume the same plan, or to abandon it (log *failed*, restore possible).
+- The command line (cron) runs the same batches in a loop, without the page.
+
+While a publish runs, the shop shows new values for the combinations already written and old ones
+for the others.
+
 Running a publish again is safe: matching by signature makes every step idempotent (an existing
 combination is updated, not created twice). A publish interrupted by a timeout or a fatal error
-leaves its log *running*: the kit page shows it, and the next publish or the rollback (§7.5) brings
-the kit to a known state.
+leaves its log *running*: the kit page shows it, and resuming it or the rollback (§7.5) brings the
+kit to a known state.
 
 ### 7.3 Adding an option to an existing kit
 
@@ -376,8 +395,12 @@ save also creates a revision; an older revision can be restored, then previewed 
   only.
 - **Publishing**, resync and rollback of a kit: one at a time per kit, through a MySQL named lock
   (`GET_LOCK`, name built from database, table prefix and kit ID, no wait). MySQL releases it if
-  PHP dies, so a crash cannot leave the kit locked. A second request gets "a publish is already
-  running". Locks are taken one kit at a time and never nested, so they cannot deadlock.
+  PHP dies, so a crash cannot leave the kit locked. Locks are taken one kit at a time and never
+  nested, so they cannot deadlock. The named lock only lasts one request: it protects one batch.
+  Between batches, the *running* `sync_log` entry holds the kit. It is opened under the named lock,
+  so there is at most one per kit, and each batch checks that its own entry is still *running*. A
+  second publish gets "a publish is already running". An entry without activity for 2 minutes is
+  shown as interrupted, and can be resumed or abandoned.
 - **Hooks** (stock, orders) do not take the publish lock: they only read the stored compositions
   and write derived quantities, which converge (§6.3).
 
@@ -387,7 +410,7 @@ save also creates a revision; an older revision can be restored, then previewed 
 |---|---|---|
 | `new` | Adopted, never published | Adopt |
 | `synced` | Last publish succeeded with the current model revision | Publish (succeeded) |
-| `to_resync` | A component or the model changed since the last publish | Component hooks, model save |
+| `to_resync` | A component or the model changed since the last publish | Component hooks, model save, publish (data changed meanwhile) |
 | `error` | Last publish failed, or a component is missing (§6.4) | Publish (failed), component hooks |
 
 Transitions are methods of the kit aggregate (`markSynced()`, `markToResync()`, `markError()`),
@@ -437,8 +460,8 @@ Tabs:
 3. **Lines**: ordered list; per line: label, resolver (fixed or table grid), attribute mapping,
    quantity formula (builder + advanced), condition builder; drag to reorder; enable/disable.
 4. **Exclusions**: option sets not sold.
-5. **Settings**: reference pattern, price rounding, dimension option, auto-sync mode, delivery
-   slip option.
+5. **Settings**: reference pattern, price rounding, dimension option, resync by cron or manual
+   only, delivery slip option.
 
 Saving validates the model structure (unknown codes, circular `line()` references, empty
 resolvers) and creates a revision. Results per combination are checked in the kit preview, not
@@ -511,7 +534,7 @@ Same conventions as the other recent drSoft.fr modules:
 
 A kit has a few hundred combinations; a model has a few lines. Resolution is in memory: load
 component prices, weights and stock once per sync.
-Writes go through PrestaShop's commands per combination (§7.2). Recomputations triggered by a
+Writes go through PrestaShop's commands per combination, in batches (§7.2). Recomputations triggered by a
 component stock change only touch the kit combinations listed in `component_index`, and are
 deduplicated per request.
 
@@ -556,8 +579,9 @@ Checked in 8.2.7, 9.0.3, 9.1.5 and 9.2.0-rc.1; 8.1.x to confirm on a shop
 |---|---|---|
 | Q1 | Kit price from component base prices, or including the components' own discounts? | Base prices |
 | Q2 | Rounding of the computed kit price? | To the cent |
-| Q3 | Auto-sync when a component price changes, or wait for the administrator? | Auto if no error |
+| Q3 | Auto-sync when a component price changes, or wait for the administrator? | Decided (2026-12-26): never while saving the component; marked "to resync", then cron or button (§6.4) |
 | Q4 | Component deleted or disabled: quantity 0 and flag, or remove the combinations? | Quantity 0 + flag |
 | Q5 | Show the component list on the delivery slip? | Yes, per model |
 | Q6 | Several kit products for one model with different component ranges: second model, or a parameter-driven table? | Second model, duplicated |
 | Q7 | Kit stock derived from components, or a fixed quantity for kits whose components are not stock-managed? | Derived; fixed only when no component tracks stock |
+| Q8 | Recompute kit quantities at once when a component's stock changes (§6.3, §6.4), or defer it? An order that uses a component shared by many combinations could write hundreds of quantities during checkout | To decide before phase 6, after measuring stock writes. Proposed: write only the quantities that change, and defer the rest |

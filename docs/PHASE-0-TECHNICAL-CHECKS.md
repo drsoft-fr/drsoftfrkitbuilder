@@ -158,7 +158,7 @@ Commands available in 8.2.7 (`src/Core/Domain/Product/Combination/Command/`):
 
 ## 5. Performance
 
-Not measured yet: it needs a running shop. Phase 1 adds the tool: Catalogue › Kit Builder ›
+Measured with the phase 1 tool: Catalogue › Kit Builder ›
 Diagnostics › Combination benchmark (debug mode only). It creates a temporary attribute group with
 N values and a disabled product, runs `GenerateProductCombinationsCommand`, then one
 `UpdateCombinationCommand` per combination (price, weight, reference), then deletes both, and shows
@@ -167,8 +167,16 @@ the time per step and the peak memory. Results to record here:
 | Version | Combinations | Generate (ms) | Update (ms) | Peak memory (MB) |
 |---|---|---|---|---|
 | 8.1 | 300 | | | |
-| 8.2 | 300 | | | |
+| 8.2.7 | 300 | 35,433 | 15,753 | 48 |
 | 9.x | 300 | | | |
+
+8.2.7: local Docker shop, debug mode, one run (2026-12-26). About 118 ms per combination created
+and 53 ms per combination updated. The other steps belong to the benchmark, not to a publish:
+300 attribute values created in 50,660 ms, product created in 741 ms, cleanup in 38,156 ms. Stock
+writes (`UpdateCombinationStockAvailableCommand`) are not measured.
+
+Memory is not a concern; time is: a publish of a few hundred combinations takes tens of seconds,
+too long to rely on a single web request.
 
 ## 6. PrestaShop 9.x compared with 8.2.7
 

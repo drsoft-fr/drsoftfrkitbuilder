@@ -9,7 +9,7 @@ Status legend: `todo`, `in progress`, `done`.
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
-| 1 | Module skeleton | todo |
+| 1 | Module skeleton | in progress — installed and measured on 8.2.7 |
 | 2 | Domain: rules, formulas, composition | todo |
 | 3 | Model editor (back office) | todo |
 | 4 | Kits, adoption and preview (dry run) | todo |
@@ -53,9 +53,11 @@ specification is updated where an assumption was wrong.
       docs, hidden files).
 - [x] French translations scaffold; README.
 - [ ] Install and run one admin controller on 8.1, 8.2 and 9.x (phase 0 decision, note §4).
-- [ ] Measure: generate then update 300 combinations on one product through the CQRS commands
-      (time, memory, cache clearing); record the result in the phase 0 note §5. Tool ready:
-      Diagnostics page, debug mode only.
+      *(8.2.7 done 2026-12-26: 3 pages, diagnostics all OK, uninstall, install and reset without
+      error. 8.1 and 9.x left.)*
+- [x] Measure: generate then update 300 combinations on one product through the CQRS commands
+      (time, memory); record the result in the phase 0 note §5. *(8.2.7: 35 s to generate, 16 s to
+      update, 48 MB. 8.1 and 9.x to add when a shop is available.)*
 
 Done when: the module installs, uninstalls and reinstalls cleanly on 8.1, 8.2 and 9.x; the empty
 back office pages open; `make package` builds an installable archive.
@@ -115,8 +117,9 @@ composition and the difference with the current prices, and **nothing in the sho
 
 ## Phase 5 — Publish, sync, history, rollback
 
-- [ ] Publish (§7.2) through CQRS commands, under the per-kit lock (§7.6), journaled in
-      `sync_log`; in-place update by signature; creation; obsolete combinations deleted only when
+- [ ] Publish (§7.2) in resumable batches with a progress bar, through CQRS commands, under the
+      per-kit lock (§7.6), journaled in `sync_log` (add the plan, progress, model revision and last
+      activity columns); in-place update by signature; creation; obsolete combinations deleted only when
       ticked. Every write refuses to run when multistore is enabled.
 - [ ] Adding and removing an option on an existing kit (§7.3), keeping combination IDs.
 - [ ] Manual drift detection (§7.4).
@@ -125,20 +128,21 @@ composition and the difference with the current prices, and **nothing in the sho
 Done when: on the local copy, publish then restore brings every combination back to its previous
 price, weight, reference and quantity; combination IDs and product URLs are unchanged after
 publish; adding an option keeps the existing IDs; a publish killed half-way then run again ends
-with the same combinations as an uninterrupted one; two simultaneous publishes of one kit run one
-after the other or the second is refused.
+with the same combinations as an uninterrupted one; a publish whose page was closed can be
+resumed; two simultaneous publishes of one kit run one after the other or the second is refused.
 
 ## Phase 6 — Automatic resync and kit stock
 
 - [ ] `component_index` maintained at each publish.
-- [ ] Component price or weight change → kit marked "to resync" and auto-sync per setting.
+- [ ] Component price or weight change → kit marked "to resync", nothing published while saving.
+- [ ] Measure `UpdateCombinationStockAvailableCommand` and settle Q8 before writing the stock part.
 - [ ] Component stock change → kit combination quantities recomputed (§6.1); native "when out of
       stock" setting respected (§6.2).
 - [ ] Component deleted or disabled → kit flagged, quantities 0.
-- [ ] Command-line full resync for cron.
+- [ ] Command-line resync for cron: kits "to resync" whose model allows it, or all kits.
 
-Done when: changing a component price in the product page updates the kits that use it (or flags
-them); setting a component stock to 0 makes the matching kit combinations unavailable when the
+Done when: changing a component price in the product page flags the kits that use it, and the cron
+resync updates them; setting a component stock to 0 makes the matching kit combinations unavailable when the
 product denies out-of-stock orders, and still orderable when it allows them.
 
 ## Phase 7 — Orders
