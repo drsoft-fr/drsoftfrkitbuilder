@@ -418,7 +418,9 @@ save also creates a revision; an older revision can be restored, then previewed 
   save runs `UPDATE … SET lock_version = lock_version + 1 WHERE id = ? AND lock_version = ?` and
   fails with "changed by someone else, reload" when no row is updated. The whole model aggregate
   (options, values, parameters, lines) is saved in one short Doctrine transaction, module tables
-  only.
+  only. Saving a model without any change writes nothing: no revision, no kit to resync. When MySQL
+  cancels a save because of another one (deadlock, lock timeout), nothing is kept and the message
+  says to try again.
 - **Publishing**, resync and rollback of a kit: one at a time per kit, through a MySQL named lock
   (`GET_LOCK`, name built from database, table prefix and kit ID, no wait). MySQL releases it if
   PHP dies, so a crash cannot leave the kit locked. Locks are taken one kit at a time and never
@@ -559,7 +561,8 @@ Same conventions as the other recent drSoft.fr modules:
   `Repository` (interfaces, with the first repository), `Service`, `ValueObject/<concept>`; the
   formula language stays together in `Formula`.
 - `Application/Normalizer` holds the only JSON form of a model, because the repository, the editor
-  and the export all use it. It takes the place of DTOs and a factory.
+  and the export all use it. It refuses unknown fields instead of losing them, so a new version of
+  the module that adds or removes a field must also convert the stored models. It takes the place of DTOs and a factory.
 - Admin: Symfony controllers + Twig, PrestaShop Grid for lists, JSON API controllers for the
   editors; Vue 3 + Pinia + PrimeVue + zod, built with Vite into `views/` (no front-office build).
 - Writes to products and combinations go through PrestaShop's CQRS commands when they exist

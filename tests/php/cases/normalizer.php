@@ -10,7 +10,9 @@ use DrSoftFr\Module\KitBuilder\Application\Command\SaveKitModelCommand;
 use DrSoftFr\Module\KitBuilder\Application\CommandHandler\SaveKitModelCommandHandler;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
+use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Application\Port\MultistoreCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Service\ModelValidator;
@@ -64,6 +66,49 @@ foreach ([
     $check($found === $path, "Wrong value at $path: got " . var_export($found, true) . '.');
 }
 
+// A field nobody reads is refused, wherever it is.
+foreach ([
+    'extra' => [],
+    'options.1.extra' => ['options', 1],
+    'options.0.values.0.extra' => ['options', 0, 'values', 0],
+    'parameters.0.extra' => ['parameters', 0],
+    'lines.2.extra' => ['lines', 2],
+    'lines.2.resolver.extra' => ['lines', 2, 'resolver'],
+    'lines.0.resolver.cells.1.extra' => ['lines', 0, 'resolver', 'cells', 1],
+    'lines.1.condition.extra' => ['lines', 1, 'condition'],
+    'lines.1.condition.groups.0.1.extra' => ['lines', 1, 'condition', 'groups', 0, 1],
+    'lines.1.mapping.0.extra' => ['lines', 1, 'mapping', 0],
+    'exclusions.0.extra' => ['exclusions', 0],
+    'settings.extra' => ['settings'],
+] as $path => $keys) {
+    $changed = $data;
+    $target = &$changed;
+
+    foreach ($keys as $key) {
+        $target = &$target[$key];
+    }
+
+    $target['extra'] = 1;
+    unset($target);
+    $message = '';
+
+    try {
+        $normalizer->denormalize($changed);
+    } catch (InvalidModelDataException $e) {
+        $message = $e->getMessage();
+    }
+
+    $check($message === $path . ': unknown field', "Unknown field at $path: got \"$message\".");
+}
+
+// Empty maps stay objects in JSON: the editor adds keys to them.
+$empty = $data;
+$empty['lines'][1]['mapping'][1]['attributeIds'] = [];
+$empty['lines'][0]['resolver']['cells'][0]['attributeIds'] = [];
+$json = json_encode($normalizer->normalize($normalizer->denormalize($empty)), JSON_THROW_ON_ERROR);
+$check(substr_count($json, '"attributeIds":{}') === 2 && !str_contains($json, '"attributeIds":[]'), 'An empty map must be a JSON object.');
+$check(json_encode($normalizer->normalize($normalizer->denormalize(json_decode($json, true)))) === $json, 'An empty map must survive JSON.');
+
 foreach ([null, 'x', [], ['name' => 'Only a name']] as $broken) {
     $refused = false;
 
@@ -92,7 +137,15 @@ $repository = new class() implements KitModelRepositoryInterface {
         return $model->savedAs(1, 1, 0);
     }
 };
-$save = new SaveKitModelCommandHandler($repository, new ModelValidator());
+$multistore = new class() implements MultistoreCheckerInterface {
+    public bool $enabled = false;
+
+    public function isEnabled(): bool
+    {
+        return $this->enabled;
+    }
+};
+$save = new SaveKitModelCommandHandler($repository, new ModelValidator(), $multistore);
 $check($save(new SaveKitModelCommand($normalizer->denormalize($data)))->id === 1 && $repository->saves === 1, 'A valid model is saved.');
 $issues = [];
 
@@ -103,3 +156,14 @@ try {
 }
 
 $check($issues === ['missing_name', 'no_line'] && $repository->saves === 1, 'An invalid model is refused with all its problems.');
+
+$multistore->enabled = true;
+$refused = false;
+
+try {
+    $save(new SaveKitModelCommand($normalizer->denormalize($data)));
+} catch (MultistoreEnabledException) {
+    $refused = true;
+}
+
+$check($refused && $repository->saves === 1, 'Nothing is saved once multistore is enabled.');

@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\RetryableException;
+use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
+use JsonException;
 
 /**
  * Stores a model in its tables: columns for what the database can constrain, JSON for the rest.
@@ -27,22 +32,87 @@ final class KitModelRepository implements KitModelRepositoryInterface
     public function find(int $id): ?KitModel
     {
         // One transaction: all the queries see the same version of the model.
-        return $this->connection->transactional(fn (): ?KitModel => $this->read($id));
+        try {
+            return $this->connection->transactional(fn (): ?KitModel => $this->read($id));
+        } catch (InvalidModelDataException|JsonException $e) {
+            throw DamagedModelException::forModel($id, $e);
+        }
     }
 
     public function save(KitModel $model, ?int $employeeId): KitModel
     {
-        return $this->connection->transactional(function () use ($model, $employeeId): KitModel {
-            $data = $this->normalizer->normalize($model);
-            $now = date('Y-m-d H:i:s');
+        $data = $this->normalizer->normalize($model);
 
-            // First write of the transaction: it locks the model until the end of the save.
-            $id = null === $model->id ? $this->insertModel($data, $now) : $this->updateModel($model, $data, $now);
-            $this->replaceChildren($id, $data);
-            $revision = $this->addRevision($id, $data, $employeeId, $now);
+        try {
+            return $this->connection->transactional(fn (): KitModel => null === $model->id
+                ? $this->create($model, $data, $employeeId)
+                : $this->replace($model, $model->id, $data, $employeeId));
+        } catch (RetryableException $e) {
+            // Deadlock or lock timeout: the database undid the whole transaction.
+            throw ModelBusyException::because($e);
+        }
+    }
 
-            return $model->savedAs($id, $revision, null === $model->id ? 0 : $model->lockVersion + 1);
-        });
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function create(KitModel $model, array $data, ?int $employeeId): KitModel
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->connection->insert($this->table(TableNames::MODEL), $this->modelRow($data, $now) + ['date_add' => $now]);
+        $id = (int) $this->connection->lastInsertId();
+        // No DELETE here: on missing rows, it would lock the place where other models are inserted.
+        $this->insertChildren($id, $data);
+        $this->addRevision($id, 1, $data, $employeeId, $now);
+
+        return $model->savedAs($id, 1, 0);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function replace(KitModel $model, int $id, array $data, ?int $employeeId): KitModel
+    {
+        $last = $this->connection->fetchAssociative(sprintf(
+            'SELECT m.lock_version, r.revision, r.snapshot FROM %s m INNER JOIN %s r ON r.id_model = m.id'
+            . ' WHERE m.id = ? ORDER BY r.revision DESC LIMIT 1',
+            $this->table(TableNames::MODEL),
+            $this->table(TableNames::MODEL_REVISION)
+        ), [$id]);
+
+        $revision = false === $last ? 0 : (int) $last['revision'];
+
+        // A new revision would mark the kits "to resync" for nothing.
+        if (
+            false !== $last
+            && (int) $last['lock_version'] === $model->lockVersion
+            && $last['snapshot'] === $this->encode($data)
+        ) {
+            return $model->savedAs($id, $revision, $model->lockVersion);
+        }
+
+        $now = date('Y-m-d H:i:s');
+        // The write itself checks the version, and locks the model until the end of the transaction.
+        $updated = $this->connection->update(
+            $this->table(TableNames::MODEL),
+            $this->modelRow($data, $now) + ['lock_version' => $model->lockVersion + 1],
+            ['id' => $id, 'lock_version' => $model->lockVersion]
+        );
+
+        if (1 !== (int) $updated) {
+            throw ModelChangedException::forModel($id);
+        }
+
+        // Nothing refers to the IDs of these rows: replacing them is simpler than comparing them.
+        // The option values follow their option (ON DELETE CASCADE).
+        foreach ([TableNames::MODEL_OPTION, TableNames::MODEL_PARAMETER, TableNames::MODEL_LINE] as $table) {
+            $this->connection->delete($this->table($table), ['id_model' => $id]);
+        }
+
+        $this->insertChildren($id, $data);
+        $this->addRevision($id, $revision + 1, $data, $employeeId, $now);
+
+        return $model->savedAs($id, $revision + 1, $model->lockVersion + 1);
     }
 
     private function read(int $id): ?KitModel
@@ -101,35 +171,6 @@ final class KitModelRepository implements KitModelRepositoryInterface
 
     /**
      * @param array<string, mixed> $data
-     */
-    private function insertModel(array $data, string $now): int
-    {
-        $this->connection->insert($this->table(TableNames::MODEL), $this->modelRow($data, $now) + ['date_add' => $now]);
-
-        return (int) $this->connection->lastInsertId();
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function updateModel(KitModel $model, array $data, string $now): int
-    {
-        $id = (int) $model->id;
-        $updated = $this->connection->update(
-            $this->table(TableNames::MODEL),
-            $this->modelRow($data, $now) + ['lock_version' => $model->lockVersion + 1],
-            ['id' => $id, 'lock_version' => $model->lockVersion]
-        );
-
-        if (1 !== (int) $updated) {
-            throw ModelChangedException::forModel($id);
-        }
-
-        return $id;
-    }
-
-    /**
-     * @param array<string, mixed> $data
      *
      * @return array<string, mixed>
      */
@@ -145,17 +186,10 @@ final class KitModelRepository implements KitModelRepositoryInterface
     }
 
     /**
-     * Nothing refers to the IDs of these rows: replacing them is simpler than comparing them.
-     *
      * @param array<string, mixed> $data
      */
-    private function replaceChildren(int $id, array $data): void
+    private function insertChildren(int $id, array $data): void
     {
-        // The option values follow their option (ON DELETE CASCADE).
-        foreach ([TableNames::MODEL_OPTION, TableNames::MODEL_PARAMETER, TableNames::MODEL_LINE] as $table) {
-            $this->connection->delete($this->table($table), ['id_model' => $id]);
-        }
-
         foreach ($data['options'] as $position => $option) {
             $this->connection->insert($this->table(TableNames::MODEL_OPTION), [
                 'id_model' => $id,
@@ -204,9 +238,8 @@ final class KitModelRepository implements KitModelRepositoryInterface
     /**
      * @param array<string, mixed> $data
      */
-    private function addRevision(int $id, array $data, ?int $employeeId, string $now): int
+    private function addRevision(int $id, int $revision, array $data, ?int $employeeId, string $now): void
     {
-        $revision = $this->lastRevision($id) + 1;
         $this->connection->insert($this->table(TableNames::MODEL_REVISION), [
             'id_model' => $id,
             'revision' => $revision,
@@ -214,8 +247,6 @@ final class KitModelRepository implements KitModelRepositoryInterface
             'id_employee' => $employeeId,
             'date_add' => $now,
         ]);
-
-        return $revision;
     }
 
     private function lastRevision(int $id): int

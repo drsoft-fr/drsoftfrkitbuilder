@@ -11,7 +11,8 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
 
 /**
  * Reads decoded JSON without trusting it: every value has the expected type, or the reading stops
- * with the path of the problem.
+ * with the path of the problem. A field nobody reads is refused too: it is a typing error, or data of
+ * a newer version of the module that would be lost.
  */
 final class DataReader
 {
@@ -21,19 +22,40 @@ final class DataReader
     private const MAX_ID = 4294967295;
 
     /**
+     * @var array<string, true>
+     */
+    private array $read = [];
+
+    /**
      * @param array<mixed> $data
      */
     private function __construct(private readonly array $data, public readonly string $path)
     {
     }
 
-    public static function from(mixed $data, string $path = ''): self
+    /**
+     * @template T
+     *
+     * @param callable(self): T $build Reads all the fields of the object
+     *
+     * @return T
+     */
+    public static function read(mixed $data, callable $build, string $path = ''): mixed
     {
         if (!is_array($data)) {
             throw new InvalidModelDataException($path, 'an object is expected');
         }
 
-        return new self($data, $path);
+        $reader = new self($data, $path);
+        $result = $build($reader);
+
+        foreach (array_keys($data) as $key) {
+            if (!isset($reader->read[(string) $key])) {
+                throw $reader->error((string) $key, 'unknown field');
+            }
+        }
+
+        return $result;
     }
 
     public function isNull(string $key): bool
@@ -97,33 +119,54 @@ final class DataReader
         return $this->isNull($key) ? null : $this->number($key);
     }
 
-    public function object(string $key): self
+    /**
+     * @template T
+     *
+     * @param callable(self): T $build
+     *
+     * @return T
+     */
+    public function object(string $key, callable $build): mixed
     {
-        return self::from($this->value($key), $this->pathOf($key));
+        return self::read($this->value($key), $build, $this->pathOf($key));
     }
 
     /**
      * @return array<int, mixed>
      */
-    public function list(string $key): array
+    private function list(string $key): array
     {
-        $value = $this->value($key);
-
-        return is_array($value) && array_is_list($value) ? $value : throw $this->error($key, 'a list is expected');
+        return $this->checkedList($this->value($key), $key);
     }
 
     /**
-     * @return self[]
+     * @template T
+     *
+     * @param callable(self): T $build
+     *
+     * @return array<int, T>
      */
-    public function objects(string $key): array
+    public function objects(string $key, callable $build): array
     {
-        $objects = [];
+        return $this->buildAll($this->list($key), $build, $key);
+    }
 
-        foreach ($this->list($key) as $index => $item) {
-            $objects[] = self::from($item, $this->pathOf($key) . '.' . $index);
+    /**
+     * @template T
+     *
+     * @param callable(self): T $build
+     *
+     * @return array<int, array<int, T>>
+     */
+    public function objectLists(string $key, callable $build): array
+    {
+        $lists = [];
+
+        foreach ($this->list($key) as $index => $list) {
+            $lists[] = $this->buildAll($this->checkedList($list, $key . '.' . $index), $build, $key . '.' . $index);
         }
 
-        return $objects;
+        return $lists;
     }
 
     /**
@@ -166,6 +209,33 @@ final class DataReader
         return new InvalidModelDataException($this->pathOf($key), $problem);
     }
 
+    /**
+     * @template T
+     *
+     * @param array<int, mixed> $items
+     * @param callable(self): T $build
+     *
+     * @return array<int, T>
+     */
+    private function buildAll(array $items, callable $build, string $key): array
+    {
+        $objects = [];
+
+        foreach ($items as $index => $item) {
+            $objects[] = self::read($item, $build, $this->pathOf($key) . '.' . $index);
+        }
+
+        return $objects;
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function checkedList(mixed $value, string $key): array
+    {
+        return is_array($value) && array_is_list($value) ? $value : throw $this->error($key, 'a list is expected');
+    }
+
     private function checkedId(mixed $value, string $key): int
     {
         return is_int($value) && $value > 0 && $value <= self::MAX_ID
@@ -175,6 +245,8 @@ final class DataReader
 
     private function value(string $key): mixed
     {
+        $this->read[$key] = true;
+
         return array_key_exists($key, $this->data) ? $this->data[$key] : throw $this->error($key, 'missing');
     }
 

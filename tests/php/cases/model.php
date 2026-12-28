@@ -163,6 +163,18 @@ foreach ([
 
 $check($codes(['lines' => [$line('panels'), $line('later', '1 +', active: false)]]) === [], 'A disabled line can be left unfinished.');
 
+foreach ([2147483647 => [], 2147483648 => ['invalid_number']] as $quantity => $expected) {
+    $issues = (new ModelValidator())->validate(new KitModel(
+        'Model',
+        $base['options'],
+        $base['parameters'],
+        $base['lines'],
+        [],
+        new ModelSettings(new ReferencePattern(''), PriceRounding::none(), $quantity)
+    ));
+    $check(array_map(static fn (Issue $issue): string => $issue->code, $issues) === $expected, "Untracked stock quantity $quantity.");
+}
+
 // Generation: order and exclusions.
 $settings = new ModelSettings(new ReferencePattern(''), PriceRounding::none());
 $model = new KitModel('Model', $base['options'], [], [], [new Condition([[$is(1, 12), $is(2, 22)]])], $settings);

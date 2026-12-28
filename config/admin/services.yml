@@ -33,6 +33,10 @@ services:
     arguments:
       - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
       - '@drsoft_fr.module.kit_builder.domain.service.model_validator'
+      - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+
+  drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Shop\MultistoreChecker
 
   drsoft_fr.module.kit_builder.infrastructure.persistence.installation_inspector:
     class: DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\InstallationInspector

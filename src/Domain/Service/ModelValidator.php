@@ -14,6 +14,7 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\IssueCode;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Condition\Condition;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Line;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Mapping\MappedOption;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\ModelSettings;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Option;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Parameter;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\TableResolver;
@@ -124,6 +125,14 @@ final class ModelValidator
 
         if (null !== $step && !$step->fitsDatabase()) {
             $this->error(IssueCode::InvalidNumber, $message, ['field' => 'price_rounding']);
+        }
+
+        if ($model->settings->untrackedStockQuantity > ModelSettings::MAX_STOCK_QUANTITY) {
+            $this->error(
+                IssueCode::InvalidNumber,
+                sprintf('The quantity is larger than %d', ModelSettings::MAX_STOCK_QUANTITY),
+                ['field' => 'untracked_stock_quantity', 'max' => ModelSettings::MAX_STOCK_QUANTITY]
+            );
         }
     }
 

@@ -9,6 +9,11 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelConstraintException;
 final class ModelSettings
 {
     /**
+     * Largest stock quantity PrestaShop accepts.
+     */
+    public const MAX_STOCK_QUANTITY = 2147483647;
+
+    /**
      * @param int $untrackedStockQuantity Kit quantity when no component tracks its stock (§6.1)
      * @param bool $updateDimensions Give the kit product the largest component dimensions (§5.8)
      * @param bool $resyncByCron Let the command line publish kits marked "to resync" (§6.4)

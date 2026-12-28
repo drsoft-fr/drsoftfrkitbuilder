@@ -115,6 +115,9 @@ as JSON comes with phase 3.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export
       (`KitModelNormalizer`); save command: validation, revision, optimistic lock, one transaction.
+      *(Refused when multistore is enabled; nothing written when nothing changed.)*
+- [ ] Editor requests: size limit, a creation sent twice must not create two models, attributes and
+      products must exist in the shop.
 - [ ] Save from the editor with structure validation and revision, in one short transaction with the optimistic
       lock (§7.6); JSON export and import.
 

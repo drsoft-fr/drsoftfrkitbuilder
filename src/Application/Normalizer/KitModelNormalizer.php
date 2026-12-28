@@ -27,6 +27,7 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\Resolver;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\TableCell;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\TableResolver;
 use LogicException;
+use stdClass;
 
 /**
  * The only JSON form of a kit model: editor, database columns, revisions and export share it.
@@ -87,21 +88,19 @@ final class KitModelNormalizer
      */
     public function denormalize(mixed $data, ?int $id = null, int $revision = 0, int $lockVersion = 0): KitModel
     {
-        $model = DataReader::from($data);
-
-        return new KitModel(
+        return DataReader::read($data, fn (DataReader $model): KitModel => new KitModel(
             $model->string('name'),
-            array_map([$this, 'option'], $model->objects('options')),
-            array_map([$this, 'parameter'], $model->objects('parameters')),
-            array_map([$this, 'line'], $model->objects('lines')),
-            array_map([$this, 'condition'], $model->objects('exclusions')),
-            $this->settings($model->object('settings')),
+            $model->objects('options', $this->option(...)),
+            $model->objects('parameters', $this->parameter(...)),
+            $model->objects('lines', $this->line(...)),
+            $model->objects('exclusions', $this->condition(...)),
+            $model->object('settings', $this->settings(...)),
             $model->string('description'),
             $model->bool('active'),
             $id,
             $revision,
             $lockVersion
-        );
+        ));
     }
 
     /**
@@ -115,7 +114,7 @@ final class KitModelNormalizer
                 'type' => 'table',
                 'attributeGroupIds' => array_values($resolver->attributeGroupIds),
                 'cells' => array_map(
-                    fn (TableCell $cell): array => ['attributeIds' => $cell->attributeIds] + $this->normalizeTarget($cell->target),
+                    fn (TableCell $cell): array => ['attributeIds' => $this->normalizeMap($cell->attributeIds)] + $this->normalizeTarget($cell->target),
                     array_values($resolver->cells)
                 ),
             ],
@@ -133,6 +132,18 @@ final class KitModelNormalizer
     }
 
     /**
+     * An empty PHP array would become the JSON list [], and the editor could not add keys to it.
+     *
+     * @param array<int, int> $map
+     *
+     * @return array<int, int>|stdClass
+     */
+    private function normalizeMap(array $map): array|stdClass
+    {
+        return [] === $map ? new stdClass() : $map;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function normalizeMapping(MappingRule $rule): array
@@ -144,7 +155,7 @@ final class KitModelNormalizer
             $rule instanceof MappedOption => $data + [
                 'type' => 'option',
                 'optionGroupId' => $rule->optionGroupId,
-                'attributeIds' => $rule->attributeIds,
+                'attributeIds' => $this->normalizeMap($rule->attributeIds),
             ],
             default => throw new LogicException(sprintf('No JSON form for %s.', $rule::class)),
         };
@@ -169,9 +180,9 @@ final class KitModelNormalizer
     {
         return new Option(
             $option->id('attributeGroupId'),
-            array_map(
-                static fn (DataReader $value): OptionValue => new OptionValue($value->id('attributeId'), $value->string('code')),
-                $option->objects('values')
+            $option->objects(
+                'values',
+                static fn (DataReader $value): OptionValue => new OptionValue($value->id('attributeId'), $value->string('code'))
             ),
             $option->nullableId('defaultAttributeId')
         );
@@ -192,10 +203,10 @@ final class KitModelNormalizer
         return new Line(
             $line->string('code'),
             $line->string('label'),
-            $this->resolver($line->object('resolver')),
+            $line->object('resolver', $this->resolver(...)),
             $line->string('quantityFormula'),
-            $line->isNull('condition') ? null : $this->condition($line->object('condition')),
-            array_map([$this, 'mapping'], $line->objects('mapping')),
+            $line->isNull('condition') ? null : $line->object('condition', $this->condition(...)),
+            $line->objects('mapping', $this->mapping(...)),
             $line->bool('active')
         );
     }
@@ -206,9 +217,9 @@ final class KitModelNormalizer
             'fixed' => new FixedResolver($this->target($resolver)),
             'table' => new TableResolver(
                 $resolver->ids('attributeGroupIds'),
-                array_map(
-                    fn (DataReader $cell): TableCell => new TableCell($cell->idMap('attributeIds'), $this->target($cell)),
-                    $resolver->objects('cells')
+                $resolver->objects(
+                    'cells',
+                    fn (DataReader $cell): TableCell => new TableCell($cell->idMap('attributeIds'), $this->target($cell))
                 )
             ),
             'none' => new PlaceholderResolver(),
@@ -232,13 +243,7 @@ final class KitModelNormalizer
 
     private function condition(DataReader $condition): Condition
     {
-        $groups = [];
-
-        foreach (array_keys($condition->list('groups')) as $index) {
-            $groups[] = array_map([$this, 'conditionTest'], $condition->object('groups')->objects((string) $index));
-        }
-
-        return new Condition($groups);
+        return new Condition($condition->objectLists('groups', $this->conditionTest(...)));
     }
 
     private function conditionTest(DataReader $test): ConditionTest

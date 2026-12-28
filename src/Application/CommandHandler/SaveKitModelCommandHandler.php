@@ -6,7 +6,10 @@ namespace DrSoftFr\Module\KitBuilder\Application\CommandHandler;
 
 use DrSoftFr\Module\KitBuilder\Application\Command\SaveKitModelCommand;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
+use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
+use DrSoftFr\Module\KitBuilder\Application\Port\MultistoreCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Service\ModelValidator;
@@ -16,16 +19,23 @@ final class SaveKitModelCommandHandler
 {
     public function __construct(
         private readonly KitModelRepositoryInterface $repository,
-        private readonly ModelValidator $validator
+        private readonly ModelValidator $validator,
+        private readonly MultistoreCheckerInterface $multistore
     ) {
     }
 
     /**
+     * @throws MultistoreEnabledException
      * @throws InvalidModelException
      * @throws ModelChangedException
+     * @throws ModelBusyException
      */
     public function __invoke(SaveKitModelCommand $command): KitModel
     {
+        if ($this->multistore->isEnabled()) {
+            throw MultistoreEnabledException::create();
+        }
+
         $issues = $this->validator->validate($command->model);
 
         if (Issue::hasError($issues)) {
