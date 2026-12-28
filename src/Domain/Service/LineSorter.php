@@ -52,7 +52,7 @@ final class LineSorter
         $start = array_search($code, $path, true);
 
         if (false !== $start) {
-            throw new CircularReferenceException([...array_slice($path, $start), $code]);
+            throw new CircularReferenceException([...array_slice($path, (int) $start), $code]);
         }
 
         foreach ($this->references[$code] ?? [] as $reference) {

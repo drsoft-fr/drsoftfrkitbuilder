@@ -8,6 +8,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Formula\FormulaException;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\EvaluationContext;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\FormulaError;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
+use LogicException;
 
 final class OperationNode implements Node
 {
@@ -36,6 +37,7 @@ final class OperationNode implements Node
             '-' => $left->subtract($right),
             '*' => $left->multiply($right),
             '/' => $left->divide($right),
+            default => throw new LogicException(sprintf('Unknown operator "%s".', $this->operator)),
         };
     }
 }

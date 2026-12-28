@@ -8,7 +8,6 @@ use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Formula\FormulaException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\CircularReferenceException;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\Formula;
-use DrSoftFr\Module\KitBuilder\Domain\Formula\FormulaError;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\Parser;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\Issue;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\IssueCode;
@@ -193,12 +192,7 @@ final class ModelValidator
 
         foreach ($formula->parameterPositions as $code => $position) {
             if (!isset($parameters[$code])) {
-                $this->issues[] = Issue::fromFormula(new FormulaException(
-                    FormulaError::UnknownParameter,
-                    sprintf('Unknown parameter "%s"', $code),
-                    $position,
-                    ['parameter' => $code]
-                ), $line->code);
+                $this->issues[] = Issue::fromFormula(FormulaException::unknownParameter($code, $position), $line->code);
             }
         }
 
@@ -206,12 +200,7 @@ final class ModelValidator
 
         foreach ($formula->linePositions as $code => $position) {
             if (!isset($lines[$code])) {
-                $this->issues[] = Issue::fromFormula(new FormulaException(
-                    FormulaError::UnknownLine,
-                    sprintf('Unknown line "%s"', $code),
-                    $position,
-                    ['referenced_line' => $code]
-                ), $line->code);
+                $this->issues[] = Issue::fromFormula(FormulaException::unknownLine($code, $position), $line->code);
             } elseif (!$lines[$code]) {
                 // Counting it as 0 would silently publish wrong quantities.
                 $this->error(

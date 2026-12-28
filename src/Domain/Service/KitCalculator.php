@@ -59,6 +59,17 @@ final class KitCalculator
             );
         }
 
+        foreach ($parameters as $code => $value) {
+            if (0 === $value->sign()) {
+                // Often a value nobody filled in: a kit of length 0 still has one post.
+                $issues[] = Issue::warning(
+                    IssueCode::ZeroParameter,
+                    sprintf('The parameter "%s" is 0', $code),
+                    ['parameter' => $code]
+                );
+            }
+        }
+
         $resolver = new CompositionResolver($model, $parameters, $catalog);
         $combinations = [];
 
@@ -109,12 +120,38 @@ final class KitCalculator
         if (!Issue::hasError($issues)) {
             try {
                 $totals = $this->totals($model, $kitProduct, $composition, $reference);
+                $negative = $this->negativeTotals($totals);
+
+                if ([] !== $negative) {
+                    $totals = null;
+                    $issues = [...$issues, ...$negative];
+                }
             } catch (NumberOverflowException) {
                 $issues[] = Issue::error(IssueCode::AmountTooLarge, 'The price or the weight is too large');
             }
         }
 
         return new CombinationResult($optionSet, $composition, $totals, $issues);
+    }
+
+    /**
+     * Comes from a component whose negative impact is larger than its product's price or weight.
+     *
+     * @return Issue[]
+     */
+    private function negativeTotals(CombinationTotals $totals): array
+    {
+        $issues = [];
+
+        if ($totals->price->sign() < 0) {
+            $issues[] = Issue::error(IssueCode::NegativePrice, 'The kit price is negative', ['price' => $totals->price->toString()]);
+        }
+
+        if ($totals->weight->sign() < 0) {
+            $issues[] = Issue::error(IssueCode::NegativeWeight, 'The kit weight is negative', ['weight' => $totals->weight->toString()]);
+        }
+
+        return $issues;
     }
 
     private function totals(

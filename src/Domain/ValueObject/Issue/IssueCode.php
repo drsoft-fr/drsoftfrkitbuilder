@@ -48,6 +48,8 @@ enum IssueCode: string
     case SeveralMatchingCombinations = 'several_matching_combinations';
     case ComponentIsKit = 'component_is_kit';
     case EmptyComposition = 'empty_composition';
+    case NegativePrice = 'negative_price';
+    case NegativeWeight = 'negative_weight';
     case AmountTooLarge = 'amount_too_large';
     case ReferenceTooLong = 'reference_too_long';
     case DuplicateReference = 'duplicate_reference';
@@ -55,4 +57,5 @@ enum IssueCode: string
 
     // The kit as a whole.
     case UnknownKitParameter = 'unknown_kit_parameter';
+    case ZeroParameter = 'zero_parameter';
 }

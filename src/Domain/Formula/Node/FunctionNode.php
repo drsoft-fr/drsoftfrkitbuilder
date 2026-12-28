@@ -6,6 +6,7 @@ namespace DrSoftFr\Module\KitBuilder\Domain\Formula\Node;
 
 use DrSoftFr\Module\KitBuilder\Domain\Formula\EvaluationContext;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
+use LogicException;
 
 final class FunctionNode implements Node
 {
@@ -40,6 +41,7 @@ final class FunctionNode implements Node
             'round' => $values[0]->round(),
             'min' => array_reduce($values, static fn (Rational $a, Rational $b): Rational => $b->compare($a) < 0 ? $b : $a, $values[0]),
             'max' => array_reduce($values, static fn (Rational $a, Rational $b): Rational => $b->compare($a) > 0 ? $b : $a, $values[0]),
+            default => throw new LogicException(sprintf('Unknown function "%s".', $this->name)),
         };
     }
 }

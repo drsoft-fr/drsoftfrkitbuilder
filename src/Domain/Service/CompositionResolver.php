@@ -28,11 +28,6 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
 final class CompositionResolver
 {
     /**
-     * Per line and per kit. Far above any real kit, far below the integer columns of PrestaShop.
-     */
-    public const MAX_QUANTITY = 1000000;
-
-    /**
      * @var array<string, Line> Active lines, in display order
      */
     private array $lines = [];
@@ -80,7 +75,8 @@ final class CompositionResolver
             }
 
             if ($line->resolver instanceof PlaceholderResolver) {
-                $issues[] = Issue::warning(
+                // The kit would be sold without this component, and too cheap.
+                $issues[] = Issue::error(
                     IssueCode::PlaceholderLine,
                     sprintf('The line "%s" has no component yet', $code),
                     ['line' => $code]
@@ -96,7 +92,20 @@ final class CompositionResolver
             }
         }
 
-        return new ResolvedComposition(new Composition($components), $issues);
+        $composition = new Composition($components);
+
+        // Each line is within the limit, but several lines can ask for the same component.
+        foreach ($composition->components as $component) {
+            if ($component->quantity > CompositionItem::MAX_QUANTITY) {
+                $issues[] = $this->quantityTooLarge([
+                    'line' => $component->lineCodes[0],
+                    'product' => $component->product->id,
+                    'quantity' => $component->quantity,
+                ]);
+            }
+        }
+
+        return new ResolvedComposition($composition, $issues);
     }
 
     /**
@@ -140,18 +149,26 @@ final class CompositionResolver
                 $issues[] = Issue::error(IssueCode::QuantityNegative, 'The quantity is negative', $context);
             } elseif (!$quantity->isInteger()) {
                 $issues[] = Issue::error(IssueCode::QuantityNotWhole, 'The quantity is not a whole number', $context);
-            } elseif ($quantity->compare(Rational::fromInt(self::MAX_QUANTITY)) > 0) {
-                $issues[] = Issue::error(
-                    IssueCode::QuantityTooLarge,
-                    sprintf('The quantity is larger than %d', self::MAX_QUANTITY),
-                    $context + ['max' => self::MAX_QUANTITY]
-                );
+            } elseif ($quantity->compare(Rational::fromInt(CompositionItem::MAX_QUANTITY)) > 0) {
+                $issues[] = $this->quantityTooLarge($context);
             } else {
                 $quantities[$code] = $quantity->toInt();
             }
         }
 
         return $quantities;
+    }
+
+    /**
+     * @param array<string, string|int> $context
+     */
+    private function quantityTooLarge(array $context): Issue
+    {
+        return Issue::error(
+            IssueCode::QuantityTooLarge,
+            sprintf('The quantity is larger than %d', CompositionItem::MAX_QUANTITY),
+            $context + ['max' => CompositionItem::MAX_QUANTITY]
+        );
     }
 
     /**

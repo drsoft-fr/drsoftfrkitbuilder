@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Condition;
 
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelConstraintException;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\OptionSet;
-use InvalidArgumentException;
 
 final class ConditionTest
 {
@@ -18,7 +18,7 @@ final class ConditionTest
         public readonly array $attributeIds
     ) {
         if ([] === $attributeIds || (TestOperator::In !== $operator && 1 !== count($attributeIds))) {
-            throw new InvalidArgumentException('Wrong number of values for this operator.');
+            throw new ModelConstraintException('Wrong number of values for this operator.');
         }
     }
 

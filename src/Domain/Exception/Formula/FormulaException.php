@@ -26,4 +26,24 @@ final class FormulaException extends DomainException
             null === $position ? $message : sprintf('%s (character %d)', $message, $position + 1)
         );
     }
+
+    public static function unknownParameter(string $code, int $position): self
+    {
+        return new self(
+            FormulaError::UnknownParameter,
+            sprintf('Unknown parameter "%s"', $code),
+            $position,
+            ['parameter' => $code]
+        );
+    }
+
+    public static function unknownLine(string $code, int $position): self
+    {
+        return new self(
+            FormulaError::UnknownLine,
+            sprintf('Unknown line "%s"', $code),
+            $position,
+            ['referenced_line' => $code]
+        );
+    }
 }

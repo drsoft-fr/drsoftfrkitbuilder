@@ -93,6 +93,14 @@ Plain PHP, no PrestaShop calls, unit-tested.
 Done when: tests cover the example of §3 of the specification (120 option sets, expected
 compositions and totals) and every error case listed in §5.
 
+Review fixes (after the first commit):
+
+- [x] No uncaught overflow on huge quantities or parameters; quantity limit also after adding lines.
+- [x] A line without component blocks the publish; zero parameter warning; negative totals refused.
+- [x] Kit lock version, kept with the kit; same parameters saved again do not ask for a resync.
+- [x] `signature` in ascii (MySQL 5.6 index limit), default option value NOT NULL.
+- [x] Domain exceptions only, no duplicated formula errors.
+
 Entry points for the next phases: `ModelValidator::validate()` (phase 3, all the problems of a
 model at once) and `KitCalculator::calculate()` (phase 4). Every problem has a code
 (`IssueCode`, `FormulaError`), to be translated by the back office. Reading and writing a model
@@ -103,6 +111,7 @@ as JSON comes with phase 3.
 - [ ] Models grid (§9.1), duplicate, delete guard.
 - [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
       advanced field with live validation, condition builder), Exclusions, Settings.
+- [ ] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
 - [ ] Save with structure validation and revision, in one short transaction with the optimistic
       lock (§7.6); JSON export and import.
 
@@ -130,6 +139,8 @@ composition and the difference with the current prices, and **nothing in the sho
       activity columns); in-place update by signature; creation; obsolete combinations deleted only when
       ticked. Every write refuses to run when multistore is enabled.
 - [ ] Adding and removing an option on an existing kit (§7.3), keeping combination IDs.
+- [ ] End of a publish without lost change (§7.6): kit loaded, compared, then saved with its lock
+      version; component and model changes always save the kit.
 - [ ] Manual drift detection (§7.4).
 - [ ] Sync log with previous values and restore (§7.5); model revisions restore.
 
@@ -137,7 +148,8 @@ Done when: on the local copy, publish then restore brings every combination back
 price, weight, reference and quantity; combination IDs and product URLs are unchanged after
 publish; adding an option keeps the existing IDs; a publish killed half-way then run again ends
 with the same combinations as an uninterrupted one; a publish whose page was closed can be
-resumed; two simultaneous publishes of one kit run one after the other or the second is refused.
+resumed; a component changed during the last step of a publish leaves the kit "to resync"; two
+simultaneous publishes of one kit run one after the other or the second is refused.
 
 ## Phase 6 — Automatic resync and kit stock
 
@@ -159,6 +171,7 @@ product denies out-of-stock orders, and still orderable when it allows them.
 - [ ] Component stock mirrored on every order path found in phase 0 (§6.3); guard against
       double application.
 - [ ] Back office order block "Components to prepare"; delivery slip option.
+- [ ] Full backup export and import (§9.6).
 
 Done when, on local test orders (offline payment): ordering 2 kits decreases each component by
 2 × its quantity; cancelling gives it back; editing the order quantity moves the difference; a

@@ -80,6 +80,20 @@ unlink($tmp);
 $missing = new AssetManifest($tmp, '/');
 $check($missing->entry('src/js/admin/common/index.js') === ['js' => [], 'css' => []] && !$missing->isBuilt(), 'A missing manifest must not fail and must be reported.');
 
+// MySQL 5.6 limits an index column to 767 bytes: 191 characters in utf8mb4 (specification §4).
+preg_match_all('/^CREATE TABLE.*?\) ENGINE/sm', $install, $tables);
+
+foreach ($tables[0] as $table) {
+    preg_match_all('/^\s+`(\w+)`\s+VARCHAR\((\d+)\)( CHARACTER SET ascii)?/m', $table, $columns, PREG_SET_ORDER);
+    preg_match_all('/KEY(?: `\w+`)? \(([^)]+)\)/', $table, $keys);
+
+    foreach ($columns as $column) {
+        $bytes = (int) $column[2] * (isset($column[3]) ? 1 : 4);
+        $indexed = str_contains(implode(',', $keys[1]), '`' . $column[1] . '`');
+        $check(!$indexed || $bytes <= 767, "Column {$column[1]}: $bytes bytes in an index.");
+    }
+}
+
 foreach (glob(__DIR__ . '/cases/*.php') as $case) {
     $before = $checks;
     require $case;

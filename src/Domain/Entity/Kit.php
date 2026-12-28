@@ -6,13 +6,17 @@ namespace DrSoftFr\Module\KitBuilder\Domain\Entity;
 
 use DateTimeImmutable;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\InvalidKitTransitionException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\KitConstraintException;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Kit\KitStatus;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
-use InvalidArgumentException;
 
 /**
  * Link between one kit product and one model (specification §1.3). The status only changes through
  * the methods below (§7.7).
+ *
+ * Saving is conditional: the repository writes "WHERE lock_version = lockVersion" and adds 1
+ * (§7.6). A kit is loaded before the final check of a publish, so a change saved in between makes the
+ * save fail instead of being overwritten by "synced".
  */
 final class Kit
 {
@@ -25,10 +29,11 @@ final class Kit
         private array $parameters,
         private KitStatus $status,
         private ?int $lastSyncRevision,
-        private ?DateTimeImmutable $lastSyncDate
+        private ?DateTimeImmutable $lastSyncDate,
+        public readonly int $lockVersion
     ) {
         if ($productId < 1 || $modelId < 1) {
-            throw new InvalidArgumentException('A kit needs a product and a model.');
+            throw new KitConstraintException('A kit needs a product and a model.');
         }
     }
 
@@ -37,7 +42,7 @@ final class Kit
      */
     public static function adopt(int $productId, int $modelId, array $parameters): self
     {
-        return new self($productId, $modelId, $parameters, KitStatus::New, null, null);
+        return new self($productId, $modelId, $parameters, KitStatus::New, null, null, 0);
     }
 
     /**
@@ -51,18 +56,19 @@ final class Kit
         array $parameters,
         KitStatus $status,
         ?int $lastSyncRevision,
-        ?DateTimeImmutable $lastSyncDate
+        ?DateTimeImmutable $lastSyncDate,
+        int $lockVersion
     ): self {
         if ((null === $lastSyncRevision) !== (null === $lastSyncDate)) {
-            throw new InvalidArgumentException('The last sync needs both a revision and a date.');
+            throw new KitConstraintException('The last sync needs both a revision and a date.');
         }
 
         // An error may come before the first successful publish; the other statuses cannot.
         if (KitStatus::Error !== $status && (KitStatus::New === $status) !== (null === $lastSyncRevision)) {
-            throw new InvalidArgumentException(sprintf('The status "%s" does not fit the last sync.', $status->value));
+            throw new KitConstraintException(sprintf('The status "%s" does not fit the last sync.', $status->value));
         }
 
-        return new self($productId, $modelId, $parameters, $status, $lastSyncRevision, $lastSyncDate);
+        return new self($productId, $modelId, $parameters, $status, $lastSyncRevision, $lastSyncDate, $lockVersion);
     }
 
     /**
@@ -97,6 +103,9 @@ final class Kit
     /**
      * The model, a parameter or a component changed. A kit never published stays new, and an error
      * stays until a publish succeeds.
+     *
+     * To be saved even when the status does not change: the new lock version is what tells a
+     * publish being finished that its data is out of date.
      */
     public function markToResync(): void
     {
@@ -118,6 +127,10 @@ final class Kit
      */
     public function changeParameters(array $parameters): void
     {
+        if ($this->hasParameters($parameters)) {
+            return;
+        }
+
         $this->parameters = $parameters;
         $this->markToResync();
     }
@@ -143,6 +156,24 @@ final class Kit
     public function lastSyncDate(): ?DateTimeImmutable
     {
         return $this->lastSyncDate;
+    }
+
+    /**
+     * @param array<string, Rational> $parameters
+     */
+    private function hasParameters(array $parameters): bool
+    {
+        if (count($parameters) !== count($this->parameters)) {
+            return false;
+        }
+
+        foreach ($parameters as $code => $value) {
+            if (!isset($this->parameters[$code]) || !$this->parameters[$code]->equals($value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function recordSync(int $revision, DateTimeImmutable $date): void

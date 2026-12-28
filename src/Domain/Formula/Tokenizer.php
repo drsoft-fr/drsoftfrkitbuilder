@@ -32,7 +32,7 @@ final class Tokenizer
                 $tokens[] = new Token($this->symbolType($match['symbol']), $match['symbol'], $offset);
             }
 
-            $offset += strlen($match[0]);
+            $offset += strlen((string) $match[0]);
         }
 
         $tokens[] = new Token(TokenType::End, '', $length);

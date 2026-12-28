@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel;
 
-use InvalidArgumentException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelConstraintException;
 
 final class ModelSettings
 {
@@ -23,7 +23,7 @@ final class ModelSettings
         public readonly bool $showOnDeliverySlip = true
     ) {
         if ($untrackedStockQuantity < 0) {
-            throw new InvalidArgumentException('The quantity cannot be negative.');
+            throw new ModelConstraintException('The quantity cannot be negative.');
         }
     }
 }

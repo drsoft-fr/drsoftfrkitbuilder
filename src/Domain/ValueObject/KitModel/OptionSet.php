@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel;
 
-use InvalidArgumentException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelConstraintException;
 
 /**
  * One value per option: one combination of the kit product.
@@ -21,7 +21,7 @@ final class OptionSet
     public function attributeId(int $attributeGroupId): int
     {
         return $this->attributeIds[$attributeGroupId]
-            ?? throw new InvalidArgumentException(sprintf('No option on attribute group %d.', $attributeGroupId));
+            ?? throw new ModelConstraintException(sprintf('No option on attribute group %d.', $attributeGroupId));
     }
 
     public function has(int $attributeGroupId): bool

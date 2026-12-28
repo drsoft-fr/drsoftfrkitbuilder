@@ -14,6 +14,11 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
 final class CompositionItem
 {
     /**
+     * Far above any real kit, far below the integer columns of PrestaShop.
+     */
+    public const MAX_QUANTITY = 1000000;
+
+    /**
      * @param int $quantity At least 1
      * @param string[] $lineCodes Model lines that ask for this component
      */

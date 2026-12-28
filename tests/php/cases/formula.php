@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Formula\FormulaException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Number\NumberConstraintException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Number\NumberOverflowException;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\EvaluationContext;
 use DrSoftFr\Module\KitBuilder\Domain\Formula\Formula;
@@ -23,7 +24,7 @@ foreach (['', ' 1', '1.', '.5', '1e3', "1\n", '1,5', '٣'] as $input) {
     try {
         $number($input);
         $check(false, "\"$input\" must be refused as a number.");
-    } catch (InvalidArgumentException) {
+    } catch (NumberConstraintException) {
         $check(true, '');
     }
 }
@@ -32,7 +33,19 @@ $check($number('10')->divide($number('3'))->multiply($number('3'))->equals($numb
 $check($number('1')->divide($number('-4'))->toString() === '-0.25', 'The sign must stay on the numerator.');
 $check($number('2')->divide($number('3'))->toFixed(6) === '0.666667', 'toFixed must round.');
 $check($number('-0.005')->toFixed(2) === '-0.01' && $number('0.004')->toFixed(2) === '0.00', 'toFixed must round halves away from zero.');
+$fine = $number('999999999999999988')->divide($number('999999999999999989'));
+$check($fine->toString() === '1' && $fine->negate()->toFixed(2) === '-1.00', 'A huge denominator can be printed.');
+$check($number('1')->divide($number('999999999999999989')->multiply($number('9')))->toFixed(9) === '0.000000000', 'The largest denominators can be printed.');
+$check($number('2')->divide($number('3'))->toFixed(9) === '0.666666667' && $number('0.125')->toFixed(2) === '0.13', 'Printed numbers are rounded, halves up.');
+
+$check($number('99999999999999')->compare($number('0.000001')) === 1 && $number('0.000001')->compare($number('99999999999999')) === -1, 'Very distant numbers can be compared.');
+$check($number('-2.5')->compare($number('-2.4')) === -1 && $number('2.4')->compare($number('2.5')) === -1 && $number('2.50')->compare($number('2.5')) === 0, 'Close numbers are compared exactly.');
+
 $check($number('-0.0000001')->toString() === '0', 'A rounded zero must have no sign.');
+
+foreach (['999999999999999999' => '999999999999999999', '-999999999999.999999' => '-999999999999.999999', '0.9999999' => '1', '-1.9999999' => '-2', '-0.5' => '-0.5'] as $input => $expected) {
+    $check($number((string) $input)->toString() === $expected, "Printing $input must give $expected.");
+}
 
 foreach (['2.5' => [2, 3, 3], '-2.5' => [-3, -2, -3], '2.4' => [2, 3, 2], '-2.4' => [-3, -2, -2], '3' => [3, 3, 3], '-3' => [-3, -3, -3]] as $input => $expected) {
     $value = $number((string) $input);

@@ -262,8 +262,14 @@ foreach ([
     'several matching combinations' => [[$fixed('a', 1000)], [$withCombos($combo(1, [1 => 11, 5 => 51]), $combo(2, [1 => 11, 5 => 52]))], ['error:several_matching_combinations']],
     'mapping without value' => [[$fixed('a', 1000, '1', [new MappedOption(5, 1, [12 => 51])])], [$withCombos($combo(1, [5 => 51]))], ['error:mapping_value_missing']],
     'nothing in it' => [[$fixed('a', 1000, '0')], [$plain], ['error:empty_composition']],
-    'only a placeholder' => [[$placeholder], [$plain], ['warning:placeholder_line', 'error:empty_composition']],
-    'placeholder read by another line' => [[$placeholder, $fixed('a', 1000, 'line(later)')], [$plain], ['warning:placeholder_line']],
+    'only a line without component' => [[$placeholder], [$plain], ['error:placeholder_line']],
+    'a line without component beside another' => [[$placeholder, $fixed('a', 1000, 'line(later)')], [$plain], ['error:placeholder_line']],
+    'quantity of 18 digits' => [[$fixed('a', 1000, '999999999999999999')], [$plain], ['error:quantity_too_large']],
+    'negative quantity of 15 digits' => [[$fixed('a', 1000, '-999999999999999')], [$plain], ['error:quantity_negative']],
+    'quantity with a huge denominator' => [[$fixed('a', 1000, '999999999999999988 / 999999999999999989')], [$plain], ['error:quantity_not_whole']],
+    'two lines above the limit together' => [[$fixed('a', 1000, '600000'), $fixed('b', 1000, '600000')], [$plain], ['error:quantity_too_large']],
+    'negative price' => [[$fixed('a', 1000)], [$product(1000, '-5', '1', 1)], ['error:negative_price']],
+    'negative weight' => [[$fixed('a', 1000)], [$product(1000, '5', '-1', 1)], ['error:negative_weight']],
     'other tax rule' => [[$fixed('a', 1000)], [$product(1000, '1', '1', 1, ['tax' => 2])], ['warning:different_tax_rule']],
     'price too large' => [[$fixed('a', 1000, '999999')], [$product(1000, '99999999999999.99', '1', 1)], ['error:amount_too_large']],
 ] as $case => [$caseLines, $caseProducts, $expected]) {
@@ -327,9 +333,15 @@ foreach ([64 => [], 65 => ['error:reference_too_long']] as $length => $expected)
     $check($codesOf($small([$fixed('a', 1000)], [$plain], ['kit' => $long])->combinations[0]) === $expected, "Reference of $length characters.");
 }
 
+$large = static fn (string $value): KitResult => $small([$fixed('a', 1000)], [$plain], ['pattern' => '{param:A}', 'parameters' => ['A' => $n($value)]]);
+$check($large('99999999999999')->combinations[0]->totals?->reference === '99999999999999', 'A large parameter in a reference.');
+$check($large('0.' . str_repeat('9', 18))->combinations[0]->totals?->reference === '1', 'A parameter with 18 decimals in a reference.');
+
 // Kit level.
 $kit = $small([$fixed('a', 1000)], [$plain], ['parameters' => ['OLD' => $n(1)]]);
-$check(!$kit->hasError() && $kit->issues[0]->code === 'unknown_kit_parameter', 'A parameter the model does not have is a warning.');
+$kitCodes = array_map(static fn (Issue $issue): string => $issue->severity->value . ':' . $issue->code . ':' . $issue->context['parameter'], $kit->issues);
+$check($kitCodes === ['warning:unknown_kit_parameter:OLD', 'warning:zero_parameter:ZERO'] && !$kit->hasError(), 'Unknown and zero parameters are warnings.');
+$check([] === $small([$fixed('a', 1000)], [$plain], ['parameters' => ['ZERO' => $n(1)]])->issues, 'A value set on the kit clears the warning.');
 $check(null === $kit->dimensions, 'Dimensions are left alone by default.');
 $kit = $small([$fixed('a', 1000, 'line(a)')], [$plain]);
 $check($kit->hasError() && [] === $kit->combinations, 'An invalid model is not computed.');

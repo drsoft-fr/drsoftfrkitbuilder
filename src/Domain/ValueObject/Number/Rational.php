@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number;
 
-use DivisionByZeroError;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Number\NumberConstraintException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Number\NumberOverflowException;
-use InvalidArgumentException;
 
 /**
  * Exact number (integer fraction), used for quantities, prices and weights.
@@ -33,7 +32,7 @@ final class Rational
     public static function fromString(string $value): self
     {
         if (1 !== preg_match('/^([+-]?)(\d+)(?:\.(\d+))?$/D', $value, $parts)) {
-            throw new InvalidArgumentException(sprintf('"%s" is not a decimal number.', $value));
+            throw new NumberConstraintException(sprintf('"%s" is not a decimal number.', $value));
         }
 
         $decimals = rtrim($parts[3] ?? '', '0');
@@ -78,7 +77,7 @@ final class Rational
     public function divide(self $other): self
     {
         if (0 === $other->numerator) {
-            throw new DivisionByZeroError('Division by zero.');
+            throw new NumberConstraintException('Division by zero.');
         }
 
         $sign = $other->numerator < 0 ? -1 : 1;
@@ -124,7 +123,7 @@ final class Rational
     public function roundTo(self $step): self
     {
         if ($step->sign() <= 0) {
-            throw new InvalidArgumentException('The rounding step must be positive.');
+            throw new NumberConstraintException('The rounding step must be positive.');
         }
 
         return $this->divide($step)->round()->multiply($step);
@@ -132,7 +131,10 @@ final class Rational
 
     public function compare(self $other): int
     {
-        return $this->subtract($other)->sign();
+        // Whole parts first: the difference of two very distant numbers could overflow.
+        $whole = $this->floor()->numerator <=> $other->floor()->numerator;
+
+        return 0 !== $whole ? $whole : $this->subtract($other)->sign();
     }
 
     public function equals(self $other): bool
@@ -153,7 +155,7 @@ final class Rational
     public function toInt(): int
     {
         if (!$this->isInteger()) {
-            throw new InvalidArgumentException(sprintf('%s is not a whole number.', $this->toString()));
+            throw new NumberConstraintException(sprintf('%s is not a whole number.', $this->toString()));
         }
 
         return $this->numerator;
@@ -175,13 +177,53 @@ final class Rational
     public function toFixed(int $decimals): string
     {
         if ($decimals < 1 || $decimals > 9) {
-            throw new InvalidArgumentException('Between 1 and 9 decimals.');
+            throw new NumberConstraintException('Between 1 and 9 decimals.');
         }
 
-        $scaled = $this->multiply(self::fromInt(10 ** $decimals))->round()->toInt();
-        $digits = str_pad((string) abs($scaled), $decimals + 1, '0', STR_PAD_LEFT);
+        // Long division: unlike a multiplication, it cannot overflow, so any number can be printed.
+        $whole = intdiv(abs($this->numerator), $this->denominator);
+        $remainder = abs($this->numerator) % $this->denominator;
+        $fraction = 0;
 
-        return ($scaled < 0 ? '-' : '') . substr($digits, 0, -$decimals) . '.' . substr($digits, -$decimals);
+        for ($i = 0; $i < $decimals; ++$i) {
+            [$digit, $remainder] = $this->nextDecimal($remainder);
+            $fraction = 10 * $fraction + $digit;
+        }
+
+        if ($remainder >= $this->denominator - $remainder) {
+            ++$fraction;
+        }
+
+        if ($fraction === 10 ** $decimals) {
+            ++$whole;
+            $fraction = 0;
+        }
+
+        $sign = $this->numerator < 0 && ($whole > 0 || $fraction > 0) ? '-' : '';
+
+        return $sign . $whole . '.' . str_pad((string) $fraction, $decimals, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Digit and remainder of (10 * remainder) / denominator, without computing 10 * remainder.
+     *
+     * @return array{int, int}
+     */
+    private function nextDecimal(int $remainder): array
+    {
+        $digit = 0;
+        $sum = 0;
+
+        for ($i = 0; $i < 10; ++$i) {
+            if ($sum >= $this->denominator - $remainder) {
+                $sum -= $this->denominator - $remainder;
+                ++$digit;
+            } else {
+                $sum += $remainder;
+            }
+        }
+
+        return [$digit, $sum];
     }
 
     /**

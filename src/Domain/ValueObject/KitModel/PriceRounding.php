@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel;
 
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelConstraintException;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
-use InvalidArgumentException;
 
 /**
  * Rounding of the computed kit price, tax excluded (specification §5.7).
@@ -32,7 +32,7 @@ final class PriceRounding
     public static function toStep(Rational $step): self
     {
         if ($step->sign() <= 0) {
-            throw new InvalidArgumentException('The rounding step must be positive.');
+            throw new ModelConstraintException('The rounding step must be positive.');
         }
 
         return new self($step);

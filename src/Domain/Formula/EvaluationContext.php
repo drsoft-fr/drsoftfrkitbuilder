@@ -24,23 +24,13 @@ final class EvaluationContext
 
     public function parameter(string $code, int $position): Rational
     {
-        return $this->parameters[$code] ?? throw new FormulaException(
-            FormulaError::UnknownParameter,
-            sprintf('Unknown parameter "%s"', $code),
-            $position,
-            ['parameter' => $code]
-        );
+        return $this->parameters[$code] ?? throw FormulaException::unknownParameter($code, $position);
     }
 
     public function lineQuantity(string $code, int $position): Rational
     {
         if (!isset($this->lineQuantities[$code])) {
-            throw new FormulaException(
-                FormulaError::UnknownLine,
-                sprintf('Unknown line "%s"', $code),
-                $position,
-                ['referenced_line' => $code]
-            );
+            throw FormulaException::unknownLine($code, $position);
         }
 
         return Rational::fromInt($this->lineQuantities[$code]);

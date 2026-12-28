@@ -136,7 +136,8 @@ PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
 | `order_composition` | id_order, id_order_detail, component id_product, id_product_attribute, reference, name, quantity per kit, total quantity, component quantity moved so far (signed). One row per order line and component (unique), so storing a snapshot twice is impossible |
 | `sync_log` | id_kit, id_product, start and end dates, employee or "system", trigger, model revision, publish plan (JSON) and progress (§7.2), last activity date, status (running, succeeded, failed), counts (created/updated/deleted/unchanged), errors, previous values (JSON, for rollback). No foreign key: the audit trail outlives the kit |
 
-The option-set signature is the sorted list of attribute IDs of a combination. It is how the module
+The option-set signature is the sorted list of attribute IDs of a combination (`ascii` column: in
+utf8mb4 its unique key would exceed the 767 bytes MySQL 5.6 allows). It is how the module
 finds an existing combination again without relying on its ID.
 
 Constraints live in the database where MySQL can hold them: NOT NULL, UNIQUE keys (codes,
@@ -174,7 +175,7 @@ A line says which component to use. Resolver types:
 |---|---|
 | Fixed | Always the same product (and optionally a fixed combination) |
 | Table | A table keyed by the values of one or more options (e.g. Height, or Height + Fixing) → product (and optionally combination). The editor shows it as a grid the administrator fills in |
-| None | Placeholder line (lets an administrator prepare a line before its products exist): its quantity is computed, so other formulas can read it, but it adds no component and the preview shows a warning |
+| None | Placeholder line (lets an administrator prepare a line before its products exist): its quantity is computed, so other formulas can read it, but it has no component, so it blocks the publish wherever its quantity is not 0. To prepare a line without blocking the kit, disable it |
 
 A table cell may be left empty only if the line's condition excludes that case or its quantity is
 0; otherwise the preview reports it.
@@ -209,6 +210,9 @@ Each line has a quantity formula. The formula language is the module's own, smal
 - parameters by code (`LENGTH`);
 - quantities of other lines: `line(posts)`. Circular references are rejected when saving;
 - the result must be a whole number from 0 to 1,000,000; 0 means "not in this composition";
+- the same limit applies to a component asked by several lines, once their quantities are added;
+- a parameter equal to 0 gives a warning in the preview: it is often a value nobody filled in, and a
+  kit of length 0 still has one post;
 - a line whose condition does not match counts for 0 in the other formulas. Reading a disabled line
   is refused when saving: counting it as 0 would silently give wrong quantities;
 - calculations are exact (integer fractions, `Domain\ValueObject\Number\Rational`), for quantities, prices and
@@ -245,6 +249,8 @@ The editor offers a simple builder for the common cases ("fixed number", "other 
   discount as usual.
 - Optional rounding of the computed kit price (none, to the cent, to a given step) in the model
   settings (Q2).
+- A negative kit price or weight is an error in the preview.
+- The ecotax of the components is not added to the kit price (§12).
 - Tax: the kit product keeps its own tax rule. If a component has a different tax rule, the
   preview shows a warning.
 
@@ -421,6 +427,11 @@ save also creates a revision; an older revision can be restored, then previewed 
   so there is at most one per kit, and each batch checks that its own entry is still *running*. A
   second publish gets "a publish is already running". An entry without activity for 2 minutes is
   shown as interrupted, and can be resumed or abandoned.
+- **End of a publish**: a component or the model can change after the final comparison (§7.2) and
+  before the status is written. So the kit is loaded first, then the comparison runs, then the kit
+  is saved with the lock version it was loaded with. Every change that needs a resync saves the kit,
+  hence a new lock version, **even when the status stays the same**. If the save fails, the kit is
+  loaded and compared again; it can never end `synced` with old values.
 - **Hooks** (stock, orders) do not take the publish lock: they only read the stored compositions
   and write derived quantities, which converge (§6.3).
 
@@ -508,7 +519,23 @@ In the product page "Modules" tab (`displayAdminProductsExtra`): "This product i
 Builder (model X)", status, last sync, link to the kit page, and the list of fields the module
 overwrites (combination price impact, weight impact, reference, quantity).
 
-### 9.6 Permissions
+### 9.6 Export and import
+
+PrestaShop's "Reset" and "Uninstall" keep their standard behaviour: they delete the module data
+(§12). Two JSON exports let the administrator keep it:
+
+- **Models**: one model or all of them, usable on another shop. Attribute groups, values and
+  products have other IDs there, so the file also holds their names and references, and the import
+  lists what it cannot match instead of guessing.
+- **Full backup**: models with their revisions, kits, compositions of past orders and sync log.
+  It is restored on the same shop only, into an empty module, because it holds product,
+  combination and order IDs. The import checks the file version, then writes everything in one
+  transaction or nothing.
+
+Files hold no customer data. An imported file is untrusted input: size limit, strict validation of
+its structure, then the same checks as the editor.
+
+### 9.7 Permissions
 
 Native back office tab permissions: view (read), edit models and kits (update), publish (update),
 delete (delete). Each page is its own tab (Kits, Models, Diagnostics), so access can be granted per
@@ -595,6 +622,8 @@ Code read in 8.1.7, 8.2.7, 9.0.3, 9.1.5, 9.2.0-rc.1 and 9.2.2; module run on 8.1
   disabled module keeps its tables.
 - No combination images (v2).
 - No generated EAN/UPC.
+- The ecotax of the components is not part of the kit price: with ecotax enabled, set it on the kit
+  product.
 - No storefront change: the product page shows standard combinations. A "what's in the kit"
   block on the product page is a possible v2 (it would need a template, not a style sheet).
 
