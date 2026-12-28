@@ -45,6 +45,22 @@ final class InstallationInspector
     }
 
     /**
+     * Without InnoDB, MySQL ignores the foreign keys and the transactions without any error.
+     *
+     * @return string[] Module tables (with the shop prefix) that use another engine
+     */
+    public function tablesWithoutInnoDb(): array
+    {
+        $tables = array_map(fn (string $table): string => $this->databasePrefix . $table, TableNames::ALL);
+
+        return array_map('strval', $this->connection->fetchFirstColumn(
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE <> 'InnoDB' AND TABLE_NAME IN ("
+            . implode(', ', array_fill(0, count($tables), '?')) . ')',
+            $tables
+        ));
+    }
+
+    /**
      * @return string|null Version recorded by PrestaShop for the module, null when not installed
      */
     public function installedVersion(string $moduleName): ?string

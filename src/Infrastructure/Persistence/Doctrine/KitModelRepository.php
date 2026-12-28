@@ -16,6 +16,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\DeletedModel;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use JsonException;
 
@@ -56,21 +57,32 @@ final class KitModelRepository implements KitModelRepositoryInterface
         }
     }
 
-    public function delete(int $id): void
+    public function delete(int $id): DeletedModel
     {
-        // The kits table refuses it (foreign key), even when a kit is attached at the same moment:
-        // counting the kits first would not be enough. The other tables follow the model.
         try {
-            $deleted = $this->connection->delete($this->table(TableNames::MODEL), ['id' => $id]);
+            return $this->connection->transactional(fn (): DeletedModel => $this->remove($id));
         } catch (ForeignKeyConstraintViolationException $e) {
             throw ModelInUseException::forModel($id, $e);
         } catch (RetryableException $e) {
             throw ModelBusyException::because($e);
         }
+    }
 
-        if (0 === (int) $deleted) {
+    private function remove(int $id): DeletedModel
+    {
+        $name = $this->connection->fetchOne(
+            sprintf('SELECT name FROM %s WHERE id = ?', $this->table(TableNames::MODEL)),
+            [$id]
+        );
+        $deleted = new DeletedModel($id, (string) $name, $this->lastRevision($id));
+
+        // The kits table refuses it (foreign key), even when a kit is attached at the same moment:
+        // counting the kits first would not be enough. The other tables follow the model.
+        if (0 === (int) $this->connection->delete($this->table(TableNames::MODEL), ['id' => $id])) {
             throw ModelNotFoundException::forModel($id);
         }
+
+        return $deleted;
     }
 
     /**

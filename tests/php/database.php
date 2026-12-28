@@ -52,10 +52,16 @@ final class TestConnection extends Connection
 {
     public int $deletes = 0;
     public bool $deadlock = false;
+    public bool $deleteDeadlock = false;
 
     public function delete($table, array $criteria, array $types = [])
     {
         ++$this->deletes;
+
+        if ($this->deleteDeadlock) {
+            throw new class('Deadlock found') extends RuntimeException implements RetryableException {
+            };
+        }
 
         try {
             return parent::delete($table, $criteria, $types);
@@ -282,7 +288,20 @@ try {
 }
 
 $check($refused && $repository->find($second)?->name === 'Beta', 'A model used by kits must not be deleted.');
-$repository->delete($third);
+$connection->deleteDeadlock = true;
+$busy = null;
+
+try {
+    $repository->delete($third);
+} catch (ModelBusyException $e) {
+    $busy = $e;
+}
+
+$connection->deleteDeadlock = false;
+$check($busy?->getPrevious() instanceof RetryableException && $repository->find($third) !== null, 'A deadlock keeps the model, and is reported as something to try again.');
+$connection->update('ps_' . TableNames::MODEL_LINE, ['resolver' => '{'], ['id_model' => $third]);
+$gone = $repository->delete($third);
+$check([$gone->id, $gone->name, $gone->revision] === [$third, 'Alpha 3', 2], 'A deleted model gives its name and last revision for the log, even when its data is damaged.');
 $repository->delete($first);
 $check($repository->find($third) === null, 'The model is deleted.');
 $left = array_map($count, [TableNames::MODEL, TableNames::MODEL_REVISION, TableNames::MODEL_OPTION, TableNames::MODEL_PARAMETER, TableNames::MODEL_LINE, TableNames::KIT]);

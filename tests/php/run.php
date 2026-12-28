@@ -31,7 +31,8 @@ preg_match_all('/REFERENCES `_DB_PREFIX_([a-z_]+)`/', $install, $referenced);
 $check($created[1] === TableNames::ALL, 'install.sql must create every table of TableNames::ALL, in that order.');
 $check(array_reverse($dropped[1]) === TableNames::ALL, 'uninstall.sql must drop every table, in reverse order.');
 $check(array_diff($referenced[1], TableNames::ALL) === [], 'Foreign keys must reference module tables only.');
-$check(!str_contains($install, 'ENGINE = InnoDB') && str_contains($install, '_MYSQL_ENGINE_'), 'The engine must come from _MYSQL_ENGINE_.');
+// Never _MYSQL_ENGINE_: on a shop set to MyISAM, foreign keys and transactions would be ignored without any error.
+$check(substr_count($install, ') ENGINE = InnoDB') === count(TableNames::ALL) && !str_contains($install, '_MYSQL_ENGINE_'), 'Every table must use InnoDB.');
 
 foreach (preg_split('/;\s*[\r\n]+/', trim($install)) as $statement) {
     $check(1 === substr_count($statement, 'CREATE TABLE'), 'Each install statement must create one table.');

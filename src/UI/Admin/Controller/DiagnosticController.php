@@ -100,6 +100,7 @@ final class DiagnosticController extends FrameworkBundleAdminController
     private function checks(): array
     {
         $missingTables = $this->inspector->missingTables();
+        $wrongEngine = $this->inspector->tablesWithoutInnoDb();
         $databaseVersion = $this->inspector->installedVersion($this->module->name);
         $leftovers = array_filter($this->benchmark->leftovers());
         $tableCount = count(TableNames::ALL);
@@ -113,6 +114,9 @@ final class DiagnosticController extends FrameworkBundleAdminController
             [] === $missingTables
                 ? $this->check('Module tables', sprintf('%d / %d', $tableCount, $tableCount), false, true)
                 : $this->check('Missing tables', implode(', ', $missingTables), false, false),
+            [] === $wrongEngine
+                ? $this->check('Table engine', 'InnoDB', false, true)
+                : $this->check('Tables without InnoDB', implode(', ', $wrongEngine), false, false),
             $this->check('Version in database', $databaseVersion ?? '-', false, $databaseVersion === $this->module->version),
             $this->assetManifest->isBuilt()
                 ? $this->check('Back office assets', 'Built', true, true)

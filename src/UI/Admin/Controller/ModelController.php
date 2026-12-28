@@ -81,9 +81,17 @@ final class ModelController extends FrameworkBundleAdminController
     public function deleteAction(int $id): RedirectResponse
     {
         try {
-            ($this->delete)(new DeleteKitModelCommand($id));
+            $deleted = ($this->delete)(new DeleteKitModelCommand($id));
             // The revisions, which name their author, are deleted too: this is the only trace left.
-            PrestaShopLogger::addLog('drsoftfrkitbuilder - kit model deleted', 1, null, 'KitModel', $id, true, $this->employeeId());
+            PrestaShopLogger::addLog(
+                sprintf('drsoftfrkitbuilder - kit model deleted: "%s", revision %d', $deleted->name, $deleted->revision),
+                1,
+                null,
+                'KitModel',
+                $deleted->id,
+                true,
+                $this->employeeId()
+            );
             $this->addFlash('success', $this->translate('The kit model was deleted.'));
         } catch (DomainException|ApplicationException $e) {
             $this->addFlash('error', $this->errorMessage($e));

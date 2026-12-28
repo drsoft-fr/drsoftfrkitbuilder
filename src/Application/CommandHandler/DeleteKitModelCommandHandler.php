@@ -11,6 +11,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\DeletedModel;
 
 final class DeleteKitModelCommandHandler
 {
@@ -26,12 +27,12 @@ final class DeleteKitModelCommandHandler
      * @throws ModelInUseException
      * @throws ModelBusyException
      */
-    public function __invoke(DeleteKitModelCommand $command): void
+    public function __invoke(DeleteKitModelCommand $command): DeletedModel
     {
         if ($this->multistore->isEnabled()) {
             throw MultistoreEnabledException::create();
         }
 
-        $this->repository->delete($command->modelId);
+        return $this->repository->delete($command->modelId);
     }
 }

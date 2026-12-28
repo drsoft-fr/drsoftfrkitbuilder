@@ -206,6 +206,14 @@
         <source>The operation failed: nothing was changed.</source>
         <target>L’opération a échoué : rien n’a été modifié.</target>
       </trans-unit>
+      <trans-unit id="712b753576b3424df8e685a0e8e91ef4">
+        <source>Table engine</source>
+        <target>Moteur des tables</target>
+      </trans-unit>
+      <trans-unit id="3d645b6179810818fe316a9fc1f339b7">
+        <source>Tables without InnoDB</source>
+        <target>Tables sans InnoDB</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

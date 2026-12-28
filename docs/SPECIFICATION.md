@@ -539,9 +539,9 @@ its structure, then the same checks as the editor.
 
 ### 9.7 Permissions
 
-Native back office tab permissions: view (read), edit models and kits (update), publish (update),
-delete (delete). Each page is its own tab (Kits, Models, Diagnostics), so access can be granted per
-page. Every action checks its permission on the server (`@AdminSecurity`); a missing permission
+Native back office tab permissions: view (read), create, duplicate and import (create), edit models
+and kits (update), publish (update), delete (delete). Each page is its own tab (Kits, Models,
+Diagnostics), so access can be granted per page. Every action checks its permission on the server (`@AdminSecurity`); a missing permission
 denies (fail closed). Writes also check that multistore is still disabled: it is refused at
 installation, but can be enabled afterwards, and then the module refuses to write instead of
 writing into one shop's context.
@@ -621,6 +621,8 @@ Code read in 8.1.7, 8.2.7, 9.0.3, 9.1.5, 9.2.0-rc.1 and 9.2.2; module run on 8.1
 
 ## 12. Limits of v1
 
+- InnoDB tables, whatever engine the shop is set to: the module relies on foreign keys and
+  transactions, which MyISAM ignores without any error. The Diagnostics page checks it.
 - Single shop. Tables carry no `id_shop`; a multistore shop is refused at installation.
 - Uninstalling deletes all the module's data, order compositions and sync history included
   (kit products and their combinations stay). To keep the data, disable the module instead: a

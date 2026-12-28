@@ -10,6 +10,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\DeletedModel;
 
 interface KitModelRepositoryInterface
 {
@@ -32,11 +33,11 @@ interface KitModelRepositoryInterface
     public function save(KitModel $model, ?int $employeeId): KitModel;
 
     /**
-     * Deletes the model with its revisions.
+     * Deletes the model with its revisions, even when its stored data is damaged.
      *
      * @throws ModelNotFoundException
      * @throws ModelInUseException While kits use it
      * @throws ModelBusyException When another save got in the way
      */
-    public function delete(int $id): void;
+    public function delete(int $id): DeletedModel;
 }

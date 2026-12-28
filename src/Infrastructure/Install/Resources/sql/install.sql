@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model`
     `date_add`    DATETIME            NOT NULL,
     `date_upd`    DATETIME            NOT NULL,
     PRIMARY KEY (`id`)
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_option`
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_option`
     CONSTRAINT `fk_dfkb_mo_model`
         FOREIGN KEY (`id_model`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_option_value`
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_option_value`
     CONSTRAINT `fk_dfkb_mov_option`
         FOREIGN KEY (`id_model_option`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model_option` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_parameter`
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_parameter`
     CONSTRAINT `fk_dfkb_mp_model`
         FOREIGN KEY (`id_model`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_line`
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_line`
     CONSTRAINT `fk_dfkb_ml_model`
         FOREIGN KEY (`id_model`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_revision`
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model_revision`
     CONSTRAINT `fk_dfkb_mr_model`
         FOREIGN KEY (`id_model`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_kit`
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_kit`
     CONSTRAINT `fk_dfkb_k_model`
         FOREIGN KEY (`id_model`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_model` (`id`)
             ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_kit_combination`
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_kit_combination`
     CONSTRAINT `fk_dfkb_kc_kit`
         FOREIGN KEY (`id_kit`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_kit` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_component_index`
@@ -148,7 +148,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_component_index`
     CONSTRAINT `fk_dfkb_ci_kit`
         FOREIGN KEY (`id_kit`) REFERENCES `_DB_PREFIX_drsoft_fr_kit_builder_kit` (`id`)
             ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_order_composition`
@@ -167,7 +167,7 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_order_composition`
     PRIMARY KEY (`id`),
     UNIQUE KEY `uniq_dfkb_oc_line_component` (`id_order_detail`, `id_product`, `id_product_attribute`),
     KEY `idx_dfkb_oc_order` (`id_order`)
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_sync_log`
@@ -186,5 +186,5 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_sync_log`
     PRIMARY KEY (`id`),
     KEY `idx_dfkb_sl_kit_status` (`id_kit`, `status`),
     KEY `idx_dfkb_sl_product` (`id_product`)
-) ENGINE = _MYSQL_ENGINE_
+) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
