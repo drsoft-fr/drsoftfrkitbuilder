@@ -1,0 +1,13 @@
+# Assets only: the rest of the module is denied by the .htaccess of its root.
+<FilesMatch "\.(css|js|gif|ico|jpe?g|png|svg|webp|woff2?)$">
+    # Apache 2.2
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+
+    # Apache 2.4
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+</FilesMatch>

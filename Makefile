@@ -34,19 +34,22 @@ package: test
 		|| { echo "VERSION $(VERSION) differs from the module version." >&2; exit 1; }
 	test -f vendor/autoload.php && test -f vendor/composer/InstalledVersions.php
 	test -f views/.vite/manifest.json || { echo "Run make assets first." >&2; exit 1; }
+	test -f .htaccess && test -f views/.htaccess
 	test -z "$$(find config src views translations vendor -type l -print -quit)"
 	test ! -L "$(MODULE_NAME).php" && test ! -L README.md && test ! -L LICENSE && test ! -L index.php && test ! -L logo.png
 	mkdir -p dist
 	rm -f "$(ARCHIVE)"
 	cd .. && $(ZIP) -rqX "$(ARCHIVE)" \
 		"$(MODULE_NAME)/$(MODULE_NAME).php" "$(MODULE_NAME)/index.php" "$(MODULE_NAME)/logo.png" \
-		"$(MODULE_NAME)/README.md" "$(MODULE_NAME)/LICENSE" \
+		"$(MODULE_NAME)/README.md" "$(MODULE_NAME)/LICENSE" "$(MODULE_NAME)/.htaccess" \
 		"$(MODULE_NAME)/config" "$(MODULE_NAME)/src" "$(MODULE_NAME)/views" "$(MODULE_NAME)/translations" "$(MODULE_NAME)/vendor" \
 		-i "$(MODULE_NAME)/$(MODULE_NAME).php" \
 		   "$(MODULE_NAME)/index.php" \
 		   "$(MODULE_NAME)/logo.png" \
 		   "$(MODULE_NAME)/README.md" \
 		   "$(MODULE_NAME)/LICENSE" \
+		   "$(MODULE_NAME)/.htaccess" \
+		   "$(MODULE_NAME)/views/.htaccess" \
 		   "$(MODULE_NAME)/config/*.yml" \
 		   "$(MODULE_NAME)/config/*.php" \
 		   "$(MODULE_NAME)/src/*.php" \
