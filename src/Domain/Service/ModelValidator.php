@@ -27,6 +27,9 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\TableResolve
 final class ModelValidator
 {
     private const VALUE_CODE = '/^[A-Za-z0-9_.-]{1,32}$/D';
+    private const MAX_LABEL_LENGTH = 255;
+    private const MAX_UNIT_LENGTH = 32;
+    private const MAX_DESCRIPTION_LENGTH = 5000;
     private const NAME_CODE = '/^[A-Za-z_][A-Za-z0-9_]{0,63}$/D';
 
     /**
@@ -45,6 +48,8 @@ final class ModelValidator
     {
         $this->issues = [];
 
+        $this->checkTexts($model);
+        $this->checkNumbers($model);
         $this->checkOptions($model);
         $this->checkParameters($model);
         $this->checkLines($model);
@@ -61,6 +66,65 @@ final class ModelValidator
         }
 
         return $this->issues;
+    }
+
+    /**
+     * Sizes of the columns: MySQL would refuse the text, or cut it without an error.
+     */
+    private function checkTexts(KitModel $model): void
+    {
+        if ('' === trim($model->name)) {
+            $this->error(IssueCode::MissingName, 'The model has no name');
+        }
+
+        $this->checkLength($model->name, self::MAX_LABEL_LENGTH, ['field' => 'name']);
+        $this->checkLength($model->description, self::MAX_DESCRIPTION_LENGTH, ['field' => 'description']);
+
+        foreach ($model->parameters as $parameter) {
+            $context = ['parameter' => $parameter->code];
+            $this->checkLength($parameter->label, self::MAX_LABEL_LENGTH, $context + ['field' => 'label']);
+            $this->checkLength((string) $parameter->unit, self::MAX_UNIT_LENGTH, $context + ['field' => 'unit']);
+        }
+
+        foreach ($model->lines as $line) {
+            $context = ['line' => $line->code];
+            $this->checkLength($line->label, self::MAX_LABEL_LENGTH, $context + ['field' => 'label']);
+
+            // The formula of an active line is parsed, which checks its length too.
+            if (!$line->active) {
+                $this->checkLength($line->quantityFormula, Formula::MAX_LENGTH, $context + ['field' => 'quantity_formula']);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string|int> $context
+     */
+    private function checkLength(string $text, int $max, array $context): void
+    {
+        if (mb_strlen($text, 'UTF-8') > $max) {
+            $this->error(IssueCode::TextTooLong, sprintf('The text is longer than %d characters', $max), $context + ['max' => $max]);
+        }
+    }
+
+    /**
+     * Numbers are stored with 6 decimals: a finer one would change when the model is saved.
+     */
+    private function checkNumbers(KitModel $model): void
+    {
+        $message = 'The number has more than 6 decimals or is too large';
+
+        foreach ($model->parameters as $parameter) {
+            if (!$parameter->defaultValue->fitsDatabase()) {
+                $this->error(IssueCode::InvalidNumber, $message, ['parameter' => $parameter->code]);
+            }
+        }
+
+        $step = $model->settings->priceRounding->step;
+
+        if (null !== $step && !$step->fitsDatabase()) {
+            $this->error(IssueCode::InvalidNumber, $message, ['field' => 'price_rounding']);
+        }
     }
 
     private function checkOptions(KitModel $model): void

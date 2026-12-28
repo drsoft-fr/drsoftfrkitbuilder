@@ -6,7 +6,7 @@ NPM ?= npm
 ZIP ?= zip
 ARCHIVE := $(CURDIR)/dist/$(MODULE_NAME)-$(VERSION).zip
 
-.PHONY: assets build check clean test package
+.PHONY: assets build check clean test test-database package
 
 # Back office assets: Vite writes views/js, views/css and views/.vite/manifest.json.
 # _dev/package-lock.json is tracked: `npm ci` installs exactly the locked versions. The first run,
@@ -28,6 +28,10 @@ check:
 
 test: build check
 	$(PHP) tests/php/run.php
+
+# Repositories on SQLite, with the Doctrine DBAL of a PrestaShop shop.
+test-database: build
+	$(PHP) tests/php/database.php "$(SHOP)"
 
 package: test
 	grep -qF "\$$this->version = '$(VERSION)';" "$(MODULE_NAME).php" \

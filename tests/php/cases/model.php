@@ -84,6 +84,7 @@ $base = [
 $codes = static function (array $changes) use ($base): array {
     $parts = $changes + $base;
     $issues = (new ModelValidator())->validate(new KitModel(
+        'Model',
         $parts['options'],
         $parts['parameters'],
         $parts['lines'],
@@ -149,6 +150,11 @@ foreach ([
     'unknown reference token' => [['pattern' => '{option:9}'], ['unknown_reference_token']],
     'forbidden character in the pattern' => [['pattern' => 'A=B'], ['invalid_reference_pattern']],
     'unclosed token' => [['pattern' => 'A{option:1'], ['invalid_reference_pattern']],
+    'label too long' => [['lines' => [new Line('panels', str_repeat('é', 256), new FixedResolver(new ComponentTarget(1)), '1')]], ['text_too_long']],
+    'unit too long' => [['parameters' => [new Parameter('LENGTH', 'Length', Rational::fromInt(1), str_repeat('m', 33))]], ['text_too_long']],
+    'long formula on a disabled line' => [['lines' => [$line('panels'), $line('later', str_repeat('1', 1001), active: false)]], ['text_too_long']],
+    'parameter with 7 decimals' => [['parameters' => [new Parameter('LENGTH', 'Length', Rational::fromString('0.0000001'))]], ['invalid_number']],
+    'parameter with 15 digits' => [['parameters' => [new Parameter('LENGTH', 'Length', Rational::fromString('100000000000000'))]], ['invalid_number']],
     'several problems at once' => [['parameters' => [], 'lines' => [$line('a', '1 +'), $line('b', '2 2')], 'pattern' => ''], ['formula_unexpected_end', 'formula_unexpected_token']],
 ] as $case => [$changes, $expected]) {
     $actual = $codes($changes);
@@ -159,9 +165,9 @@ $check($codes(['lines' => [$line('panels'), $line('later', '1 +', active: false)
 
 // Generation: order and exclusions.
 $settings = new ModelSettings(new ReferencePattern(''), PriceRounding::none());
-$model = new KitModel($base['options'], [], [], [new Condition([[$is(1, 12), $is(2, 22)]])], $settings);
+$model = new KitModel('Model', $base['options'], [], [], [new Condition([[$is(1, 12), $is(2, 22)]])], $settings);
 $signatures = array_map(static fn (OptionSet $optionSet): string => $optionSet->signature(), (new OptionSetGenerator())->generate($model));
 $check($signatures === ['11-21', '11-22', '12-21'], 'Cartesian product minus the exclusion.');
 
-$largest = new KitModel([$option(1, array_combine(range(1, 50), range(1, 50))), $option(2, array_combine(range(101, 200), range(1, 100)))], [], [], [], $settings);
+$largest = new KitModel('Model', [$option(1, array_combine(range(1, 50), range(1, 50))), $option(2, array_combine(range(101, 200), range(1, 100)))], [], [], [], $settings);
 $check((new OptionSetGenerator())->count($largest) === OptionSetGenerator::MAX_OPTION_SETS, 'The limit itself is accepted.');

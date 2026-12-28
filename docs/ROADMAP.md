@@ -111,8 +111,11 @@ as JSON comes with phase 3.
 - [ ] Models grid (§9.1), duplicate, delete guard.
 - [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
       advanced field with live validation, condition builder), Exclusions, Settings.
-- [ ] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
-- [ ] Save with structure validation and revision, in one short transaction with the optimistic
+- [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
+      *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
+- [x] One JSON form for the editor, the database, the revisions and the export
+      (`KitModelNormalizer`); save command: validation, revision, optimistic lock, one transaction.
+- [ ] Save from the editor with structure validation and revision, in one short transaction with the optimistic
       lock (§7.6); JSON export and import.
 
 Done when: the example model of §3 can be built in the back office without typing any JSON, saved,
@@ -122,6 +125,7 @@ saving from two tabs opened on the same model refuses the second save.
 ## Phase 4 — Kits, adoption and preview
 
 - [ ] Kits grid (§9.3); attach a product to a model with parameter values.
+- [ ] Saving a model marks its published kits "to resync" (§7.7), in the same transaction.
 - [ ] Adoption analysis: match current combinations to option sets by signature; list create /
       update / delete / unmatched.
 - [ ] Preview table (§7.1): composition, price, weight, reference, quantity, errors, differences

@@ -162,6 +162,15 @@ final class Rational
     }
 
     /**
+     * Whether a DECIMAL(20,6) column keeps the exact value.
+     */
+    public function fitsDatabase(): bool
+    {
+        return 0 === 1000000 % $this->denominator
+            && intdiv(abs($this->numerator), $this->denominator) < 10 ** 14;
+    }
+
+    /**
      * Rounded to 6 decimals (the precision of PrestaShop prices and weights), without trailing zeros.
      */
     public function toString(): string

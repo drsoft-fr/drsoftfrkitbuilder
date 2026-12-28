@@ -115,6 +115,7 @@ foreach (array_keys($heights) as $h => $height) {
 $onPlates = new Condition([[new ConditionTest(3, TestOperator::Equals, [32])]]);
 $withSlats = new Condition([[new ConditionTest(4, TestOperator::NotEquals, [41])]]);
 $fence = new KitModel(
+    'Model',
     [$makeOption(1, $colours), $makeOption(2, $heights), $makeOption(3, $fixings), $makeOption(4, $slats)],
     [new Parameter('LENGTH', 'Length', $n(25), 'm'), new Parameter('PANEL_WIDTH', 'Panel width', $n('2.5'), 'm')],
     // Not in evaluation order on purpose: caps read posts, which read panels.
@@ -212,6 +213,7 @@ $check($panelCount('25.01') === 11, 'An incomplete panel counts as one.');
 $small = static function (array $lines, array $products, array $more = []) use ($makeOption, $n, $kitProduct, $calculator): KitResult {
     return $calculator->calculate(
         new KitModel(
+            'Model',
             [$makeOption(1, [11 => 'GR', 12 => 'GN'])],
             [new Parameter('ZERO', 'Zero', $n(0)), new Parameter('A', 'A', $n('2.5'))],
             $lines,

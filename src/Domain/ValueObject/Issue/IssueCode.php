@@ -11,6 +11,9 @@ namespace DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue;
 enum IssueCode: string
 {
     // Structure of a model.
+    case MissingName = 'missing_name';
+    case TextTooLong = 'text_too_long';
+    case InvalidNumber = 'invalid_number';
     case NoOption = 'no_option';
     case DuplicateOption = 'duplicate_option';
     case OptionWithoutValue = 'option_without_value';

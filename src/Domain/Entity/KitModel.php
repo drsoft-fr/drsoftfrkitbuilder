@@ -17,18 +17,48 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Parameter;
 final class KitModel
 {
     /**
+     * @param string $name For the administrator only
      * @param Option[] $options In display order
      * @param Parameter[] $parameters
      * @param Line[] $lines In display order
      * @param Condition[] $exclusions Option sets matching one of them are not sold
+     * @param int|null $id Null until the first save
+     * @param int $revision Last saved revision, 0 before the first save
+     * @param int $lockVersion Version that was read: a save based on an older one is refused (§7.6)
      */
     public function __construct(
+        public readonly string $name,
         public readonly array $options,
         public readonly array $parameters,
         public readonly array $lines,
         public readonly array $exclusions,
-        public readonly ModelSettings $settings
+        public readonly ModelSettings $settings,
+        public readonly string $description = '',
+        public readonly bool $active = true,
+        public readonly ?int $id = null,
+        public readonly int $revision = 0,
+        public readonly int $lockVersion = 0
     ) {
+    }
+
+    /**
+     * Same rules, once saved under this identity.
+     */
+    public function savedAs(int $id, int $revision, int $lockVersion): self
+    {
+        return new self(
+            $this->name,
+            $this->options,
+            $this->parameters,
+            $this->lines,
+            $this->exclusions,
+            $this->settings,
+            $this->description,
+            $this->active,
+            $id,
+            $revision,
+            $lockVersion
+        );
     }
 
     public function option(int $attributeGroupId): ?Option

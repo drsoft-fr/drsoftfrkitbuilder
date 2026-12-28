@@ -497,7 +497,7 @@ Tabs:
    only, delivery slip option.
 
 Saving validates the model structure (unknown codes, circular `line()` references, empty
-resolvers) and creates a revision. Results per combination are checked in the kit preview, not
+resolvers) and creates a revision. A model with an error is not saved: there is no draft. Results per combination are checked in the kit preview, not
 here.
 
 ### 9.3 Kits
@@ -525,8 +525,8 @@ PrestaShop's "Reset" and "Uninstall" keep their standard behaviour: they delete 
 (§12). Two JSON exports let the administrator keep it:
 
 - **Models**: one model or all of them, usable on another shop. Attribute groups, values and
-  products have other IDs there, so the file also holds their names and references, and the import
-  lists what it cannot match instead of guessing.
+  products have other IDs there, so the file also holds their names and references. When one of
+  them is missing, the import is refused with the list of what is missing.
 - **Full backup**: models with their revisions, kits, compositions of past orders and sync log.
   It is restored on the same shop only, into an empty module, because it holds product,
   combination and order IDs. The import checks the file version, then writes everything in one
@@ -558,6 +558,8 @@ Same conventions as the other recent drSoft.fr modules:
 - `Domain` is sorted like the other drSoft.fr modules: `Entity` (kit, kit model), `Exception`,
   `Repository` (interfaces, with the first repository), `Service`, `ValueObject/<concept>`; the
   formula language stays together in `Formula`.
+- `Application/Normalizer` holds the only JSON form of a model, because the repository, the editor
+  and the export all use it. It takes the place of DTOs and a factory.
 - Admin: Symfony controllers + Twig, PrestaShop Grid for lists, JSON API controllers for the
   editors; Vue 3 + Pinia + PrimeVue + zod, built with Vite into `views/` (no front-office build).
 - Writes to products and combinations go through PrestaShop's CQRS commands when they exist
