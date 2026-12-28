@@ -11,7 +11,7 @@ Status legend: `todo`, `in progress`, `done`.
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
 | 1 | Module skeleton | done — tested on 8.1.7, 8.2.7 and 9.2.2 |
 | 2 | Domain: rules, formulas, composition | done — unit-tested, no page uses it yet |
-| 3 | Model editor (back office) | todo |
+| 3 | Model editor (back office) | in progress — saving and models grid done, editor pages next |
 | 4 | Kits, adoption and preview (dry run) | todo |
 | 5 | Publish, in-place sync, history and rollback | todo |
 | 6 | Automatic resync and stock of kits | todo |
@@ -109,7 +109,7 @@ as JSON comes with phase 3.
 ## Phase 3 — Model editor
 
 - [x] Models grid (§9.1), duplicate, delete guard. *(The edit, create and import buttons come with
-      their pages.)*
+      their pages. Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-28.)*
 - [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
       advanced field with live validation, condition builder), Exclusions, Settings.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
