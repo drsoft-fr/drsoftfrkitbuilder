@@ -8,6 +8,8 @@ use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 
 interface KitModelRepositoryInterface
 {
@@ -28,4 +30,13 @@ interface KitModelRepositoryInterface
      * @throws ModelBusyException When another save got in the way
      */
     public function save(KitModel $model, ?int $employeeId): KitModel;
+
+    /**
+     * Deletes the model with its revisions.
+     *
+     * @throws ModelNotFoundException
+     * @throws ModelInUseException While kits use it
+     * @throws ModelBusyException When another save got in the way
+     */
+    public function delete(int $id): void;
 }

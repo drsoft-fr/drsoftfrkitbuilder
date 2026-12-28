@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\RetryableException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
@@ -12,6 +13,8 @@ use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use JsonException;
@@ -50,6 +53,23 @@ final class KitModelRepository implements KitModelRepositoryInterface
         } catch (RetryableException $e) {
             // Deadlock or lock timeout: the database undid the whole transaction.
             throw ModelBusyException::because($e);
+        }
+    }
+
+    public function delete(int $id): void
+    {
+        // The kits table refuses it (foreign key), even when a kit is attached at the same moment:
+        // counting the kits first would not be enough. The other tables follow the model.
+        try {
+            $deleted = $this->connection->delete($this->table(TableNames::MODEL), ['id' => $id]);
+        } catch (ForeignKeyConstraintViolationException $e) {
+            throw ModelInUseException::forModel($id, $e);
+        } catch (RetryableException $e) {
+            throw ModelBusyException::because($e);
+        }
+
+        if (0 === (int) $deleted) {
+            throw ModelNotFoundException::forModel($id);
         }
     }
 

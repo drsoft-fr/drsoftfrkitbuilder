@@ -35,6 +35,49 @@ services:
       - '@drsoft_fr.module.kit_builder.domain.service.model_validator'
       - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
 
+  drsoft_fr.module.kit_builder.application.command_handler.duplicate_kit_model:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\DuplicateKitModelCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.save_kit_model'
+
+  drsoft_fr.module.kit_builder.application.command_handler.delete_kit_model:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\DeleteKitModelCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+
+  # The tag is read by 9.x only: its search action finds the grid definitions through it.
+  drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit_model:
+    class: DrSoftFr\Module\KitBuilder\UI\Admin\Grid\Definition\Factory\KitModelGridDefinitionFactory
+    arguments:
+      - '@prestashop.core.hook.dispatcher'
+    calls:
+      - [ setTranslator, [ '@translator' ] ]
+    tags: [ 'core.grid_definition_factory' ]
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.query_builder.kit_model:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.data_factory.kit_model:
+    class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.query_builder.kit_model'
+      - '@prestashop.core.hook.dispatcher'
+      - '@prestashop.core.grid.query.doctrine_query_parser'
+      - 'drsoft_fr_kit_builder_model'
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.factory.kit_model:
+    class: PrestaShop\PrestaShop\Core\Grid\GridFactory
+    arguments:
+      - '@drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit_model'
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.data_factory.kit_model'
+      - '@prestashop.core.grid.filter.form_factory'
+      - '@prestashop.core.hook.dispatcher'
+
   drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker:
     class: DrSoftFr\Module\KitBuilder\Infrastructure\Shop\MultistoreChecker
 
@@ -60,6 +103,10 @@ services:
     arguments:
       - '@drsoft_fr.module.kit_builder.module'
       - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.factory.kit_model'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.duplicate_kit_model'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.delete_kit_model'
+      - '@translator'
 
   DrSoftFr\Module\KitBuilder\UI\Admin\Controller\DiagnosticController:
     tags: [ 'controller.service_arguments' ]

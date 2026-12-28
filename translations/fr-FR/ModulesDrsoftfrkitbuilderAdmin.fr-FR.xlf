@@ -34,10 +34,6 @@
         <source>No kit yet. Kits are products managed by a kit model.</source>
         <target>Aucun kit pour l’instant. Un kit est un produit géré par un modèle de kit.</target>
       </trans-unit>
-      <trans-unit id="182675e38d793e57475a5cb0d35282fc">
-        <source>No kit model yet. A kit model holds the rules shared by several kits.</source>
-        <target>Aucun modèle de kit pour l’instant. Un modèle de kit regroupe les règles communes à plusieurs kits.</target>
-      </trans-unit>
       <trans-unit id="53b3cae42737979c884275593a01f468">
         <source>Module:</source>
         <target>Module :</target>
@@ -145,6 +141,70 @@
       <trans-unit id="6adf97f83acf6453d4a6a4b1070f3754">
         <source>None</source>
         <target>Aucun</target>
+      </trans-unit>
+      <trans-unit id="528826bb25e219f03053defecd357091">
+        <source>A kit model holds the rules shared by several kits.</source>
+        <target>Un modèle de kit regroupe les règles communes à plusieurs kits.</target>
+      </trans-unit>
+      <trans-unit id="32c676ac5296556c0573a301ef5ab07b">
+        <source>Revision</source>
+        <target>Révision</target>
+      </trans-unit>
+      <trans-unit id="4d3d769b812b6faa6b76e1a8abaece2d">
+        <source>Active</source>
+        <target>Actif</target>
+      </trans-unit>
+      <trans-unit id="2e57a5e4cfc4babee6620ca92ef603ee">
+        <source>Last change</source>
+        <target>Dernière modification</target>
+      </trans-unit>
+      <trans-unit id="0a198ede7ab46185f2e9fb2a3628419b">
+        <source>(copy)</source>
+        <target>(copie)</target>
+      </trans-unit>
+      <trans-unit id="95bf515bf343ab7491662d2056b2835f">
+        <source>Delete a kit model</source>
+        <target>Supprimer un modèle de kit</target>
+      </trans-unit>
+      <trans-unit id="d5fd805a2f6bb61d87b7ef94a207f747">
+        <source>Delete this kit model and all its revisions? This cannot be undone.</source>
+        <target>Supprimer ce modèle de kit et toutes ses révisions ? Cette action est définitive.</target>
+      </trans-unit>
+      <trans-unit id="7853c06831c390eebaeb0ad28f93aab6">
+        <source>The kit model was duplicated: the copy has the ID %id%.</source>
+        <target>Le modèle de kit a été dupliqué : la copie porte l’ID %id%.</target>
+      </trans-unit>
+      <trans-unit id="85aa55a95fc87d39193504fc7c4f2118">
+        <source>The kit model was deleted.</source>
+        <target>Le modèle de kit a été supprimé.</target>
+      </trans-unit>
+      <trans-unit id="21e5e0c9dce60da3ee1d0e02370c4da1">
+        <source>Kits use this model: it cannot be deleted.</source>
+        <target>Des kits utilisent ce modèle : il ne peut pas être supprimé.</target>
+      </trans-unit>
+      <trans-unit id="a620780a46560212760b6d368c1324f2">
+        <source>This kit model no longer exists.</source>
+        <target>Ce modèle de kit n’existe plus.</target>
+      </trans-unit>
+      <trans-unit id="49e56c30d08b6c1ad1b68fdae5944ab9">
+        <source>Another save was running. Nothing was changed: try again.</source>
+        <target>Un autre enregistrement était en cours. Rien n’a été modifié : réessayez.</target>
+      </trans-unit>
+      <trans-unit id="60dd488e8341f21e2eccc027aabfca06">
+        <source>This module does not support multistore: nothing was changed.</source>
+        <target>Ce module ne gère pas le multiboutique : rien n’a été modifié.</target>
+      </trans-unit>
+      <trans-unit id="a77edc5f177e56c98ab881836a62db93">
+        <source>This kit model has errors: correct it before you duplicate it.</source>
+        <target>Ce modèle de kit contient des erreurs : corrigez-le avant de le dupliquer.</target>
+      </trans-unit>
+      <trans-unit id="a0a0547fbe11d79879dbda8bb64e5abe">
+        <source>The stored data of this kit model is damaged. The details are in the PrestaShop logs.</source>
+        <target>Les données enregistrées de ce modèle de kit sont abîmées. Le détail est dans les logs de PrestaShop.</target>
+      </trans-unit>
+      <trans-unit id="59b05445b35fe80c77a1ebe08f5d1df6">
+        <source>The operation failed: nothing was changed.</source>
+        <target>L’opération a échoué : rien n’a été modifié.</target>
       </trans-unit>
     </body>
   </file>

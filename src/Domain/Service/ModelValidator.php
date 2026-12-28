@@ -28,7 +28,7 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Resolver\TableResolve
 final class ModelValidator
 {
     private const VALUE_CODE = '/^[A-Za-z0-9_.-]{1,32}$/D';
-    private const MAX_LABEL_LENGTH = 255;
+    public const MAX_LABEL_LENGTH = 255;
     private const MAX_UNIT_LENGTH = 32;
     private const MAX_DESCRIPTION_LENGTH = 5000;
     private const NAME_CODE = '/^[A-Za-z_][A-Za-z0-9_]{0,63}$/D';

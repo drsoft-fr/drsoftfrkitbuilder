@@ -61,6 +61,23 @@ final class KitModel
         );
     }
 
+    /**
+     * Same rules, as a new model that is not saved yet.
+     */
+    public function copyAs(string $name): self
+    {
+        return new self(
+            $name,
+            $this->options,
+            $this->parameters,
+            $this->lines,
+            $this->exclusions,
+            $this->settings,
+            $this->description,
+            $this->active
+        );
+    }
+
     public function option(int $attributeGroupId): ?Option
     {
         foreach ($this->options as $option) {

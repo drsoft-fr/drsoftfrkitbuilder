@@ -108,7 +108,8 @@ as JSON comes with phase 3.
 
 ## Phase 3 — Model editor
 
-- [ ] Models grid (§9.1), duplicate, delete guard.
+- [x] Models grid (§9.1), duplicate, delete guard. *(The edit, create and import buttons come with
+      their pages.)*
 - [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
       advanced field with live validation, condition builder), Exclusions, Settings.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

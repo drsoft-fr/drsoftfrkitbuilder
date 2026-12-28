@@ -5,3 +5,30 @@ admin_drsoft_fr_kit_builder_model_index:
     _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController::indexAction
     _legacy_controller: AdminDrSoftFrKitBuilderModel
     _legacy_link: AdminDrSoftFrKitBuilderModel
+
+admin_drsoft_fr_kit_builder_model_search:
+  path: /
+  methods: [ POST ]
+  defaults:
+    _controller: PrestaShopBundle\Controller\Admin\CommonController::searchGridAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+    gridDefinitionFactoryServiceId: drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit_model
+    redirectRoute: admin_drsoft_fr_kit_builder_model_index
+
+admin_drsoft_fr_kit_builder_model_duplicate:
+  path: /{id}/duplicate
+  methods: [ POST ]
+  requirements:
+    id: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController::duplicateAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
+admin_drsoft_fr_kit_builder_model_delete:
+  path: /{id}/delete
+  methods: [ POST ]
+  requirements:
+    id: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController::deleteAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel

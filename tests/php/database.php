@@ -12,13 +12,19 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\RetryableException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitModelRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
+use PrestaShop\PrestaShop\Core\Grid\Search\SearchCriteriaInterface;
 
 $shop = $argv[1] ?? '';
 
@@ -51,7 +57,16 @@ final class TestConnection extends Connection
     {
         ++$this->deletes;
 
-        return parent::delete($table, $criteria, $types);
+        try {
+            return parent::delete($table, $criteria, $types);
+        } catch (DriverException $e) {
+            // The SQLite driver of DBAL 2 does not recognize this error; its MySQL driver does (1451).
+            if (!$e instanceof ForeignKeyConstraintViolationException && str_contains($e->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw new ForeignKeyConstraintViolationException($e->getMessage(), $e->getPrevious());
+            }
+
+            throw $e;
+        }
     }
 
     public function insert($table, array $data, array $types = [])
@@ -190,6 +205,97 @@ foreach (['{"type":"old"}', '{'] as $damage) {
 
     $check(str_contains($message, 'model 2 is damaged'), 'Damaged data must name its model.');
 }
+
+// Models grid.
+$grid = new KitModelQueryBuilder($connection, 'ps_');
+$search = static function (array $filters = [], ?string $orderBy = 'id', ?string $orderWay = 'asc', ?int $limit = null, ?int $offset = null) use ($grid): array {
+    $criteria = new class($filters, $orderBy, $orderWay, $limit, $offset) implements SearchCriteriaInterface {
+        public function __construct(private array $filters, private ?string $orderBy, private ?string $orderWay, private ?int $limit, private ?int $offset)
+        {
+        }
+
+        public function getOrderBy()
+        {
+            return $this->orderBy;
+        }
+
+        public function getOrderWay()
+        {
+            return $this->orderWay;
+        }
+
+        public function getOffset()
+        {
+            return $this->offset;
+        }
+
+        public function getLimit()
+        {
+            return $this->limit;
+        }
+
+        public function getFilters()
+        {
+            return $this->filters;
+        }
+    };
+    $select = $grid->getSearchQueryBuilder($criteria);
+    $total = $grid->getCountQueryBuilder($criteria);
+    $connection = $select->getConnection();
+
+    return [
+        array_map(
+            static fn (array $row): array => [(int) $row['id'], (int) $row['kits'], (int) $row['revision'], (int) $row['active']],
+            $connection->fetchAllAssociative($select->getSQL(), $select->getParameters())
+        ),
+        (int) $connection->fetchOne($total->getSQL(), $total->getParameters()),
+    ];
+};
+
+$connection->executeStatement('DELETE FROM ps_' . TableNames::MODEL);
+$first = $repository->save($normalizer->denormalize(['name' => 'Alpha 100%'] + $data), null)->id;
+$second = $repository->save($normalizer->denormalize(['name' => 'Beta', 'active' => false] + $data), null)->id;
+$third = $repository->save($normalizer->denormalize(['name' => 'Alpha 2'] + $data), null)->id;
+$repository->save($normalizer->denormalize(['name' => 'Alpha 3'] + $data, $third, 1, 0), null);
+
+foreach ([101, 102] as $product) {
+    $connection->insert('ps_' . TableNames::KIT, ['id_product' => $product, 'id_model' => $second, 'parameters' => '{}', 'date_add' => '2026-01-01', 'date_upd' => '2026-01-01']);
+}
+
+$rows = [$first => [$first, 0, 1, 1], $second => [$second, 2, 1, 0], $third => [$third, 0, 2, 1]];
+$check($search() === [array_values($rows), 3], 'The grid counts the kits and gives the last revision.');
+$check($search(['name' => '100%']) === [[$rows[$first]], 1], 'Filter by name, % being an ordinary character.');
+$check($search(['name' => '%']) === [[$rows[$first]], 1], 'A lone % is not a wildcard.');
+$check($search(['active' => '0']) === [[$rows[$second]], 1], 'Filter the inactive models.');
+$check($search(['id' => $third, 'name' => '', 'active' => null, 'unknown' => 'x']) === [[$rows[$third]], 1], 'Empty and unknown filters are ignored.');
+$check($search([], 'kits', 'desc') === [[$rows[$second], $rows[$first], $rows[$third]], 3], 'Sort by a computed column, then by ID.');
+$check($search([], 'id', 'desc', 1, 1) === [[$rows[$second]], 3], 'Pages.');
+$check($search([], 'name; DROP TABLE x', 'asc, 1') === [array_values($rows), 3], 'An unknown sort column or order is ignored.');
+
+// Delete: refused while kits use the model, otherwise nothing is left.
+$refused = false;
+
+try {
+    $repository->delete($second);
+} catch (ModelInUseException) {
+    $refused = true;
+}
+
+$check($refused && $repository->find($second)?->name === 'Beta', 'A model used by kits must not be deleted.');
+$repository->delete($third);
+$repository->delete($first);
+$check($repository->find($third) === null, 'The model is deleted.');
+$left = array_map($count, [TableNames::MODEL, TableNames::MODEL_REVISION, TableNames::MODEL_OPTION, TableNames::MODEL_PARAMETER, TableNames::MODEL_LINE, TableNames::KIT]);
+$check($left === [1, 1, count($data['options']), count($data['parameters']), count($data['lines']), 2], 'Only the rows of the other model are left.');
+$missing = false;
+
+try {
+    $repository->delete($third);
+} catch (ModelNotFoundException) {
+    $missing = true;
+}
+
+$check($missing, 'Deleting twice says that the model no longer exists.');
 
 $dbal = (new ReflectionClass(Connection::class))->hasMethod('fetchAssoc') ? '2' : '3';
 echo "OK: $checks database checks (DBAL $dbal)\n";

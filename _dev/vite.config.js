@@ -17,6 +17,7 @@ export default defineConfig({
       external: ['prestashop', '$', 'jquery'],
       input: {
         'admin-common': resolve(__dirname, 'src/js/admin/common/index.js'),
+        'admin-model': resolve(__dirname, 'src/js/admin/model/index.js'),
       },
       output: {
         assetFileNames: (assetInfo) => {
