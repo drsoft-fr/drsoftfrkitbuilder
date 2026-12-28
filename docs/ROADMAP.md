@@ -10,7 +10,7 @@ Status legend: `todo`, `in progress`, `done`.
 |---|---|---|
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
 | 1 | Module skeleton | done — tested on 8.1.7, 8.2.7 and 9.2.2 |
-| 2 | Domain: rules, formulas, composition | todo |
+| 2 | Domain: rules, formulas, composition | done — unit-tested, no page uses it yet |
 | 3 | Model editor (back office) | todo |
 | 4 | Kits, adoption and preview (dry run) | todo |
 | 5 | Publish, in-place sync, history and rollback | todo |
@@ -79,18 +79,24 @@ Review fixes (after the skeleton commit):
 
 Plain PHP, no PrestaShop calls, unit-tested.
 
-- [ ] Model value objects: options, values, parameters, lines, resolvers, attribute mapping,
+- [x] Model value objects: options, values, parameters, lines, resolvers, attribute mapping,
       conditions, exclusions, settings.
-- [ ] Formula engine (§5.5): tokenizer, parser, evaluator, `line()` dependency graph and cycle
-      detection, clear error messages with position.
-- [ ] Option-set generator: cartesian product minus exclusions, signatures.
-- [ ] Composition resolver: per option set, lines → condition → resolver → component combination
+- [x] Formula engine (§5.5): tokenizer, parser, evaluator, `line()` dependency graph and cycle
+      detection, clear error messages with position. *(Exact fractions, no float.)*
+- [x] Option-set generator: cartesian product minus exclusions, signatures.
+- [x] Composition resolver: per option set, lines → condition → resolver → component combination
       (§5.4) → quantity; errors and warnings per option set.
-- [ ] Calculator: price, weight, reference, kit quantity from component data passed in.
-- [ ] Kit aggregate with its status transitions (§7.7), no free status setter.
+- [x] Calculator: price, weight, reference, kit quantity, dimensions from component data passed in.
+      *(5,000 combinations of 10 lines: 2.1 s, 28 MB on PHP 8.3.)*
+- [x] Kit aggregate with its status transitions (§7.7), no free status setter.
 
 Done when: tests cover the example of §3 of the specification (120 option sets, expected
 compositions and totals) and every error case listed in §5.
+
+Entry points for the next phases: `ModelValidator::validate()` (phase 3, all the problems of a
+model at once) and `KitCalculator::calculate()` (phase 4). Every problem has a code
+(`IssueCode`, `FormulaError`), to be translated by the back office. Reading and writing a model
+as JSON comes with phase 3.
 
 ## Phase 3 — Model editor
 

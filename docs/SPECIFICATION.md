@@ -124,7 +124,7 @@ PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
 
 | Table | Content |
 |---|---|
-| `model` | id, name, description, settings (JSON: reference pattern, rounding, price source…), active, lock version (§7.6), dates |
+| `model` | id, name, description, settings (JSON: exclusion rules (§5.6), reference pattern, rounding, price source…), active, lock version (§7.6), dates |
 | `model_option` | id_model, id_attribute_group, default attribute (one per option by construction), position |
 | `model_option_value` | id_model_option, id_attribute, code (short code used in references, unique per option), position |
 | `model_parameter` | id_model, code, label, default value, unit |
@@ -174,10 +174,16 @@ A line says which component to use. Resolver types:
 |---|---|
 | Fixed | Always the same product (and optionally a fixed combination) |
 | Table | A table keyed by the values of one or more options (e.g. Height, or Height + Fixing) → product (and optionally combination). The editor shows it as a grid the administrator fills in |
-| None | Placeholder line, ignored (lets an administrator prepare a line before its products exist) |
+| None | Placeholder line (lets an administrator prepare a line before its products exist): its quantity is computed, so other formulas can read it, but it adds no component and the preview shows a warning |
 
-A table cell may be left empty only if the line's condition excludes that case; otherwise the
-preview reports it.
+A table cell may be left empty only if the line's condition excludes that case or its quantity is
+0; otherwise the preview reports it.
+
+A kit cannot be a component of a kit: only the stock of the first kit's own combination would move
+(§6.3), never the stock of what it is made of. A disabled component product is an error too.
+
+When several lines give the same component, their quantities are added: a composition lists each
+component once, for the stock (§6.1) as for the orders (§8).
 
 ### 5.4 Choosing the component's combination (attribute mapping)
 
@@ -202,7 +208,16 @@ Each line has a quantity formula. The formula language is the module's own, smal
 - functions `ceil`, `floor`, `round`, `min`, `max`;
 - parameters by code (`LENGTH`);
 - quantities of other lines: `line(posts)`. Circular references are rejected when saving;
-- the result must be a whole number ≥ 0; 0 means "not in this composition".
+- the result must be a whole number from 0 to 1,000,000; 0 means "not in this composition";
+- a line whose condition does not match counts for 0 in the other formulas. Reading a disabled line
+  is refused when saving: counting it as 0 would silently give wrong quantities;
+- calculations are exact (integer fractions, `Domain\ValueObject\Number\Rational`), for quantities, prices and
+  weights. With floats, `ceil(0.1 * 3 / 0.1)` is 4 and every kit would get one part too many. A
+  number that does not fit is an error, never an approximation.
+
+Codes: parameters and lines use letters, digits and `_`, and do not start with a digit; option value
+codes also accept `.` and `-`. Codes are unique without regard to case, like the database keys.
+A parameter cannot have the name of a function.
 
 The editor offers a simple builder for the common cases ("fixed number", "other line × n + m",
 "parameter ÷ parameter, rounded up") and an advanced text field, with live validation.
@@ -213,7 +228,9 @@ The editor offers a simple builder for the common cases ("fixed number", "other 
   groups; a group is a list of tests `option = value`, `option ≠ value` or `option in [values]`; the
   line applies if all tests of at least one group pass (OR of ANDs).
 - **Exclusion rule** (model level): option sets matching it are not sold, so no combination is
-  generated for them (e.g. a slat type that does not exist above a given height).
+  generated for them (e.g. a slat type that does not exist above a given height). Exclusions are
+  stored in the model `settings`.
+- The options of a model give at most 5,000 option sets before exclusions (memory guard).
 
 ### 5.7 Price
 
@@ -241,8 +258,11 @@ The editor offers a simple builder for the common cases ("fixed number", "other 
 
 ### 5.9 Reference and other identifiers
 
-- Reference pattern in the model settings with tokens `{product.reference}`, `{option:<group>}`
-  (value short code), `{param:<code>}`. The preview reports duplicates.
+- Reference pattern in the model settings with tokens `{product.reference}`,
+  `{option:<attribute group ID>}` (value short code; the ID, because names change and are
+  translated), `{param:<code>}`. An empty pattern leaves the references as they are.
+- PrestaShop limits references to 64 characters: a longer one is an error in the preview.
+  Duplicates are a warning, PrestaShop accepts them.
 - EAN13, UPC, ISBN and MPN are not generated in v1: they are left as they are.
 
 ### 5.10 Images (v2)
@@ -413,9 +433,11 @@ save also creates a revision; an older revision can be restored, then previewed 
 | `to_resync` | A component or the model changed since the last publish | Component hooks, model save, publish (data changed meanwhile) |
 | `error` | Last publish failed, or a component is missing (§6.4) | Publish (failed), component hooks |
 
-Transitions are methods of the kit aggregate (`markSynced()`, `markToResync()`, `markError()`),
+Transitions are methods of the kit aggregate (`markSynced()`, `markSyncedButOutdated()` when something
+changed during the publish, `markToResync()`, `markError()`),
 each checking its preconditions (e.g. `synced` needs a succeeded log for the current revision);
-there is no free `setStatus()`. A plain enum and these methods are enough: the Symfony Workflow
+there is no free `setStatus()`. A kit never published stays `new` when a component changes, and
+`error` stays until a publish succeeds. A plain enum and these methods are enough: the Symfony Workflow
 component ships with PrestaShop 8 (full Symfony) but not with 9.x, so the module would have to
 bundle it, for four states. The status is a
 cache of facts the module can recompute (sync log, model revision, component checks), so a wrong
@@ -506,6 +528,9 @@ Same conventions as the other recent drSoft.fr modules:
   fully unit-tested), `Application` (commands, handlers, DTOs, ports), `Infrastructure` (Doctrine
   DBAL repositories, PrestaShop adapters for products, combinations, stock and orders, installer),
   `UI` (admin controllers, grids, forms, hook controllers).
+- `Domain` is sorted like the other drSoft.fr modules: `Entity` (kit, kit model), `Exception`,
+  `Repository` (interfaces, with the first repository), `Service`, `ValueObject/<concept>`; the
+  formula language stays together in `Formula`.
 - Admin: Symfony controllers + Twig, PrestaShop Grid for lists, JSON API controllers for the
   editors; Vue 3 + Pinia + PrimeVue + zod, built with Vite into `views/` (no front-office build).
 - Writes to products and combinations go through PrestaShop's CQRS commands when they exist

@@ -80,4 +80,10 @@ unlink($tmp);
 $missing = new AssetManifest($tmp, '/');
 $check($missing->entry('src/js/admin/common/index.js') === ['js' => [], 'css' => []] && !$missing->isBuilt(), 'A missing manifest must not fail and must be reported.');
 
+foreach (glob(__DIR__ . '/cases/*.php') as $case) {
+    $before = $checks;
+    require $case;
+    $check($checks > $before, basename($case) . ' must run at least one check.');
+}
+
 echo "OK: $checks checks\n";

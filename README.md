@@ -4,7 +4,7 @@ PrestaShop module that builds and maintains **kit products** from rules. A kit i
 whose combinations are generated from a kit model: options, components, quantity formulas,
 prices, weights, references and component stock.
 
-> Status: early development (phase 1, module skeleton). Nothing is usable in production yet.
+> Status: early development (module skeleton and calculation engine done, back office editors next). Nothing is usable in production yet.
 > See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documentation
@@ -33,6 +33,7 @@ Install the archive from the module manager, then open **Catalogue › Kit Build
 
 - PHP sources in `src/`, namespace `DrSoftFr\Module\KitBuilder\`, layers Domain, Application,
   Infrastructure, UI and Shared.
+- `src/Domain/` is plain PHP without any PrestaShop call. Its tests are in `tests/php/cases/`.
 - Back office pages are Symfony controllers that extend `FrameworkBundleAdminController`, the base
   class present in 8.x and 9.x (see the phase 0 note §4).
 - `make assets` builds into `views/`; the module reads `views/.vite/manifest.json`.
