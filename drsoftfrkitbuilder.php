@@ -56,6 +56,8 @@ class drsoftfrkitbuilder extends Module
         $this->tab = 'administration';
         // Tab names are stored per language at installation, outside the translation system. The first
         // name is the fallback for the other languages.
+        // No tab under "Kit Builder": PrestaShop would copy it as "…_MTR", and its menu hides a name
+        // with an underscore from the employees who are not super administrators.
         $this->tabs = [
             [
                 'class_name' => KitController::TAB_CLASS_NAME,
@@ -67,14 +69,14 @@ class drsoftfrkitbuilder extends Module
             [
                 'class_name' => ModelController::TAB_CLASS_NAME,
                 'name' => ['en' => 'Kit models', 'fr' => 'Modèles de kit'],
-                'parent_class_name' => KitController::TAB_CLASS_NAME,
+                'parent_class_name' => 'AdminCatalog',
                 'route_name' => 'admin_drsoft_fr_kit_builder_model_index',
                 'visible' => false,
             ],
             [
                 'class_name' => DiagnosticController::TAB_CLASS_NAME,
                 'name' => ['en' => 'Diagnostics', 'fr' => 'Diagnostic'],
-                'parent_class_name' => KitController::TAB_CLASS_NAME,
+                'parent_class_name' => 'AdminCatalog',
                 'route_name' => 'admin_drsoft_fr_kit_builder_diagnostic_index',
                 'visible' => false,
             ],
