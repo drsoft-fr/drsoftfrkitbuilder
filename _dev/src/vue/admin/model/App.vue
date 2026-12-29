@@ -1,8 +1,17 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  computed,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import OptionList from '@/vue/admin/model/components/OptionList.vue'
+import LineList from '@/vue/admin/model/components/LineList.vue'
 import ParameterList from '@/vue/admin/model/components/ParameterList.vue'
 import ModelSettings from '@/vue/admin/model/components/ModelSettings.vue'
 import ToggleField from '@/vue/admin/model/components/ToggleField.vue'
@@ -13,8 +22,46 @@ const tab = ref('options')
 const tabs = [
   { key: 'options', label: $t('Options'), component: OptionList },
   { key: 'parameters', label: $t('Parameters'), component: ParameterList },
+  { key: 'lines', label: $t('Lines'), component: LineList },
   { key: 'settings', label: $t('Settings'), component: ModelSettings },
 ]
+
+// "Saved" is no longer true once something else is changed.
+const message = computed(() =>
+  store.message?.severity === 'success' && store.changed ? null : store.message,
+)
+
+const listed = computed(() =>
+  ['error', 'warning']
+    .map((severity) => ({
+      severity,
+      issues: store.listed.filter((issue) => issue.severity === severity),
+    }))
+    .filter((group) => group.issues.length),
+)
+
+const issueList = ref(null)
+
+const save = async () => {
+  await store.save($t)
+  await nextTick()
+
+  if (listed.value.some((group) => group.severity === 'error')) {
+    issueList.value.scrollIntoView({ block: 'center' })
+  }
+}
+
+// Waits for a pause in the typing.
+let timer = null
+
+watch(
+  () => store.model,
+  () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => store.check($t), 500)
+  },
+  { deep: true },
+)
 
 const warnBeforeLeaving = (event) => {
   if (store.changed && !store.readOnly) {
@@ -22,14 +69,18 @@ const warnBeforeLeaving = (event) => {
   }
 }
 
-onMounted(() => window.addEventListener('beforeunload', warnBeforeLeaving))
-onBeforeUnmount(() =>
-  window.removeEventListener('beforeunload', warnBeforeLeaving),
-)
+onMounted(() => {
+  window.addEventListener('beforeunload', warnBeforeLeaving)
+  store.check($t)
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  window.removeEventListener('beforeunload', warnBeforeLeaving)
+})
 </script>
 
 <template>
-  <form novalidate @submit.prevent="store.save($t)">
+  <form novalidate @submit.prevent="save">
     <div class="kit-editor-bar">
       <a :href="store.urls.index">{{ $t('Back to the list') }}</a>
       <span class="text-muted">{{
@@ -38,20 +89,6 @@ onBeforeUnmount(() =>
           revision: store.revision,
         })
       }}</span>
-      <span
-        v-if="store.changed && !store.readOnly"
-        class="kit-editor-changed"
-        >{{ $t('Unsaved changes') }}</span
-      >
-      <button
-        v-if="!store.readOnly"
-        type="submit"
-        class="btn btn-primary ml-auto"
-        :disabled="!store.changed || store.saving"
-        :aria-busy="store.saving"
-      >
-        {{ $t('Save') }}
-      </button>
     </div>
 
     <div v-if="store.readOnly" class="alert alert-info">
@@ -60,21 +97,15 @@ onBeforeUnmount(() =>
       </p>
     </div>
 
-    <div role="status">
+    <div ref="issueList" role="status">
       <div
-        v-if="store.message"
+        v-for="group in listed"
+        :key="group.severity"
         class="alert"
-        :class="
-          store.message.severity === 'success'
-            ? 'alert-success'
-            : 'alert-danger'
-        "
+        :class="group.severity === 'error' ? 'alert-danger' : 'alert-warning'"
       >
-        <p class="alert-text">{{ store.message.text }}</p>
-      </div>
-      <div v-if="store.issues.length" class="alert alert-danger">
         <ul class="alert-text mb-0">
-          <li v-for="(issue, index) in store.issues" :key="index">
+          <li v-for="(issue, index) in group.issues" :key="index">
             <strong v-if="issue.place">{{ issue.place }} – </strong
             >{{ issue.message }}
           </li>
@@ -136,5 +167,31 @@ onBeforeUnmount(() =>
         </div>
       </TabsContent>
     </TabsRoot>
+
+    <!-- Stays on the screen: the lines of a model make a long page. -->
+    <div v-if="!store.readOnly" class="kit-editor-footer">
+      <div role="status">
+        <div
+          v-if="message"
+          class="alert"
+          :class="
+            message.severity === 'success' ? 'alert-success' : 'alert-danger'
+          "
+        >
+          <p class="alert-text">{{ message.text }}</p>
+        </div>
+      </div>
+      <span v-if="store.changed" class="kit-editor-changed">{{
+        $t('Unsaved changes')
+      }}</span>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        :disabled="!store.changed || store.saving"
+        :aria-busy="store.saving"
+      >
+        {{ $t('Save') }}
+      </button>
+    </div>
   </form>
 </template>

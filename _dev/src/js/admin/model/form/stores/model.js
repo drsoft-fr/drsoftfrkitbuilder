@@ -1,5 +1,22 @@
 import { defineStore } from 'pinia'
+import { renameLine } from '@/js/admin/model/form/quantity.js'
 import { readDecimal } from '@/js/admin/model/form/utils.js'
+
+const isError = (issue) => issue.severity === 'error'
+// The place names the line by its label, which can change while the problem stays.
+const issueId = ({ tab, line, place, message }) =>
+  JSON.stringify([tab, line ?? place, message])
+
+const send = (url, body) =>
+  fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // PrestaShop answers a missing permission in JSON, not with a redirection.
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify(body),
+  })
 
 /**
  * `model` has the JSON form of KitModelNormalizer (PHP) and is sent back whole, with the parts that
@@ -14,14 +31,24 @@ export const useModelStore = defineStore('model', {
     // Text of the last saved version, to know whether something changed.
     saved: '',
     groups: [],
+    // Products used by the lines, by ID, with their combinations.
+    products: {},
     maxCombinations: 0,
+    // Most products that a search gives.
+    searchLimit: 0,
     urls: {},
     readOnly: true,
     saving: false,
     // { severity, text } of the last save.
     message: null,
-    // { tab, place, message } of each problem.
+    // { severity, tab, line, place, message } of each problem, up to date with what is typed.
     issues: [],
+    // Those listed at the top of the page: found when the page opens or when the model is saved. The
+    // corrected ones leave the list; new ones do not enter it, the page would move while typing.
+    listed: [],
+    listNext: true,
+    // Number of the last check asked: an older one can answer later.
+    checks: 0,
   }),
 
   getters: {
@@ -36,14 +63,19 @@ export const useModelStore = defineStore('model', {
     group: (state) => (id) => state.groups.find((group) => group.id === id),
 
     issueCount: (state) => (tab) =>
-      state.issues.filter((issue) => issue.tab === tab).length,
+      state.issues.filter((issue) => issue.tab === tab && isError(issue))
+        .length,
   },
 
   actions: {
     open(data) {
       this.load(data)
       this.groups = data.groups
+      this.products = Object.fromEntries(
+        data.products.map((product) => [product.id, product]),
+      )
       this.maxCombinations = data.maxCombinations
+      this.searchLimit = data.searchLimit
       this.urls = data.urls
       this.readOnly = data.readOnly
     },
@@ -66,25 +98,89 @@ export const useModelStore = defineStore('model', {
     },
 
     /**
-     * Fields that the JSON form cannot hold when they are badly typed. Corrects what it can.
+     * @param {{search?: string, id?: number}} query
+     *
+     * @return {Promise<Array|null>} Null when the server did not answer as expected
+     */
+    async readProducts(query) {
+      const url = new URL(this.urls.products, window.location.href)
+
+      Object.entries(query).forEach(([name, value]) =>
+        url.searchParams.set(name, value),
+      )
+
+      try {
+        const response = await fetch(url, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+
+        return (await response.json()).products ?? null
+      } catch {
+        return null
+      }
+    },
+
+    async loadProduct(id) {
+      const product = (await this.readProducts({ id }))?.[0]
+
+      if (product) {
+        this.products[id] = product
+      }
+
+      return Boolean(product)
+    },
+
+    /**
+     * Changes the code of a line, and the formulas that read this line.
+     */
+    renameLine(line, code) {
+      const old = line.code
+
+      if (code === '' || code === old) {
+        return
+      }
+
+      line.code = code
+
+      // With a code used twice, nobody can tell which line a formula reads: the server says so.
+      if (
+        !this.model.lines.some(
+          (other) =>
+            other !== line &&
+            [old, code].some(
+              (used) => used.toLowerCase() === other.code.toLowerCase(),
+            ),
+        )
+      ) {
+        this.model.lines.forEach((other) => {
+          other.quantityFormula = renameLine(other.quantityFormula, old, code)
+        })
+      }
+    },
+
+    /**
+     * The model to send, and the fields that its JSON form cannot hold because they are badly typed.
+     * These fields get a valid value, so that the server can still check everything else.
      */
     readFields($t) {
       const issues = []
-      const settings = this.model.settings
+      const add = (issue) =>
+        issues.push({ severity: 'error', line: null, ...issue })
+      const model = JSON.parse(JSON.stringify(this.model))
+      const settings = model.settings
 
-      this.model.parameters.forEach((parameter) => {
+      model.parameters.forEach((parameter) => {
         const value = readDecimal(parameter.defaultValue)
 
         if (value === null) {
-          issues.push({
+          add({
             tab: 'parameters',
             place: $t('Parameter %code%', { code: parameter.code }),
             message: $t('Decimal number, for example 2.5.'),
           })
-        } else {
-          parameter.defaultValue = value
         }
 
+        parameter.defaultValue = value ?? '1'
         parameter.unit = parameter.unit?.trim() || null
       })
 
@@ -92,7 +188,8 @@ export const useModelStore = defineStore('model', {
         const step = readDecimal(settings.priceRoundingStep)
 
         if (step === null || !(Number(step) > 0)) {
-          issues.push({
+          settings.priceRoundingStep = null
+          add({
             tab: 'settings',
             place: $t('Rounding step'),
             message: $t('Positive decimal number, for example 0.05.'),
@@ -107,14 +204,51 @@ export const useModelStore = defineStore('model', {
       if (/^\d{1,15}$/.test(quantity)) {
         settings.untrackedStockQuantity = Number(quantity)
       } else {
-        issues.push({
+        settings.untrackedStockQuantity = 0
+        add({
           tab: 'settings',
           place: $t('Kit quantity when no component tracks its stock'),
           message: $t('Whole number, 0 or more.'),
         })
       }
 
-      return issues
+      return { model, issues }
+    },
+
+    /**
+     * Checks what is typed, without saving. Silent when it fails: saving checks everything again.
+     */
+    async check($t) {
+      const number = ++this.checks
+      const { model, issues } = this.readFields($t)
+      let data = null
+
+      try {
+        const response = await send(this.urls.check, {
+          lockVersion: this.lockVersion,
+          model,
+        })
+
+        data = await response.json()
+      } catch {
+        // Network failure, or the HTML of the login page.
+      }
+
+      if (number !== this.checks || !data?.success) {
+        return
+      }
+
+      this.issues = [...issues, ...data.issues]
+      this.listed = this.listNext
+        ? this.issues
+        : this.issues.filter((issue) =>
+            this.listed.some((old) => issueId(old) === issueId(issue)),
+          )
+      this.listNext = false
+
+      if (this.message?.refused && !this.listed.some(isError)) {
+        this.message = null
+      }
     },
 
     async save($t) {
@@ -122,39 +256,41 @@ export const useModelStore = defineStore('model', {
         return
       }
 
-      this.message = null
-      this.issues = this.readFields($t)
+      const { model, issues } = this.readFields($t)
 
-      if (this.issues.length > 0) {
+      this.message = null
+      // The answer of a check that is still running would be out of date.
+      this.checks++
+
+      if (issues.length > 0) {
+        this.issues = this.listed = issues
+        this.listNext = true
+        this.check($t)
         return
       }
 
       this.saving = true
 
       try {
-        const response = await fetch(this.urls.save, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            // PrestaShop answers a missing permission in JSON, not with a redirection.
-            'X-Requested-With': 'XMLHttpRequest',
-          },
-          body: JSON.stringify({
-            lockVersion: this.lockVersion,
-            model: this.model,
-          }),
+        const response = await send(this.urls.save, {
+          lockVersion: this.lockVersion,
+          model,
         })
         const data = await response.json()
 
         if (data.success) {
           this.load(data)
+          this.issues = this.listed = []
+          // The page checks the saved model again: it lists the warnings.
+          this.listNext = true
         } else {
-          this.issues = data.issues ?? []
+          this.issues = this.listed = data.issues ?? []
         }
 
         this.message = {
           severity: data.success ? 'success' : 'error',
           text: data.message,
+          refused: Boolean(data.issues),
         }
       } catch {
         // Network failure, or the HTML of the login page.

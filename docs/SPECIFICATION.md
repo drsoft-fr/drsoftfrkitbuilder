@@ -493,14 +493,17 @@ Tabs:
 1. **Options**: choose attribute groups and values, short codes, default value, order.
 2. **Parameters**: code, label, unit, default value.
 3. **Lines**: ordered list; per line: label, resolver (fixed or table grid), attribute mapping,
-   quantity formula (builder + advanced), condition builder; drag to reorder; enable/disable.
+   quantity formula (builder + advanced), condition builder; buttons to reorder, usable with the
+   keyboard; enable/disable.
 4. **Exclusions**: option sets not sold.
 5. **Settings**: reference pattern, price rounding, dimension option, resync by cron or manual
    only, delivery slip option.
 
 Saving validates the model structure (unknown codes, circular `line()` references, empty
-resolvers), checks that the attributes still exist in the shop, and creates a revision. A model with an error is not saved: there is no draft. Results per combination are checked in the kit preview, not
-here.
+resolvers), checks that the attributes and the component products still exist in the shop (a disabled
+product is only a warning), and creates a revision. The same checks run while the model is edited,
+without saving it. A model with an error is not saved: there is no draft. Results per combination
+are checked in the kit preview, not here.
 
 ### 9.3 Kits
 

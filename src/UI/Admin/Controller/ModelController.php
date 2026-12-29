@@ -80,6 +80,8 @@ final class ModelController extends FrameworkBundleAdminController
                 'urls' => [
                     'index' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_index'),
                     'save' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_save', ['id' => $id]),
+                    'check' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_check', ['id' => $id]),
+                    'products' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_products'),
                 ],
             ],
             'assets' => $this->assetManifest->entry('src/js/admin/model/form/index.js'),

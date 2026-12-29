@@ -514,10 +514,6 @@
         <source>This value no longer exists in the shop: delete it.</source>
         <target>Cette valeur n’existe plus dans la boutique : supprimez-la.</target>
       </trans-unit>
-      <trans-unit id="2cd6f242ac7909a3f3f415ec3ae29430">
-        <source>The formula is empty.</source>
-        <target>La formule est vide.</target>
-      </trans-unit>
       <trans-unit id="9e7edbc717bf6334d0a6ba6b79a47824">
         <source>The formula is too long.</source>
         <target>La formule est trop longue.</target>
@@ -582,13 +578,165 @@
         <source>The data sent is not valid (%path%). Nothing was saved.</source>
         <target>Les données envoyées ne sont pas valides (%path%). Rien n’a été enregistré.</target>
       </trans-unit>
-      <trans-unit id="bfa3c4b766f6b0fddad422e335f5fab7">
-        <source>The kit model was not saved: correct the errors below.</source>
-        <target>Le modèle de kit n’a pas été enregistré : corrigez les erreurs ci-dessous.</target>
+      <trans-unit id="9147e0b31bef412328f3a63f64d4c9a8">
+        <source>The kit model was not saved: correct the errors shown above.</source>
+        <target>Le modèle de kit n’a pas été enregistré : corrigez les erreurs affichées plus haut.</target>
       </trans-unit>
       <trans-unit id="829d78bfa5f78ec68018abcb7ec7d41c">
         <source>The kit model was saved.</source>
         <target>Le modèle de kit a été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="a0b0293a2db49f5f93c15a62e095c819">
+        <source>Lines</source>
+        <target>Lignes</target>
+      </trans-unit>
+      <trans-unit id="075ae3d2fc31640504f814f60e5ef713">
+        <source>disabled</source>
+        <target>désactivé</target>
+      </trans-unit>
+      <trans-unit id="4e2c2b0ef56d4e76751d2d8fa7b5edc2">
+        <source>Type a name, a reference or an ID.</source>
+        <target>Saisissez un nom, une référence ou un ID.</target>
+      </trans-unit>
+      <trans-unit id="1f682bf76b60e5ababda381d4fe0685b">
+        <source>Searching…</source>
+        <target>Recherche en cours…</target>
+      </trans-unit>
+      <trans-unit id="05d6ae54ea6a4d349e4d38c6791ef310">
+        <source>The search failed: try again.</source>
+        <target>La recherche a échoué : réessayez.</target>
+      </trans-unit>
+      <trans-unit id="deb10517653c255364175796ace3553f">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="2cc300177140bb00f178bc85e270e589">
+        <source>Remove the product</source>
+        <target>Retirer le produit</target>
+      </trans-unit>
+      <trans-unit id="47ac923d219501859fb68fed8c8db77b">
+        <source>Combination</source>
+        <target>Déclinaison</target>
+      </trans-unit>
+      <trans-unit id="343f4014e62e6800c067919c952c4158">
+        <source>Same options as the kit (for example the same colour)</source>
+        <target>Mêmes options que le kit (par exemple la même couleur)</target>
+      </trans-unit>
+      <trans-unit id="567611e8cd6997c248675edbfb792515">
+        <source>No product yet: the quantity is computed, but a kit that needs this line cannot be published.</source>
+        <target>Pas encore de produit : la quantité est calculée, mais un kit qui a besoin de cette ligne ne peut pas être publié.</target>
+      </trans-unit>
+      <trans-unit id="c9705bd114158f4498e98b434887241c">
+        <source>Choose another product</source>
+        <target>Choisir un autre produit</target>
+      </trans-unit>
+      <trans-unit id="c1a450d4ebf98138a836434e6ca9c1b7">
+        <source>Choose a product</source>
+        <target>Choisir un produit</target>
+      </trans-unit>
+      <trans-unit id="ec81e989d4a8ba7fa7c5c866848e8ce1">
+        <source>The product could not be read: try again.</source>
+        <target>Le produit n’a pas pu être lu : réessayez.</target>
+      </trans-unit>
+      <trans-unit id="e8607d87c28c3d140e93867e2c670a24">
+        <source>Fixed number</source>
+        <target>Nombre fixe</target>
+      </trans-unit>
+      <trans-unit id="a8a31614c0f0fda0fdef1a40cc44571e">
+        <source>From the quantity of another line</source>
+        <target>Selon la quantité d’une autre ligne</target>
+      </trans-unit>
+      <trans-unit id="8be8c6cc098ad3a3b7813c64cbea5673">
+        <source>Parameter ÷ parameter, rounded up</source>
+        <target>Paramètre ÷ paramètre, arrondi au-dessus</target>
+      </trans-unit>
+      <trans-unit id="c4bac5832f89530477cca7bab1050f9e">
+        <source>Free formula</source>
+        <target>Formule libre</target>
+      </trans-unit>
+      <trans-unit id="694e8d1f2ee056f98ee488bdc4982d73">
+        <source>Quantity</source>
+        <target>Quantité</target>
+      </trans-unit>
+      <trans-unit id="31d54a8b5edce5614618694683474f1d">
+        <source>How the quantity is computed</source>
+        <target>Calcul de la quantité</target>
+      </trans-unit>
+      <trans-unit id="4803e6b9e63dabf04de980788d6a13c4">
+        <source>Line</source>
+        <target>Ligne</target>
+      </trans-unit>
+      <trans-unit id="9d4e2b924215259dd9e357313d3e13f9">
+        <source>Choose a line</source>
+        <target>Choisissez une ligne</target>
+      </trans-unit>
+      <trans-unit id="39cb9622632cdb621133d26462d36846">
+        <source>Multiplied by</source>
+        <target>Multiplié par</target>
+      </trans-unit>
+      <trans-unit id="32ba78fe43257d3e7f88e3935a8ea0d4">
+        <source>Plus</source>
+        <target>Plus</target>
+      </trans-unit>
+      <trans-unit id="83f499a540b1323009c200d6f8cc9396">
+        <source>Parameter</source>
+        <target>Paramètre</target>
+      </trans-unit>
+      <trans-unit id="291c18a44c436625e0f77181b6d92819">
+        <source>Divided by</source>
+        <target>Divisé par</target>
+      </trans-unit>
+      <trans-unit id="29f6702b44a2e4eb868f77faae2ab6d3">
+        <source>Choose a parameter</source>
+        <target>Choisissez un paramètre</target>
+      </trans-unit>
+      <trans-unit id="ac74dcfcf701a4bd98fdd8cfd7f07a10">
+        <source>Numbers, + - * / and parentheses, codes of the parameters, line(code) for the quantity of another line, and the functions ceil, floor, round, min, max.</source>
+        <target>Nombres, + - * / et parenthèses, codes des paramètres, line(code) pour la quantité d’une autre ligne, et fonctions ceil (arrondi au-dessus), floor (arrondi au-dessous), round, min, max.</target>
+      </trans-unit>
+      <trans-unit id="b8585574fdbf9e4045fa3253cff1f9db">
+        <source>Add the parameters in the Parameters tab first.</source>
+        <target>Ajoutez d’abord les paramètres dans l’onglet Paramètres.</target>
+      </trans-unit>
+      <trans-unit id="eb7425e4107dee8a4780806090b2a6e9">
+        <source>Code used in the formulas</source>
+        <target>Code utilisé dans les formules</target>
+      </trans-unit>
+      <trans-unit id="062544aa4f5bd3b2b26ea37a347be78b">
+        <source>This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.</source>
+        <target>Cette ligne a d’autres règles (tableau de composants, déclinaison ou condition) que cette page n’affiche pas encore. Elles sont conservées telles quelles.</target>
+      </trans-unit>
+      <trans-unit id="fc0992111719808061afb4def590c9de">
+        <source>No line yet. A line is a component of the kit, such as the posts, with its quantity.</source>
+        <target>Aucune ligne. Une ligne est un composant du kit, comme les poteaux, avec sa quantité.</target>
+      </trans-unit>
+      <trans-unit id="785a3f5250e7c63d57944d0a04ae7317">
+        <source>Name of the new line</source>
+        <target>Nom de la nouvelle ligne</target>
+      </trans-unit>
+      <trans-unit id="255b59a893f1b96a2591dc6d4f27c446">
+        <source>Add a line</source>
+        <target>Ajouter une ligne</target>
+      </trans-unit>
+      <trans-unit id="94d0d3289a11d4185a48c07775f9bf00">
+        <source>The product #%product% no longer exists in the shop: choose another one.</source>
+        <target>Le produit n° %product% n’existe plus dans la boutique : choisissez-en un autre.</target>
+      </trans-unit>
+      <trans-unit id="cf1e7fdc908f08cbab46ffe17c0d042b">
+        <source>The combination #%combination% of the product #%product% no longer exists in the shop: choose another one.</source>
+        <target>La déclinaison n° %combination% du produit n° %product% n’existe plus dans la boutique : choisissez-en une autre.</target>
+      </trans-unit>
+      <trans-unit id="117b0eeffd2b694eeeb054dfd113223c">
+        <source>The product #%product% is disabled in the shop: a kit that needs it cannot be published.</source>
+        <target>Le produit n° %product% est désactivé dans la boutique : un kit qui en a besoin ne peut pas être publié.</target>
+      </trans-unit>
+      <trans-unit id="73f2c767b410c8764b7f3ca2dd67ad9b">
+        <source>The quantity is missing or incomplete.</source>
+        <target>La quantité est absente ou incomplète.</target>
+      </trans-unit>
+      <trans-unit id="b884c8b7e09198d0979f5c5f7bdd5c35">
+        <source>Only the first %count% products are shown: type more letters.</source>
+        <target>Seuls les %count% premiers produits sont affichés : tapez plus de lettres.</target>
       </trans-unit>
     </body>
   </file>

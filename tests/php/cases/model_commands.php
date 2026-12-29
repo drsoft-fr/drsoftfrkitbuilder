@@ -17,6 +17,8 @@ use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
 use DrSoftFr\Module\KitBuilder\Application\Port\AttributeCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Application\Port\MultistoreCheckerInterface;
+use DrSoftFr\Module\KitBuilder\Application\Port\ProductCheckerInterface;
+use DrSoftFr\Module\KitBuilder\Application\Service\ModelChecker;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
@@ -71,7 +73,21 @@ $attributes = new class() implements AttributeCheckerInterface {
         return array_intersect_key($this->existing, array_flip($groupIds));
     }
 };
-$save = new SaveKitModelCommandHandler($repository, new ModelValidator(), $multistore, $attributes);
+$products = new class() implements ProductCheckerInterface {
+    /** @var array<int, array{active: bool, combinationIds: int[]}> */
+    public array $existing = [
+        101 => ['active' => true, 'combinationIds' => []],
+        102 => ['active' => true, 'combinationIds' => [6, 7]],
+        200 => ['active' => true, 'combinationIds' => []],
+    ];
+
+    public function states(array $productIds): array
+    {
+        return array_intersect_key($this->existing, array_flip($productIds));
+    }
+};
+$checker = new ModelChecker(new ModelValidator(), $attributes, $products);
+$save = new SaveKitModelCommandHandler($repository, $checker, $multistore);
 $check($save(new SaveKitModelCommand($normalizer->denormalize($data)))->id === 1 && $repository->saves === 1, 'A valid model is saved.');
 $issues = [];
 
@@ -98,6 +114,33 @@ $check(
     'A model that uses deleted attributes is refused.'
 );
 $attributes->existing = [1 => [11, 12], 2 => [21, 22]];
+
+$found = static fn (array $model): array => array_map(
+    static fn ($issue): array => [$issue->severity->value, $issue->code, $issue->context],
+    $checker->check($normalizer->denormalize($model))
+);
+$allProducts = $products->existing;
+$check($found($data) === [], 'Nothing to report when the shop has everything.');
+$products->existing = [102 => ['active' => true, 'combinationIds' => [6]]];
+$twice = $data;
+$twice['lines'][0]['resolver']['cells'][] = $twice['lines'][0]['resolver']['cells'][0];
+$twice['lines'][0]['resolver']['cells'][2]['attributeIds'] = [2 => 22];
+unset($twice['lines'][0]['resolver']['cells'][1]);
+$twice['lines'][0]['resolver']['cells'] = array_values($twice['lines'][0]['resolver']['cells']);
+$check($found($twice) === [
+    ['error', 'component_not_found', ['line' => 'panels', 'product' => 101]],
+    ['error', 'component_not_found', ['line' => 'posts', 'product' => 200]],
+], 'A deleted product is reported once per line.');
+$check($found($data)[1] === ['error', 'component_combination_not_found', ['line' => 'panels', 'product' => 102, 'combination' => 7]], 'A deleted combination is reported.');
+$disabled = $data;
+$disabled['lines'][1]['active'] = false;
+$check(array_column(array_column($found($disabled), 2), 'line') === ['panels', 'panels'], 'The products of a disabled line are not checked.');
+$products->existing = [200 => ['active' => false, 'combinationIds' => []]] + $allProducts;
+$check($found($data) === [['warning', 'component_disabled', ['line' => 'posts', 'product' => 200]]], 'A disabled product is a warning.');
+$save(new SaveKitModelCommand($normalizer->denormalize($data)));
+$check($repository->saves === 2, 'A warning does not prevent the save.');
+$products->existing = $allProducts;
+$repository->saves = 1;
 
 $multistore->enabled = true;
 $refused = false;

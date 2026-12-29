@@ -110,8 +110,20 @@ as JSON comes with phase 3.
 
 - [x] Models grid (§9.1), duplicate, delete guard. *(The edit, create and import buttons come with
       their pages. Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-28.)*
-- [ ] Editor tabs Lines (table resolver grid, mapping, formula builder and
-      advanced field with live validation, condition builder) and Exclusions, then the create button.
+- [ ] Rest of the editor, in four parts. Each one is tested on 8.1.7, 8.2.7 and 9.2.2, then committed.
+  - [x] **4a. Simple lines**: Lines tab (add, order with buttons, enable, delete), fixed product found
+        by a search in the shop, with its combination if needed; quantity by three guided forms
+        (fixed number, other line × n + m, parameter ÷ parameter rounded up) or a free formula; live
+        check by the server, without saving; products must exist in the shop (missing: save refused,
+        disabled: warning). *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-29. The
+        products of a disabled line are not checked: it can be saved unfinished. A line with a table,
+        a mapping or a condition keeps them, with a message, until 4c and 4d.)*
+  - [ ] **4b. Creation**: "Create" button, a creation sent twice must not create two models; expired
+        session: once signed in again, opening the model in another tab unlocks the first one.
+  - [ ] **4c. Tables and mapping**: product chosen by the values of one or more options, choice of the
+        component combination (shared group, mapped option, fixed attribute).
+  - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
+        tab.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export
@@ -130,8 +142,6 @@ as JSON comes with phase 3.
 - [x] Replace PrimeVue, no longer open source from version 5, with Reka UI. *(Used in the back office
       of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-29.)*
 - [x] Editor requests: size limit (2 MB), attributes must exist in the shop.
-- [ ] Editor requests: a creation sent twice must not create two models, products must exist in the
-      shop.
 - [ ] Save from the editor with structure validation and revision, in one short transaction with the optimistic
       lock (§7.6); JSON export and import.
 

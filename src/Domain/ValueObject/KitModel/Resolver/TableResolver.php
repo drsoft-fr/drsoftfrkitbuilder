@@ -34,6 +34,11 @@ final class TableResolver implements Resolver
         return $this->targets[$this->key($optionSet->attributeIds)] ?? null;
     }
 
+    public function targets(): array
+    {
+        return array_map(static fn (TableCell $cell): ComponentTarget => $cell->target, $this->cells);
+    }
+
     /**
      * @param array<int, int> $attributeIds Attribute group ID => attribute ID
      */

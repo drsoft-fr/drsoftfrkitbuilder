@@ -15,4 +15,9 @@ final class PlaceholderResolver implements Resolver
     {
         return null;
     }
+
+    public function targets(): array
+    {
+        return [];
+    }
 }

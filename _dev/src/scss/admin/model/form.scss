@@ -21,6 +21,30 @@
     margin: 0.5rem 0;
   }
 
+  .kit-editor-footer {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid #bbcdd2;
+    background: #fff;
+
+    .alert {
+      margin: 0;
+    }
+
+    // PrestaShop puts a floating button in the right corner of small screens.
+    @media (max-width: 1023px) {
+      justify-content: flex-start;
+      padding-right: 5rem;
+    }
+  }
+
   .kit-editor-changed {
     font-weight: 600;
   }
@@ -65,6 +89,30 @@
       border-color: transparent;
       background: none;
     }
+  }
+
+  .kit-editor-add .kit-editor-short {
+    width: 5rem;
+  }
+
+  .kit-editor-add .custom-select {
+    max-width: 100%;
+  }
+
+  .kit-editor-code {
+    font-family: monospace;
+  }
+
+  .kit-editor-issues {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+
+  legend {
+    margin-bottom: 0;
+    font-size: inherit;
   }
 
   td .form-control {
@@ -135,7 +183,9 @@
 // Outside the editor: the open list is at the end of the page.
 .kit-editor-choices {
   z-index: 1050;
-  width: max(var(--reka-combobox-trigger-width), 12rem);
+  width: max-content;
+  min-width: var(--reka-combobox-trigger-width);
+  max-width: min(32rem, calc(100vw - 2rem));
   max-height: min(20rem, var(--reka-combobox-content-available-height));
   overflow-y: auto;
   border: 1px solid #bbcdd2;
@@ -151,4 +201,11 @@
   &[data-highlighted] {
     background: #e6eef0;
   }
+}
+
+.kit-editor-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid #bbcdd2;
+  font-size: 0.75rem;
 }

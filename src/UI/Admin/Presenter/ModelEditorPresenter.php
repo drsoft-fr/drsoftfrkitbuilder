@@ -11,6 +11,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Service\OptionSetGenerator;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\Issue;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\IssueCode;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\ProductRepository;
 use drsoftfrkitbuilder;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,45 +25,79 @@ final class ModelEditorPresenter
      */
     public const TEXTS = [
         'Active',
-        'Add all the values',
-        'Add an option',
+        'Add a line',
         'Add a parameter',
         'Add a value',
+        'Add all the values',
+        'Add an option',
+        'Add the parameters in the Parameters tab first.',
         'Back to the list',
+        'Choose a line',
+        'Choose a parameter',
+        'Choose a product',
+        'Choose another product',
         'Code',
+        'Code used in the formulas',
+        'Combination',
         'Combinations before exclusions: %count% (%max% at most).',
         'Decimal number, for example 2.5.',
         'Default',
         'Default value',
         'Delete',
         'Description',
+        'disabled',
+        'Divided by',
         'Example with the default values: %reference%',
+        'Fixed number',
+        'Free formula',
+        'From the quantity of another line',
         'Give the kit product the largest dimensions of its components',
+        'How the quantity is computed',
         'Insert:',
         'Kit quantity when no component tracks its stock',
         'Label',
         'Leave the pattern empty to keep the references as they are.',
+        'Line',
+        'Lines',
         'List the components on the delivery slip',
         'Model %id%, revision %revision%',
         'Move down',
         'Move up',
+        'Multiplied by',
         'Name',
+        'Name of the new line',
+        'No line yet. A line is a component of the kit, such as the posts, with its quantity.',
         'No parameter yet. A parameter is a number that each kit can change, such as a length.',
+        'No product yet: the quantity is computed, but a kit that needs this line cannot be published.',
         'No result',
         'No rounding',
+        'Numbers, + - * / and parentheses, codes of the parameters, line(code) for the quantity of another line, and the functions ceil, floor, round, min, max.',
+        'Only the first %count% products are shown: type more letters.',
         'Options',
+        'Parameter',
+        'Parameter ÷ parameter, rounded up',
         'Parameter %code%',
         'Parameters',
+        'Plus',
         'Positive decimal number, for example 0.05.',
+        'Product',
         'Product reference',
+        'Quantity',
         'Reference pattern',
+        'Remove the product',
         'Rounding of the kit price (tax excluded)',
         'Rounding step',
+        'Same options as the kit (for example the same colour)',
         'Save',
+        'Searching…',
         'Settings',
+        'The product could not be read: try again.',
+        'The search failed: try again.',
         'The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.',
+        'This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.',
         'To a step',
         'To the cent',
+        'Type a name, a reference or an ID.',
         'Unit',
         'Unsaved changes',
         'Update the kits by the scheduled task (cron) when a component changes',
@@ -75,6 +110,7 @@ final class ModelEditorPresenter
     public function __construct(
         private readonly KitModelNormalizer $normalizer,
         private readonly AttributeRepository $attributes,
+        private readonly ProductRepository $products,
         private readonly TranslatorInterface $translator
     ) {
     }
@@ -94,7 +130,9 @@ final class ModelEditorPresenter
 
         return $this->model($model) + [
             'groups' => $this->attributes->groups($languageId),
+            'products' => $this->products->details($this->productIds($model), $languageId),
             'maxCombinations' => OptionSetGenerator::MAX_OPTION_SETS,
+            'searchLimit' => ProductRepository::SEARCH_LIMIT,
             'texts' => $texts,
         ];
     }
@@ -115,10 +153,16 @@ final class ModelEditorPresenter
     /**
      * @param Issue[] $issues
      *
-     * @return array<int, array{tab: string, place: string, message: string}>
+     * @return array<int, array{severity: string, tab: string, line: string|null, place: string, message: string}>
      */
-    public function issues(array $issues, int $languageId): array
+    public function issues(array $issues, KitModel $model, int $languageId): array
     {
+        $lines = [];
+
+        foreach ($model->lines as $line) {
+            $lines[$line->code] = '' === trim($line->label) ? $line->code : $line->label;
+        }
+
         $options = [];
         $values = [];
 
@@ -130,8 +174,13 @@ final class ModelEditorPresenter
             }
         }
 
-        return array_map(function (Issue $issue) use ($options, $values): array {
+        return array_map(function (Issue $issue) use ($options, $values, $lines): array {
             $context = $issue->context;
+            $lineCode = isset($context['line']) ? (string) $context['line'] : null;
+
+            if (null !== $lineCode) {
+                $context['line'] = $lines[$lineCode] ?? $lineCode;
+            }
 
             if (isset($context['option'])) {
                 $context['option'] = $options[$context['option']] ?? '#' . $context['option'];
@@ -156,7 +205,9 @@ final class ModelEditorPresenter
             $message = self::message($issue->code, 'options' === $tab);
 
             return [
+                'severity' => $issue->severity->value,
                 'tab' => $tab,
+                'line' => $lineCode,
                 'place' => null === $place ? '' : $this->translate($place, $parameters),
                 'message' => null === $message ? $issue->message : $this->translate($message, $parameters),
             ];
@@ -200,7 +251,10 @@ final class ModelEditorPresenter
             IssueCode::InvalidReferencePattern->value => 'A reference cannot contain any of these characters: < > ; = { }',
             IssueCode::MissingAttributeGroup->value => 'This attribute group no longer exists in the shop: delete the option.',
             IssueCode::MissingAttribute->value => 'This value no longer exists in the shop: delete it.',
-            FormulaError::Empty->value => 'The formula is empty.',
+            IssueCode::ComponentNotFound->value => 'The product #%product% no longer exists in the shop: choose another one.',
+            IssueCode::ComponentCombinationNotFound->value => 'The combination #%combination% of the product #%product% no longer exists in the shop: choose another one.',
+            IssueCode::ComponentDisabled->value => 'The product #%product% is disabled in the shop: a kit that needs it cannot be published.',
+            FormulaError::Empty->value => 'The quantity is missing or incomplete.',
             FormulaError::TooLong->value => 'The formula is too long.',
             FormulaError::UnexpectedCharacter->value,
             FormulaError::UnexpectedToken->value => 'The formula is not valid at character %position%.',
@@ -214,6 +268,22 @@ final class ModelEditorPresenter
             FormulaError::NumberTooLarge->value => 'A number of the formula is too large.',
             default => null,
         };
+    }
+
+    /**
+     * @return int[]
+     */
+    private function productIds(KitModel $model): array
+    {
+        $ids = [];
+
+        foreach ($model->lines as $line) {
+            foreach ($line->resolver->targets() as $target) {
+                $ids[$target->productId] = $target->productId;
+            }
+        }
+
+        return array_values($ids);
     }
 
     /**

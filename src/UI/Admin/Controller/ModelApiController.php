@@ -11,8 +11,10 @@ use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataExcep
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\DataReader;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Application\Service\ModelChecker;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\DomainException;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\ProductRepository;
 use DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\ModelEditorPresenter;
 use PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController;
 use PrestaShopBundle\Security\Annotation\AdminSecurity;
@@ -38,6 +40,8 @@ final class ModelApiController extends FrameworkBundleAdminController
     public function __construct(
         private readonly KitModelNormalizer $normalizer,
         private readonly SaveKitModelCommandHandler $save,
+        private readonly ModelChecker $checker,
+        private readonly ProductRepository $products,
         private readonly ModelEditorPresenter $presenter,
         TranslatorInterface $translator
     ) {
@@ -51,22 +55,10 @@ final class ModelApiController extends FrameworkBundleAdminController
      */
     public function saveAction(Request $request, int $id): JsonResponse
     {
-        $body = (string) $request->getContent();
+        $model = $this->readModel($request, $id);
 
-        if (strlen($body) > self::MAX_REQUEST_SIZE) {
-            return $this->failure('This kit model is too large. Nothing was saved.', Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
-        }
-
-        try {
-            $model = DataReader::read(
-                json_decode($body, true, 32),
-                fn (DataReader $data): KitModel => $data->object(
-                    'model',
-                    fn (DataReader $model): KitModel => $this->normalizer->read($model, $id, 0, $data->int('lockVersion'))
-                )
-            );
-        } catch (InvalidModelDataException $e) {
-            return $this->failure('The data sent is not valid (%path%). Nothing was saved.', Response::HTTP_BAD_REQUEST, ['%path%' => $e->getMessage()]);
+        if ($model instanceof JsonResponse) {
+            return $model;
         }
 
         try {
@@ -74,8 +66,8 @@ final class ModelApiController extends FrameworkBundleAdminController
         } catch (InvalidModelException $e) {
             return new JsonResponse([
                 'success' => false,
-                'message' => $this->translate('The kit model was not saved: correct the errors below.'),
-                'issues' => $this->presenter->issues($e->issues, $this->languageId()),
+                'message' => $this->translate('The kit model was not saved: correct the errors shown above.'),
+                'issues' => $this->presenter->issues($e->issues, $model, $this->languageId()),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (DomainException|ApplicationException $e) {
             return new JsonResponse(['success' => false, 'message' => $this->errorMessage($e)], Response::HTTP_CONFLICT);
@@ -85,6 +77,65 @@ final class ModelApiController extends FrameworkBundleAdminController
             'success' => true,
             'message' => $this->translate('The kit model was saved.'),
         ] + $this->presenter->model($saved));
+    }
+
+    /**
+     * Same body and same checks as a save, but nothing is written.
+     *
+     * @AdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
+    public function checkAction(Request $request, int $id): JsonResponse
+    {
+        $model = $this->readModel($request, $id);
+
+        return $model instanceof JsonResponse ? $model : new JsonResponse([
+            'success' => true,
+            'issues' => $this->presenter->issues($this->checker->check($model), $model, $this->languageId()),
+        ]);
+    }
+
+    /**
+     * Products to choose from (?search=text), or one product with its combinations (?id=12).
+     *
+     * @AdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
+    public function productsAction(Request $request): JsonResponse
+    {
+        $id = (int) $request->query->get('id', '0');
+        $search = trim((string) $request->query->get('search', ''));
+
+        return new JsonResponse([
+            'success' => true,
+            'products' => match (true) {
+                $id > 0 => $this->products->details([$id], $this->languageId()),
+                '' !== $search => $this->products->search($search, $this->languageId()),
+                default => [],
+            },
+        ]);
+    }
+
+    /**
+     * @return KitModel|JsonResponse The answer to send when the body cannot be read
+     */
+    private function readModel(Request $request, int $id): KitModel|JsonResponse
+    {
+        $body = (string) $request->getContent();
+
+        if (strlen($body) > self::MAX_REQUEST_SIZE) {
+            return $this->failure('This kit model is too large. Nothing was saved.', Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+
+        try {
+            return DataReader::read(
+                json_decode($body, true, 32),
+                fn (DataReader $data): KitModel => $data->object(
+                    'model',
+                    fn (DataReader $model): KitModel => $this->normalizer->read($model, $id, 0, $data->int('lockVersion'))
+                )
+            );
+        } catch (InvalidModelDataException $e) {
+            return $this->failure('The data sent is not valid (%path%). Nothing was saved.', Response::HTTP_BAD_REQUEST, ['%path%' => $e->getMessage()]);
+        }
     }
 
     /**

@@ -1,3 +1,5 @@
+import { toRaw } from 'vue'
+
 /**
  * Moves an item of a list by one place, up (-1) or down (1).
  */
@@ -41,4 +43,46 @@ export function readDecimal(text) {
   const number = String(text).trim().replace(',', '.')
 
   return /^[+-]?\d+(\.\d+)?$/.test(number) ? number : null
+}
+
+/**
+ * Proposes the code of a line, e.g. "Poteaux d'angle" gives "poteaux_d_angle".
+ *
+ * @param {string} label
+ * @param {string[]} used Codes already taken; case does not matter
+ */
+export function suggestLineCode(label, used) {
+  const base =
+    label
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^[_0-9]+/, '')
+      .slice(0, 40)
+      .replace(/_+$/, '') || 'line'
+  const taken = new Set(used.map((code) => code.toLowerCase()))
+  let code = base
+
+  for (let number = 2; taken.has(code); number++) {
+    code = `${base}_${number}`
+  }
+
+  return code
+}
+
+const keys = new WeakMap()
+let lastKey = 0
+
+/**
+ * Key of an item that has no ID, for v-for: it follows the item when the order changes.
+ */
+export function itemKey(item) {
+  const raw = toRaw(item)
+
+  if (!keys.has(raw)) {
+    keys.set(raw, ++lastKey)
+  }
+
+  return keys.get(raw)
 }

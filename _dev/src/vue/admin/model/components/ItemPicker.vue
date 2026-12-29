@@ -19,8 +19,13 @@ defineProps({
   placeholder: { type: String, required: true },
   // Read by screen readers, to tell the lists apart.
   label: { type: String, required: true },
+  // The parent searches (event "search") and gives the items to show.
+  remote: { type: Boolean, default: false },
+  emptyText: { type: String, default: '' },
+  // Shown after the items.
+  note: { type: String, default: '' },
 })
-const emit = defineEmits(['picked'])
+const emit = defineEmits(['picked', 'search'])
 const $t = inject('$t')
 </script>
 
@@ -28,6 +33,7 @@ const $t = inject('$t')
   <ComboboxRoot
     :model-value="null"
     open-on-click
+    :ignore-filter="remote"
     @update:model-value="(item) => item && emit('picked', item)"
   >
     <ComboboxAnchor class="kit-editor-picker">
@@ -37,6 +43,7 @@ const $t = inject('$t')
         :placeholder="placeholder"
         :aria-label="label"
         @keydown.enter.prevent
+        @update:model-value="(text) => emit('search', text)"
       />
       <ComboboxTrigger class="btn btn-link" :aria-label="label">
         <i class="material-icons" aria-hidden="true">expand_more</i>
@@ -47,11 +54,12 @@ const $t = inject('$t')
       <ComboboxContent
         class="kit-editor-choices"
         position="popper"
+        align="start"
         :side-offset="2"
       >
         <ComboboxViewport>
           <ComboboxEmpty class="kit-editor-choice">{{
-            $t('No result')
+            emptyText || $t('No result')
           }}</ComboboxEmpty>
           <ComboboxItem
             v-for="item in items"
@@ -61,6 +69,7 @@ const $t = inject('$t')
             :text-value="item.name"
             >{{ item.name }}</ComboboxItem
           >
+          <p v-if="note" class="kit-editor-note">{{ note }}</p>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>

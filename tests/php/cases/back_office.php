@@ -28,6 +28,8 @@ foreach (glob($root . '/src/UI/Admin/Controller/*Controller.php') as $file) {
     }
 }
 
+// POST only because the model is too long for an address: nothing is written.
+$readByPost = ['ModelApiController::checkAction'];
 $routes = 0;
 
 foreach (glob($root . '/config/admin/routes/*.yml') as $file) {
@@ -44,7 +46,7 @@ foreach (glob($root . '/config/admin/routes/*.yml') as $file) {
         ++$routes;
         $rights = $permissions[$action[1]] ?? [];
         $check([] !== $rights, "$name must lead to an action with a permission.");
-        $check('GET' === $method[1] || !in_array('read', $rights, true), "$name writes: the right to read is not enough.");
+        $check('GET' === $method[1] || !in_array('read', $rights, true) || in_array($action[1], $readByPost, true), "$name writes: the right to read is not enough.");
     }
 }
 

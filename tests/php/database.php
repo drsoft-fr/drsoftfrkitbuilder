@@ -24,6 +24,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitModelRepository;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\ProductRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use DrSoftFr\Module\KitBuilder\Domain\Service\ModelValidator;
 use DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\ModelEditorPresenter;
@@ -355,8 +356,47 @@ $check($attributes->groups(2) === [
 ], 'Groups and attributes in the order of the shop, in the language asked.');
 $check($attributes->groups(1)[0]['name'] === '#2', 'A name missing in a language is replaced by the ID.');
 
+// Products of the shop: 1 with two combinations, 2 disabled in its shop only, 3 not finished, 4 without a name.
+foreach ([
+    'CREATE TABLE ps_product (id_product INTEGER, reference TEXT, active INTEGER, state INTEGER, id_shop_default INTEGER)',
+    'CREATE TABLE ps_product_shop (id_product INTEGER, id_shop INTEGER, active INTEGER)',
+    'CREATE TABLE ps_product_lang (id_product INTEGER, id_shop INTEGER, id_lang INTEGER, name TEXT)',
+    'CREATE TABLE ps_product_attribute (id_product_attribute INTEGER, id_product INTEGER)',
+    'CREATE TABLE ps_product_attribute_combination (id_product_attribute INTEGER, id_attribute INTEGER)',
+    "INSERT INTO ps_product VALUES (1, 'POST-100%', 1, 1, 1), (2, 'CAP', 1, 1, 1), (3, 'DRAFT', 1, 0, 1), (4, '', 1, 1, 1)",
+    'INSERT INTO ps_product_shop VALUES (1, 1, 1), (2, 1, 0), (3, 1, 1)',
+    "INSERT INTO ps_product_lang VALUES (1, 1, 1, 'Post'), (1, 1, 2, 'Poteau'), (1, 2, 2, 'Other shop'), (2, 1, 2, 'Capuchon poteau'), (3, 1, 2, 'Poteau brouillon')",
+    'INSERT INTO ps_product_attribute VALUES (7, 1), (8, 1)',
+    'INSERT INTO ps_product_attribute_combination VALUES (7, 11), (7, 21)',
+] as $statement) {
+    $connection->executeStatement($statement);
+}
+
+$connection->executeStatement('ALTER TABLE ps_attribute_group_lang ADD COLUMN public_name TEXT');
+$connection->executeStatement('UPDATE ps_attribute_group_lang SET public_name = name');
+$products = new ProductRepository($connection, 'ps_');
+$states = $products->states([1, 2, 3, 4, 9]);
+ksort($states);
+$check($products->states([]) === [] && $products->details([], 2) === [], 'No product asked, no query.');
+$check($states === [
+    1 => ['active' => true, 'combinationIds' => [7, 8]],
+    2 => ['active' => false, 'combinationIds' => []],
+    4 => ['active' => true, 'combinationIds' => []],
+], 'Products that exist, with the state of their shop.');
+$ids = static fn (string $text): array => array_column($products->search($text, 2), 'id');
+$check($ids('oteau') === [2, 1], 'Search by name, in the order of the names.');
+$check($ids('100%') === [1] && $ids('%') === [1], 'Search by reference, % being an ordinary character.');
+$check($ids('4') === [4] && $ids('3') === [], 'Search by ID, without the products that are not finished.');
+$check($products->details([1, 4], 2) === [
+    ['id' => 1, 'name' => 'Poteau', 'reference' => 'POST-100%', 'active' => true, 'combinations' => [
+        ['id' => 7, 'name' => 'Hauteur: 1.53, Couleur: Gris'],
+        ['id' => 8, 'name' => '#8'],
+    ]],
+    ['id' => 4, 'name' => '#4', 'reference' => '', 'active' => true, 'combinations' => []],
+], 'Products with the names of their combinations.');
+
 // Model editor: problems are placed in a tab, with the names of the shop.
-$presenter = new ModelEditorPresenter($normalizer, $attributes, new class() implements TranslatorInterface {
+$presenter = new ModelEditorPresenter($normalizer, $attributes, $products, new class() implements TranslatorInterface {
     public function trans($id, array $parameters = [], $domain = null, $locale = null): string
     {
         return strtr((string) $id, $parameters);
@@ -373,17 +413,20 @@ $wrong['options'][1]['values'][1]['code'] = 'é';
 $wrong['parameters'][1]['code'] = 'max';
 $wrong['lines'][0]['quantityFormula'] = 'ceil(WIDTH) + ?';
 $wrong['settings']['referencePattern'] = '{option:9}';
+$wrongModel = $normalizer->denormalize($wrong);
+$problems = $presenter->issues((new ModelValidator())->validate($wrongModel), $wrongModel, 2);
 $shown = array_map(
     static fn (array $issue): string => $issue['tab'] . ' / ' . $issue['place'] . ' / ' . $issue['message'],
-    $presenter->issues((new ModelValidator())->validate($normalizer->denormalize($wrong)), 2)
+    $problems
 );
 $check($shown === [
     'general /  / The model has no name.',
     'options / Couleur, Vert / The code "é" is not valid: use 1 to 32 letters without accent, digits or the characters _ . -',
     'parameters / Parameter max / "max" is the name of a function: choose another code.',
-    'lines / Line panels / The formula is not valid at character 15.',
+    'lines / Line Panels / The formula is not valid at character 15.',
     'settings / Reference pattern / The reference pattern contains {option:9}, which the model does not have.',
 ], 'Problems shown: ' . implode("\n", $shown));
+$check(array_column($problems, 'line') === [null, null, null, 'panels', null] && $problems[3]['severity'] === 'error', 'The problems of a line carry its code.');
 $page = $presenter->page($normalizer->denormalize($data, 4, 3, 2), 2);
 $check([$page['id'], $page['revision'], $page['lockVersion'], $page['groups'][0]['name'], count($page['texts'])] === [4, 3, 2, 'Hauteur', count(ModelEditorPresenter::TEXTS)], 'Data of the editor page.');
 

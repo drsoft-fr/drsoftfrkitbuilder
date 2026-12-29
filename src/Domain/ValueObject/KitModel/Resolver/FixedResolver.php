@@ -16,4 +16,9 @@ final class FixedResolver implements Resolver
     {
         return $this->target;
     }
+
+    public function targets(): array
+    {
+        return [$this->target];
+    }
 }

@@ -37,9 +37,12 @@ enum IssueCode: string
     case UnknownReferenceToken = 'unknown_reference_token';
     case InvalidReferencePattern = 'invalid_reference_pattern';
 
-    // Model compared with the shop, when it is saved.
+    // Model compared with the shop, when it is saved. The last three are also checked per option set.
     case MissingAttributeGroup = 'missing_attribute_group';
     case MissingAttribute = 'missing_attribute';
+    case ComponentNotFound = 'component_not_found';
+    case ComponentDisabled = 'component_disabled';
+    case ComponentCombinationNotFound = 'component_combination_not_found';
 
     // One option set of a kit.
     case QuantityNotWhole = 'quantity_not_whole';
@@ -47,9 +50,6 @@ enum IssueCode: string
     case QuantityTooLarge = 'quantity_too_large';
     case PlaceholderLine = 'placeholder_line';
     case EmptyTableCell = 'empty_table_cell';
-    case ComponentNotFound = 'component_not_found';
-    case ComponentDisabled = 'component_disabled';
-    case ComponentCombinationNotFound = 'component_combination_not_found';
     case MappingValueMissing = 'mapping_value_missing';
     case NoMatchingCombination = 'no_matching_combination';
     case SeveralMatchingCombinations = 'several_matching_combinations';
