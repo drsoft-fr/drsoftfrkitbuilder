@@ -1,9 +1,11 @@
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import OptionList from '@/vue/admin/model/components/OptionList.vue'
 import ParameterList from '@/vue/admin/model/components/ParameterList.vue'
 import ModelSettings from '@/vue/admin/model/components/ModelSettings.vue'
+import ToggleField from '@/vue/admin/model/components/ToggleField.vue'
 
 const $t = inject('$t')
 const store = useModelStore()
@@ -36,88 +38,103 @@ onBeforeUnmount(() =>
           revision: store.revision,
         })
       }}</span>
-      <span v-if="store.changed && !store.readOnly" class="kit-editor-changed">{{
-        $t('Unsaved changes')
-      }}</span>
-      <Button
+      <span
+        v-if="store.changed && !store.readOnly"
+        class="kit-editor-changed"
+        >{{ $t('Unsaved changes') }}</span
+      >
+      <button
         v-if="!store.readOnly"
         type="submit"
-        class="ml-auto"
-        :label="$t('Save')"
-        :loading="store.saving"
-        :disabled="!store.changed"
-      />
+        class="btn btn-primary ml-auto"
+        :disabled="!store.changed || store.saving"
+        :aria-busy="store.saving"
+      >
+        {{ $t('Save') }}
+      </button>
     </div>
 
-    <Message v-if="store.readOnly" severity="info" class="mb-3">{{
-      $t('You can view this kit model, but not change it.')
-    }}</Message>
+    <div v-if="store.readOnly" class="alert alert-info">
+      <p class="alert-text">
+        {{ $t('You can view this kit model, but not change it.') }}
+      </p>
+    </div>
 
     <div role="status">
-      <Message
+      <div
         v-if="store.message"
-        :severity="store.message.severity"
-        class="mb-3"
-        >{{ store.message.text }}</Message
+        class="alert"
+        :class="
+          store.message.severity === 'success'
+            ? 'alert-success'
+            : 'alert-danger'
+        "
       >
-      <Message v-if="store.issues.length" severity="error" class="mb-3">
-        <ul class="mb-0">
+        <p class="alert-text">{{ store.message.text }}</p>
+      </div>
+      <div v-if="store.issues.length" class="alert alert-danger">
+        <ul class="alert-text mb-0">
           <li v-for="(issue, index) in store.issues" :key="index">
             <strong v-if="issue.place">{{ issue.place }} – </strong
             >{{ issue.message }}
           </li>
         </ul>
-      </Message>
+      </div>
     </div>
 
     <div class="card p-3" :inert="store.saving || store.readOnly">
       <div class="form-group">
         <label for="kit-model-name">{{ $t('Name') }}</label>
-        <InputText
+        <input
           id="kit-model-name"
           v-model="store.model.name"
+          type="text"
+          class="form-control"
           maxlength="255"
-          fluid
         />
       </div>
       <div class="form-group">
         <label for="kit-model-description">{{ $t('Description') }}</label>
-        <Textarea
+        <textarea
           id="kit-model-description"
           v-model="store.model.description"
+          class="form-control"
           maxlength="5000"
-          rows="2"
-          auto-resize
-          fluid
+          rows="3"
         />
       </div>
-      <div class="kit-editor-switch">
-        <ToggleSwitch
-          v-model="store.model.active"
-          input-id="kit-model-active"
-        />
-        <label for="kit-model-active">{{ $t('Active') }}</label>
-      </div>
+      <ToggleField
+        id="kit-model-active"
+        v-model="store.model.active"
+        :label="$t('Active')"
+      />
     </div>
 
-    <Tabs v-model:value="tab" class="card">
-      <TabList>
-        <Tab v-for="item in tabs" :key="item.key" :value="item.key">
+    <TabsRoot v-model="tab" class="card" :unmount-on-hide="false">
+      <TabsList class="nav nav-tabs">
+        <TabsTrigger
+          v-for="item in tabs"
+          :key="item.key"
+          :value="item.key"
+          class="nav-link"
+          :class="{ active: tab === item.key }"
+        >
           {{ item.label }}
-          <Badge
-            v-if="store.issueCount(item.key)"
-            severity="danger"
-            :value="store.issueCount(item.key)"
-          />
-        </Tab>
-      </TabList>
-      <TabPanels>
-        <TabPanel v-for="item in tabs" :key="item.key" :value="item.key">
-          <div :inert="store.saving || store.readOnly">
-            <component :is="item.component" />
-          </div>
-        </TabPanel>
-      </TabPanels>
-    </Tabs>
+          <span v-if="store.issueCount(item.key)" class="badge badge-danger">{{
+            store.issueCount(item.key)
+          }}</span>
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent
+        v-for="item in tabs"
+        :key="item.key"
+        :value="item.key"
+        class="p-3"
+      >
+        <div :inert="store.saving || store.readOnly">
+          <component :is="item.component" />
+        </div>
+      </TabsContent>
+    </TabsRoot>
   </form>
 </template>

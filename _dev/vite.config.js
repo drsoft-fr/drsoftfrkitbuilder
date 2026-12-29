@@ -2,8 +2,6 @@ import { fileURLToPath, URL } from 'node:url'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import Components from 'unplugin-vue-components/vite'
-import { PrimeVueResolver } from '@primevue/auto-import-resolver'
 
 // Back office only: the module has no front office script.
 // Entry keys are the manifest keys read by AssetManifest (src/Infrastructure/Asset).
@@ -48,12 +46,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [
-    vue(),
-    Components({
-      resolvers: [PrimeVueResolver()],
-    }),
-  ],
+  plugins: [vue()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

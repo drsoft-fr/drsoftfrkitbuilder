@@ -60,7 +60,9 @@ export const useModelStore = defineStore('model', {
     attributeName(groupId, id) {
       const attributes = this.group(groupId)?.attributes ?? []
 
-      return attributes.find((attribute) => attribute.id === id)?.name ?? `#${id}`
+      return (
+        attributes.find((attribute) => attribute.id === id)?.name ?? `#${id}`
+      )
     },
 
     /**

@@ -47,7 +47,7 @@ specification is updated where an assumption was wrong.
 - [x] `drsoftfrkitbuilder.php`, `composer.json` (PSR-4 `DrSoftFr\Module\KitBuilder\`), `config/`
       services and routes, installer (tables, tab Catalogue › Kit Builder, hooks), uninstaller.
       Hooks are registered by the phases that use them.
-- [x] `_dev` Vite build for the admin editors (Vue 3, Pinia, PrimeVue, zod), output in `views/`.
+- [x] `_dev` Vite build for the admin editors (Vue 3, Pinia, Reka UI, zod), output in `views/`.
       One shared entry for now; the editors add theirs.
 - [x] `Makefile`: `assets`, `build`, `check`, `test`, `package` (archive without `_dev`, tests,
       docs, hidden files).
@@ -123,10 +123,12 @@ as JSON comes with phase 3.
       session, 9.2.2 refuses the open page even once signed in again (new URL token): the message
       says to open the model again. "Create" comes with the Lines tab: a model without an active
       line cannot be saved.)*
-- [ ] Menu entry for employees who are not super administrators: PrestaShop copies a parent tab as
+- [x] Menu entry for employees who are not super administrators: PrestaShop copies a parent tab as
       `…_MTR` when it gets its first child, and its menu cannot read permissions of a name with an
-      underscore. The pages open, the entry is hidden (seen on 8.2.7, same code in 8.1.7 and 9.2.2).
-      To solve in the way the module declares its tabs.
+      underscore. *(The three tabs are now side by side, two of them hidden. No copy after a new
+      installation on 8.1.7, 8.2.7 and 9.2.2; entry seen with a read-only employee on 8.2.7.)*
+- [x] Replace PrimeVue, no longer open source from version 5, with Reka UI. *(Used in the back office
+      of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-29.)*
 - [x] Editor requests: size limit (2 MB), attributes must exist in the shop.
 - [ ] Editor requests: a creation sent twice must not create two models, products must exist in the
       shop.

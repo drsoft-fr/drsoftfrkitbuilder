@@ -51,4 +51,104 @@
       margin: 0;
     }
   }
+
+  .kit-editor-add .form-control,
+  .kit-editor-add .custom-select,
+  .kit-editor-number {
+    width: auto;
+  }
+
+  .kit-editor-actions .btn {
+    padding: 0.25rem;
+
+    &:disabled {
+      border-color: transparent;
+      background: none;
+    }
+  }
+
+  td .form-control {
+    min-width: 7rem;
+  }
+
+  .nav-link {
+    background: none;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #25b9d7;
+      outline-offset: -2px;
+    }
+  }
+
+  .kit-editor-picker {
+    position: relative;
+    display: inline-block;
+
+    .form-control {
+      width: 16rem;
+      max-width: 100%;
+      padding-right: 2.25rem;
+    }
+
+    .btn {
+      position: absolute;
+      inset: 0 0 0 auto;
+      padding: 0 0.5rem;
+    }
+  }
+
+  .kit-editor-toggle {
+    flex: none;
+    width: 2.5rem;
+    height: 1.375rem;
+    padding: 0.1875rem;
+    border: 0;
+    border-radius: 1rem;
+    background: #6c868e;
+    cursor: pointer;
+
+    &[data-state='checked'] {
+      background: #2f7d32;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
+
+  .kit-editor-toggle-thumb {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+
+    &[data-state='checked'] {
+      transform: translateX(1.125rem);
+    }
+  }
+}
+
+// Outside the editor: the open list is at the end of the page.
+.kit-editor-choices {
+  z-index: 1050;
+  width: max(var(--reka-combobox-trigger-width), 12rem);
+  max-height: min(20rem, var(--reka-combobox-content-available-height));
+  overflow-y: auto;
+  border: 1px solid #bbcdd2;
+  background: #fff;
+  color: #363a41;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.kit-editor-choice {
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+
+  &[data-highlighted] {
+    background: #e6eef0;
+  }
 }

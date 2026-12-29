@@ -39,36 +39,40 @@ const add = () => {
       <tbody>
         <tr v-for="(parameter, index) in store.model.parameters" :key="index">
           <td>
-            <InputText
+            <input
               v-model.trim="parameter.code"
+              type="text"
+              class="form-control"
               maxlength="64"
               :aria-label="$t('Code')"
-              fluid
             />
           </td>
           <td>
-            <InputText
+            <input
               v-model="parameter.label"
+              type="text"
+              class="form-control"
               maxlength="255"
               :aria-label="$t('Label')"
-              fluid
             />
           </td>
           <td>
-            <InputText
+            <input
               v-model="parameter.defaultValue"
+              type="text"
+              class="form-control"
               inputmode="decimal"
               :title="$t('Decimal number, for example 2.5.')"
               :aria-label="$t('Default value')"
-              fluid
             />
           </td>
           <td>
-            <InputText
+            <input
               v-model="parameter.unit"
+              type="text"
+              class="form-control"
               maxlength="32"
               :aria-label="$t('Unit')"
-              fluid
             />
           </td>
           <td>
@@ -83,10 +87,7 @@ const add = () => {
     </table>
   </div>
 
-  <Button
-    type="button"
-    severity="secondary"
-    :label="$t('Add a parameter')"
-    @click="add"
-  />
+  <button type="button" class="btn btn-outline-secondary" @click="add">
+    {{ $t('Add a parameter') }}
+  </button>
 </template>

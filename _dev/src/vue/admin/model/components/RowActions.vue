@@ -20,34 +20,34 @@ const remove = () => {
 
 <template>
   <div class="kit-editor-actions">
-    <Button
+    <button
       type="button"
-      severity="secondary"
-      text
+      class="btn btn-link"
       :disabled="index === 0"
       :title="$t('Move up')"
       :aria-label="`${$t('Move up')} – ${name}`"
       @click="move(list, index, -1)"
-      ><i class="material-icons" aria-hidden="true">arrow_upward</i></Button
     >
-    <Button
+      <i class="material-icons" aria-hidden="true">arrow_upward</i>
+    </button>
+    <button
       type="button"
-      severity="secondary"
-      text
+      class="btn btn-link"
       :disabled="index === list.length - 1"
       :title="$t('Move down')"
       :aria-label="`${$t('Move down')} – ${name}`"
       @click="move(list, index, 1)"
-      ><i class="material-icons" aria-hidden="true">arrow_downward</i></Button
     >
-    <Button
+      <i class="material-icons" aria-hidden="true">arrow_downward</i>
+    </button>
+    <button
       type="button"
-      severity="danger"
-      text
+      class="btn btn-link text-danger"
       :title="$t('Delete')"
       :aria-label="`${$t('Delete')} – ${name}`"
       @click="remove"
-      ><i class="material-icons" aria-hidden="true">delete</i></Button
     >
+      <i class="material-icons" aria-hidden="true">delete</i>
+    </button>
   </div>
 </template>

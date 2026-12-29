@@ -1,21 +1,24 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import ItemPicker from '@/vue/admin/model/components/ItemPicker.vue'
 import OptionCard from '@/vue/admin/model/components/OptionCard.vue'
 
 const $t = inject('$t')
 const store = useModelStore()
 
+// A group without values cannot be an option.
 const freeGroups = computed(() =>
   store.groups.filter(
     (group) =>
+      group.attributes.length > 0 &&
       !store.model.options.some(
         (option) => option.attributeGroupId === group.id,
       ),
   ),
 )
 
-const add = (attributeGroupId) => {
+const add = ({ id: attributeGroupId }) => {
   store.model.options.push({
     attributeGroupId,
     defaultAttributeId: null,
@@ -33,7 +36,9 @@ const add = (attributeGroupId) => {
       })
     }}
     {{
-      $t('Values are in the order shown here; the code is used in the references.')
+      $t(
+        'Values are in the order shown here; the code is used in the references.',
+      )
     }}
   </p>
 
@@ -44,15 +49,11 @@ const add = (attributeGroupId) => {
     :index="index"
   />
 
-  <Select
+  <ItemPicker
     v-if="freeGroups.length"
-    :model-value="null"
-    :options="freeGroups"
-    option-label="name"
-    option-value="id"
+    :items="freeGroups"
     :placeholder="$t('Add an option')"
-    :aria-label="$t('Add an option')"
-    filter
-    @update:model-value="add"
+    :label="$t('Add an option')"
+    @picked="add"
   />
 </template>

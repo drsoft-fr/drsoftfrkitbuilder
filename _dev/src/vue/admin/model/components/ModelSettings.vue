@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import ToggleField from '@/vue/admin/model/components/ToggleField.vue'
 
 const CENT = '0.01'
 
@@ -24,7 +25,11 @@ const changeMode = () => {
 
 // What the pattern can contain, with an example of each value.
 const tokens = computed(() => [
-  { code: '{product.reference}', label: $t('Product reference'), example: 'REF' },
+  {
+    code: '{product.reference}',
+    label: $t('Product reference'),
+    example: 'REF',
+  },
   ...store.model.options.map((option) => ({
     code: `{option:${option.attributeGroupId}}`,
     label: store.groupName(option.attributeGroupId),
@@ -53,23 +58,24 @@ const example = computed(() =>
 <template>
   <div class="form-group">
     <label for="kit-reference-pattern">{{ $t('Reference pattern') }}</label>
-    <InputText
+    <input
       id="kit-reference-pattern"
       v-model="settings.referencePattern"
+      type="text"
+      class="form-control"
       aria-describedby="kit-reference-help"
-      fluid
     />
     <div class="kit-editor-add">
       {{ $t('Insert:') }}
-      <Button
+      <button
         v-for="token in tokens"
         :key="token.code"
         type="button"
-        severity="secondary"
-        size="small"
-        :label="token.label"
+        class="btn btn-sm btn-outline-secondary"
         @click="settings.referencePattern += token.code"
-      />
+      >
+        {{ token.label }}
+      </button>
     </div>
     <small id="kit-reference-help">{{
       settings.referencePattern === ''
@@ -81,21 +87,25 @@ const example = computed(() =>
   </div>
 
   <div class="form-group">
-    <label id="kit-rounding">{{
+    <label for="kit-rounding">{{
       $t('Rounding of the kit price (tax excluded)')
     }}</label>
     <div class="kit-editor-add">
-      <Select
+      <select
+        id="kit-rounding"
         v-model="mode"
-        :options="modes"
-        option-label="label"
-        option-value="key"
-        aria-labelledby="kit-rounding"
+        class="custom-select"
         @change="changeMode"
-      />
-      <InputText
+      >
+        <option v-for="item in modes" :key="item.key" :value="item.key">
+          {{ item.label }}
+        </option>
+      </select>
+      <input
         v-if="mode === 'step'"
         v-model="settings.priceRoundingStep"
+        type="text"
+        class="form-control"
         inputmode="decimal"
         :placeholder="$t('Positive decimal number, for example 0.05.')"
         :aria-label="$t('Rounding step')"
@@ -107,37 +117,32 @@ const example = computed(() =>
     <label for="kit-untracked-stock">{{
       $t('Kit quantity when no component tracks its stock')
     }}</label>
-    <div>
-      <InputText
-        id="kit-untracked-stock"
-        v-model="settings.untrackedStockQuantity"
-        inputmode="numeric"
-      />
-    </div>
+    <input
+      id="kit-untracked-stock"
+      v-model="settings.untrackedStockQuantity"
+      type="text"
+      class="form-control kit-editor-number"
+      inputmode="numeric"
+    />
   </div>
 
-  <div class="kit-editor-switch">
-    <ToggleSwitch
-      v-model="settings.updateDimensions"
-      input-id="kit-update-dimensions"
-    />
-    <label for="kit-update-dimensions">{{
-      $t('Give the kit product the largest dimensions of its components')
-    }}</label>
-  </div>
-  <div class="kit-editor-switch">
-    <ToggleSwitch v-model="settings.resyncByCron" input-id="kit-resync-cron" />
-    <label for="kit-resync-cron">{{
-      $t('Update the kits by the scheduled task (cron) when a component changes')
-    }}</label>
-  </div>
-  <div class="kit-editor-switch">
-    <ToggleSwitch
-      v-model="settings.showOnDeliverySlip"
-      input-id="kit-delivery-slip"
-    />
-    <label for="kit-delivery-slip">{{
-      $t('List the components on the delivery slip')
-    }}</label>
-  </div>
+  <ToggleField
+    id="kit-update-dimensions"
+    v-model="settings.updateDimensions"
+    :label="$t('Give the kit product the largest dimensions of its components')"
+  />
+  <ToggleField
+    id="kit-resync-cron"
+    v-model="settings.resyncByCron"
+    :label="
+      $t(
+        'Update the kits by the scheduled task (cron) when a component changes',
+      )
+    "
+  />
+  <ToggleField
+    id="kit-delivery-slip"
+    v-model="settings.showOnDeliverySlip"
+    :label="$t('List the components on the delivery slip')"
+  />
 </template>

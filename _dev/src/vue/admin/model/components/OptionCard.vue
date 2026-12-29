@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import { suggestCode } from '@/js/admin/model/form/utils.js'
+import ItemPicker from '@/vue/admin/model/components/ItemPicker.vue'
 import RowActions from '@/vue/admin/model/components/RowActions.vue'
 
 const props = defineProps({
@@ -70,8 +71,10 @@ const add = (attributes) => {
           <tr v-for="(value, row) in option.values" :key="value.attributeId">
             <td>{{ attributeName(value) }}</td>
             <td>
-              <InputText
+              <input
                 v-model.trim="value.code"
+                type="text"
+                class="form-control"
                 maxlength="32"
                 :aria-label="`${$t('Code')} – ${attributeName(value)}`"
               />
@@ -99,21 +102,19 @@ const add = (attributes) => {
     </div>
 
     <div v-if="freeAttributes.length" class="kit-editor-add">
-      <Select
-        :model-value="null"
-        :options="freeAttributes"
-        option-label="name"
+      <ItemPicker
+        :items="freeAttributes"
         :placeholder="$t('Add a value')"
-        :aria-label="`${$t('Add a value')} – ${name}`"
-        filter
-        @update:model-value="(attribute) => add([attribute])"
+        :label="`${$t('Add a value')} – ${name}`"
+        @picked="(attribute) => add([attribute])"
       />
-      <Button
+      <button
         type="button"
-        severity="secondary"
-        :label="$t('Add all the values')"
+        class="btn btn-outline-secondary"
         @click="add(freeAttributes)"
-      />
+      >
+        {{ $t('Add all the values') }}
+      </button>
     </div>
   </section>
 </template>
