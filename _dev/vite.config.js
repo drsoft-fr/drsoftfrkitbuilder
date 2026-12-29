@@ -18,6 +18,10 @@ export default defineConfig({
       input: {
         'admin-common': resolve(__dirname, 'src/js/admin/common/index.js'),
         'admin-model': resolve(__dirname, 'src/js/admin/model/index.js'),
+        'admin-model-form': resolve(
+          __dirname,
+          'src/js/admin/model/form/index.js',
+        ),
       },
       output: {
         assetFileNames: (assetInfo) => {

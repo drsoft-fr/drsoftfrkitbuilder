@@ -88,7 +88,17 @@ final class KitModelNormalizer
      */
     public function denormalize(mixed $data, ?int $id = null, int $revision = 0, int $lockVersion = 0): KitModel
     {
-        return DataReader::read($data, fn (DataReader $model): KitModel => new KitModel(
+        return DataReader::read($data, fn (DataReader $model): KitModel => $this->read($model, $id, $revision, $lockVersion));
+    }
+
+    /**
+     * Same as denormalize(), for a model inside a larger object.
+     *
+     * @throws InvalidModelDataException
+     */
+    public function read(DataReader $model, ?int $id = null, int $revision = 0, int $lockVersion = 0): KitModel
+    {
+        return new KitModel(
             $model->string('name'),
             $model->objects('options', $this->option(...)),
             $model->objects('parameters', $this->parameter(...)),
@@ -100,7 +110,7 @@ final class KitModelNormalizer
             $id,
             $revision,
             $lockVersion
-        ));
+        );
     }
 
     /**
@@ -133,6 +143,7 @@ final class KitModelNormalizer
 
     /**
      * An empty PHP array would become the JSON list [], and the editor could not add keys to it.
+     * Sorted, because JavaScript sorts these keys: an unchanged model must keep the same JSON.
      *
      * @param array<int, int> $map
      *
@@ -140,6 +151,8 @@ final class KitModelNormalizer
      */
     private function normalizeMap(array $map): array|stdClass
     {
+        ksort($map);
+
         return [] === $map ? new stdClass() : $map;
     }
 

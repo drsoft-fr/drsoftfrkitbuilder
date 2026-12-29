@@ -37,6 +37,10 @@ enum IssueCode: string
     case UnknownReferenceToken = 'unknown_reference_token';
     case InvalidReferencePattern = 'invalid_reference_pattern';
 
+    // Model compared with the shop, when it is saved.
+    case MissingAttributeGroup = 'missing_attribute_group';
+    case MissingAttribute = 'missing_attribute';
+
     // One option set of a kit.
     case QuantityNotWhole = 'quantity_not_whole';
     case QuantityNegative = 'quantity_negative';

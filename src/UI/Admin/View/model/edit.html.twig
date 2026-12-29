@@ -1,0 +1,9 @@
+{% extends '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/base.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block main %}
+    <div id="drsoft-fr-kit-builder-model-editor" data-editor="{{ editor|json_encode }}">
+        <p>{{ 'Loading the editor…'|trans }}</p>
+    </div>
+{% endblock %}

@@ -28,12 +28,26 @@ services:
       - '%database_prefix%'
       - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_normalizer'
 
+  drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.attribute_repository:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+
+  drsoft_fr.module.kit_builder.ui.admin.presenter.model_editor:
+    class: DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\ModelEditorPresenter
+    arguments:
+      - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_normalizer'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.attribute_repository'
+      - '@translator'
+
   drsoft_fr.module.kit_builder.application.command_handler.save_kit_model:
     class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\SaveKitModelCommandHandler
     arguments:
       - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
       - '@drsoft_fr.module.kit_builder.domain.service.model_validator'
       - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.attribute_repository'
 
   drsoft_fr.module.kit_builder.application.command_handler.duplicate_kit_model:
     class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\DuplicateKitModelCommandHandler
@@ -106,6 +120,16 @@ services:
       - '@drsoft_fr.module.kit_builder.infrastructure.grid.factory.kit_model'
       - '@drsoft_fr.module.kit_builder.application.command_handler.duplicate_kit_model'
       - '@drsoft_fr.module.kit_builder.application.command_handler.delete_kit_model'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.model_editor'
+      - '@translator'
+
+  DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelApiController:
+    tags: [ 'controller.service_arguments' ]
+    arguments:
+      - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_normalizer'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.save_kit_model'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.model_editor'
       - '@translator'
 
   DrSoftFr\Module\KitBuilder\UI\Admin\Controller\DiagnosticController:

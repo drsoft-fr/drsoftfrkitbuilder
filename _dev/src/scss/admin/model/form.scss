@@ -1,0 +1,54 @@
+#drsoft-fr-kit-builder-model-editor {
+  .kit-editor-bar,
+  .kit-editor-add,
+  .kit-editor-actions,
+  .kit-editor-switch {
+    display: flex;
+    align-items: center;
+  }
+
+  .kit-editor-bar,
+  .kit-editor-add {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .kit-editor-bar {
+    margin-bottom: 1rem;
+  }
+
+  .kit-editor-add {
+    margin: 0.5rem 0;
+  }
+
+  .kit-editor-changed {
+    font-weight: 600;
+  }
+
+  .kit-editor-actions {
+    justify-content: flex-end;
+  }
+
+  .kit-editor-switch {
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+
+    label {
+      margin: 0;
+    }
+  }
+
+  .kit-editor-option {
+    margin-bottom: 1.5rem;
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h3 {
+      margin: 0;
+    }
+  }
+}

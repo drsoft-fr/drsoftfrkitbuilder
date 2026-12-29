@@ -15,6 +15,24 @@ admin_drsoft_fr_kit_builder_model_search:
     gridDefinitionFactoryServiceId: drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit_model
     redirectRoute: admin_drsoft_fr_kit_builder_model_index
 
+admin_drsoft_fr_kit_builder_model_edit:
+  path: /{id}/edit
+  methods: [ GET ]
+  requirements:
+    id: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController::editAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
+admin_drsoft_fr_kit_builder_model_save:
+  path: /{id}/save
+  methods: [ POST ]
+  requirements:
+    id: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelApiController::saveAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
 admin_drsoft_fr_kit_builder_model_duplicate:
   path: /{id}/duplicate
   methods: [ POST ]

@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\UI\Admin\Controller;
 
-use Context;
 use DrSoftFr\Module\KitBuilder\Application\Command\DeleteKitModelCommand;
 use DrSoftFr\Module\KitBuilder\Application\Command\DuplicateKitModelCommand;
 use DrSoftFr\Module\KitBuilder\Application\CommandHandler\DeleteKitModelCommandHandler;
 use DrSoftFr\Module\KitBuilder\Application\CommandHandler\DuplicateKitModelCommandHandler;
 use DrSoftFr\Module\KitBuilder\Application\Exception\ApplicationException;
-use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
-use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\DomainException;
-use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
-use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
-use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
+use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Asset\AssetManifest;
-use DrSoftFr\Module\KitBuilder\Shared\Logging\ErrorLogger;
 use DrSoftFr\Module\KitBuilder\UI\Admin\Grid\Filters\KitModelFilters;
+use DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\ModelEditorPresenter;
 use drsoftfrkitbuilder;
 use PrestaShop\PrestaShop\Core\Grid\GridFactoryInterface;
 use PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController;
@@ -34,6 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class ModelController extends FrameworkBundleAdminController
 {
+    use ModelActionTrait;
     use ModulePageTrait;
 
     public const TAB_CLASS_NAME = 'AdminDrSoftFrKitBuilderModel';
@@ -44,8 +40,11 @@ final class ModelController extends FrameworkBundleAdminController
         private readonly GridFactoryInterface $gridFactory,
         private readonly DuplicateKitModelCommandHandler $duplicate,
         private readonly DeleteKitModelCommandHandler $delete,
-        private readonly TranslatorInterface $translator
+        private readonly KitModelRepositoryInterface $repository,
+        private readonly ModelEditorPresenter $presenter,
+        TranslatorInterface $translator
     ) {
+        $this->translator = $translator;
         $this->initModulePage($module, $assetManifest);
     }
 
@@ -57,6 +56,33 @@ final class ModelController extends FrameworkBundleAdminController
         return $this->renderPage('model/index.html.twig', 'models', [
             'modelGrid' => $this->presentGrid($this->gridFactory->getGrid($filters)),
             'assets' => $this->assetManifest->entry('src/js/admin/model/index.js'),
+        ]);
+    }
+
+    /**
+     * Without the right to update, the page only shows the model.
+     *
+     * @AdminSecurity("is_granted('read', request.get('_legacy_controller'))")
+     */
+    public function editAction(int $id): Response
+    {
+        try {
+            $model = $this->repository->find($id) ?? throw ModelNotFoundException::forModel($id);
+        } catch (DomainException $e) {
+            $this->addFlash('error', $this->errorMessage($e));
+
+            return $this->redirectToRoute('admin_drsoft_fr_kit_builder_model_index');
+        }
+
+        return $this->renderPage('model/edit.html.twig', 'models', [
+            'editor' => $this->presenter->page($model, $this->languageId()) + [
+                'readOnly' => !$this->isGranted('update', self::TAB_CLASS_NAME),
+                'urls' => [
+                    'index' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_index'),
+                    'save' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_save', ['id' => $id]),
+                ],
+            ],
+            'assets' => $this->assetManifest->entry('src/js/admin/model/form/index.js'),
         ]);
     }
 
@@ -98,37 +124,5 @@ final class ModelController extends FrameworkBundleAdminController
         }
 
         return $this->redirectToRoute('admin_drsoft_fr_kit_builder_model_index');
-    }
-
-    private function errorMessage(DomainException|ApplicationException $e): string
-    {
-        if ($e instanceof DamagedModelException) {
-            PrestaShopLogger::addLog(ErrorLogger::fromThrowable(__METHOD__, __LINE__, $e), 3);
-        }
-
-        return $this->translate(match (true) {
-            $e instanceof ModelInUseException => 'Kits use this model: it cannot be deleted.',
-            $e instanceof ModelNotFoundException => 'This kit model no longer exists.',
-            $e instanceof ModelBusyException => 'Another save was running. Nothing was changed: try again.',
-            $e instanceof MultistoreEnabledException => 'This module does not support multistore: nothing was changed.',
-            $e instanceof InvalidModelException => 'This kit model has errors: correct it before you duplicate it.',
-            $e instanceof DamagedModelException => 'The stored data of this kit model is damaged. The details are in the PrestaShop logs.',
-            default => 'The operation failed: nothing was changed.',
-        });
-    }
-
-    private function employeeId(): ?int
-    {
-        $id = (int) (Context::getContext()->employee->id ?? 0);
-
-        return $id > 0 ? $id : null;
-    }
-
-    /**
-     * @param array<string, mixed> $parameters
-     */
-    private function translate(string $message, array $parameters = []): string
-    {
-        return $this->translator->trans($message, $parameters, drsoftfrkitbuilder::TRANSLATION_DOMAIN);
     }
 }

@@ -7,6 +7,7 @@ namespace DrSoftFr\Module\KitBuilder\UI\Admin\Grid\Definition\Factory;
 use drsoftfrkitbuilder;
 use PrestaShop\PrestaShop\Core\Grid\Action\ModalOptions;
 use PrestaShop\PrestaShop\Core\Grid\Action\Row\RowActionCollection;
+use PrestaShop\PrestaShop\Core\Grid\Action\Row\Type\LinkRowAction;
 use PrestaShop\PrestaShop\Core\Grid\Action\Row\Type\SubmitRowAction;
 use PrestaShop\PrestaShop\Core\Grid\Column\ColumnCollection;
 use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ActionColumn;
@@ -91,8 +92,17 @@ final class KitModelGridDefinitionFactory extends AbstractFilterableGridDefiniti
 
     private function rowActions(): RowActionCollection
     {
-        // Both write: they are submitted with POST, never opened with a link.
         return (new RowActionCollection())
+            ->add((new LinkRowAction('edit'))
+                ->setName($this->trans('Edit', [], 'Admin.Actions'))
+                ->setIcon('edit')
+                ->setOptions([
+                    'route' => 'admin_drsoft_fr_kit_builder_model_edit',
+                    'route_param_name' => 'id',
+                    'route_param_field' => 'id',
+                    'clickable_row' => true,
+                ]))
+            // The next two write: they are submitted with POST, never opened with a link.
             ->add((new SubmitRowAction('duplicate'))
                 ->setName($this->trans('Duplicate', [], 'Admin.Actions'))
                 ->setIcon('content_copy')

@@ -1,6 +1,6 @@
 # drSoft.fr Kit Builder — Functional and technical specification
 
-Status: draft, before any code. Version of this document: 0.1 (2026-12-23).
+Status: in development, see [ROADMAP.md](ROADMAP.md). Version of this document: 0.2 (2026-12-29).
 
 ## 1. Purpose
 
@@ -499,7 +499,7 @@ Tabs:
    only, delivery slip option.
 
 Saving validates the model structure (unknown codes, circular `line()` references, empty
-resolvers) and creates a revision. A model with an error is not saved: there is no draft. Results per combination are checked in the kit preview, not
+resolvers), checks that the attributes still exist in the shop, and creates a revision. A model with an error is not saved: there is no draft. Results per combination are checked in the kit preview, not
 here.
 
 ### 9.3 Kits

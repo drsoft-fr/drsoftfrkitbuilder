@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DrSoftFr\Module\KitBuilder\UI\Admin\Presenter;
+
+use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
+use DrSoftFr\Module\KitBuilder\Domain\Formula\FormulaError;
+use DrSoftFr\Module\KitBuilder\Domain\Service\OptionSetGenerator;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\Issue;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Issue\IssueCode;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
+use drsoftfrkitbuilder;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Data and texts of the model editor.
+ */
+final class ModelEditorPresenter
+{
+    /**
+     * Texts of the Vue application. A test compares this list with the texts it uses.
+     */
+    public const TEXTS = [
+        'Active',
+        'Add all the values',
+        'Add an option',
+        'Add a parameter',
+        'Add a value',
+        'Back to the list',
+        'Code',
+        'Combinations before exclusions: %count% (%max% at most).',
+        'Decimal number, for example 2.5.',
+        'Default',
+        'Default value',
+        'Delete',
+        'Description',
+        'Example with the default values: %reference%',
+        'Give the kit product the largest dimensions of its components',
+        'Insert:',
+        'Kit quantity when no component tracks its stock',
+        'Label',
+        'Leave the pattern empty to keep the references as they are.',
+        'List the components on the delivery slip',
+        'Model %id%, revision %revision%',
+        'Move down',
+        'Move up',
+        'Name',
+        'No parameter yet. A parameter is a number that each kit can change, such as a length.',
+        'No result',
+        'No rounding',
+        'Options',
+        'Parameter %code%',
+        'Parameters',
+        'Positive decimal number, for example 0.05.',
+        'Product reference',
+        'Reference pattern',
+        'Rounding of the kit price (tax excluded)',
+        'Rounding step',
+        'Save',
+        'Settings',
+        'The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.',
+        'To a step',
+        'To the cent',
+        'Unit',
+        'Unsaved changes',
+        'Update the kits by the scheduled task (cron) when a component changes',
+        'Value',
+        'Values are in the order shown here; the code is used in the references.',
+        'Whole number, 0 or more.',
+        'You can view this kit model, but not change it.',
+    ];
+
+    public function __construct(
+        private readonly KitModelNormalizer $normalizer,
+        private readonly AttributeRepository $attributes,
+        private readonly TranslatorInterface $translator
+    ) {
+    }
+
+    /**
+     * Everything the page needs, except its URLs and permissions.
+     *
+     * @return array<string, mixed>
+     */
+    public function page(KitModel $model, int $languageId): array
+    {
+        $texts = [];
+
+        foreach (self::TEXTS as $text) {
+            $texts[$text] = $this->translate($text);
+        }
+
+        return $this->model($model) + [
+            'groups' => $this->attributes->groups($languageId),
+            'maxCombinations' => OptionSetGenerator::MAX_OPTION_SETS,
+            'texts' => $texts,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function model(KitModel $model): array
+    {
+        return [
+            'id' => $model->id,
+            'revision' => $model->revision,
+            'lockVersion' => $model->lockVersion,
+            'model' => $this->normalizer->normalize($model),
+        ];
+    }
+
+    /**
+     * @param Issue[] $issues
+     *
+     * @return array<int, array{tab: string, place: string, message: string}>
+     */
+    public function issues(array $issues, int $languageId): array
+    {
+        $options = [];
+        $values = [];
+
+        foreach ($this->attributes->groups($languageId) as $group) {
+            $options[$group['id']] = $group['name'];
+
+            foreach ($group['attributes'] as $attribute) {
+                $values[$attribute['id']] = $attribute['name'];
+            }
+        }
+
+        return array_map(function (Issue $issue) use ($options, $values): array {
+            $context = $issue->context;
+
+            if (isset($context['option'])) {
+                $context['option'] = $options[$context['option']] ?? '#' . $context['option'];
+            }
+
+            if (isset($context['attribute'])) {
+                $context['attribute'] = $values[$context['attribute']] ?? '#' . $context['attribute'];
+            }
+
+            if (isset($context['position'])) {
+                // From 0 in the domain, from 1 for a person.
+                $context['position'] = (int) $context['position'] + 1;
+            }
+
+            $parameters = [];
+
+            foreach ($context as $name => $value) {
+                $parameters['%' . $name . '%'] = (string) $value;
+            }
+
+            [$tab, $place] = $this->place($issue->code, $context);
+            $message = self::message($issue->code, 'options' === $tab);
+
+            return [
+                'tab' => $tab,
+                'place' => null === $place ? '' : $this->translate($place, $parameters),
+                'message' => null === $message ? $issue->message : $this->translate($message, $parameters),
+            ];
+        }, array_values($issues));
+    }
+
+    /**
+     * @param bool $ofValue The code of an option value follows other rules than the other codes
+     *
+     * @return string|null Null for a problem that a model alone cannot have
+     */
+    public static function message(string $code, bool $ofValue = false): ?string
+    {
+        return match ($code) {
+            IssueCode::MissingName->value => 'The model has no name.',
+            IssueCode::TextTooLong->value => 'A text is longer than %max% characters.',
+            IssueCode::InvalidNumber->value => 'This number is too large, or has more than 6 decimals.',
+            IssueCode::NoOption->value => 'Add at least one option.',
+            IssueCode::DuplicateOption->value => 'This option is used twice.',
+            IssueCode::OptionWithoutValue->value => 'Add at least one value.',
+            IssueCode::DuplicateOptionValue->value => 'This value is used twice.',
+            IssueCode::InvalidCode->value => $ofValue
+                ? 'The code "%code%" is not valid: use 1 to 32 letters without accent, digits or the characters _ . -'
+                : 'The code "%code%" is not valid: use 1 to 64 letters without accent, digits or _, and no digit first.',
+            IssueCode::ReservedCode->value => '"%parameter%" is the name of a function: choose another code.',
+            IssueCode::DuplicateCode->value => 'The code "%code%" is used twice (upper and lower case count as the same).',
+            IssueCode::InvalidDefaultValue->value => 'Choose one of the values as the default.',
+            IssueCode::TooManyOptionSets->value => 'The options give more than %max% combinations.',
+            IssueCode::EverythingExcluded->value => 'The exclusions leave no combination to sell.',
+            IssueCode::NoLine->value => 'The model needs at least one active line.',
+            IssueCode::DisabledLineReferenced->value => 'The formula reads the disabled line "%referenced_line%".',
+            IssueCode::CircularReference->value => 'These lines read each other in a loop: %path%.',
+            IssueCode::EmptyCondition->value => 'A condition has no test.',
+            IssueCode::UnknownOption->value => 'The option "%option%" is used here, but the model does not have it.',
+            IssueCode::UnknownOptionValue->value => 'The value "%attribute%" is used here, but the option "%option%" does not have it.',
+            IssueCode::EmptyTable->value => 'The component table is empty.',
+            IssueCode::InvalidTableCell->value => 'A cell of the component table does not match the options of the table.',
+            IssueCode::DuplicateTableCell->value => 'A cell of the component table is given twice.',
+            IssueCode::DuplicateMapping->value => 'Two mapping rules give the same component attribute.',
+            IssueCode::UnknownReferenceToken->value => 'The reference pattern contains {%token%}, which the model does not have.',
+            IssueCode::InvalidReferencePattern->value => 'A reference cannot contain any of these characters: < > ; = { }',
+            IssueCode::MissingAttributeGroup->value => 'This attribute group no longer exists in the shop: delete the option.',
+            IssueCode::MissingAttribute->value => 'This value no longer exists in the shop: delete it.',
+            FormulaError::Empty->value => 'The formula is empty.',
+            FormulaError::TooLong->value => 'The formula is too long.',
+            FormulaError::UnexpectedCharacter->value,
+            FormulaError::UnexpectedToken->value => 'The formula is not valid at character %position%.',
+            FormulaError::UnexpectedEnd->value => 'The formula is incomplete.',
+            FormulaError::UnknownFunction->value => 'The formula calls an unknown function at character %position%.',
+            FormulaError::ArgumentCount->value => 'A function of the formula does not have the right number of values (character %position%).',
+            FormulaError::LineCodeExpected->value => 'line() needs the code of a line (character %position%).',
+            FormulaError::UnknownParameter->value => 'The formula reads the parameter "%parameter%", which the model does not have.',
+            FormulaError::UnknownLine->value => 'The formula reads the line "%referenced_line%", which the model does not have.',
+            FormulaError::DivisionByZero->value => 'The formula divides by zero.',
+            FormulaError::NumberTooLarge->value => 'A number of the formula is too large.',
+            default => null,
+        };
+    }
+
+    /**
+     * @param array<string, string|int> $context
+     *
+     * @return array{string, string|null} Tab of the editor, and text that names the place in this tab
+     */
+    private function place(string $code, array $context): array
+    {
+        return match (true) {
+            isset($context['line']) => ['lines', 'Line %line%'],
+            isset($context['exclusion']) => ['exclusions', 'Exclusion %exclusion%'],
+            isset($context['parameter']) => ['parameters', 'Parameter %parameter%'],
+            isset($context['option'], $context['attribute']) => ['options', '%option%, %attribute%'],
+            isset($context['option']) => ['options', '%option%'],
+            IssueCode::MissingName->value === $code, in_array($context['field'] ?? '', ['name', 'description'], true) => ['general', null],
+            IssueCode::NoLine->value === $code => ['lines', null],
+            IssueCode::EverythingExcluded->value === $code => ['exclusions', null],
+            'price_rounding' === ($context['field'] ?? '') => ['settings', 'Rounding step'],
+            'untracked_stock_quantity' === ($context['field'] ?? '') => ['settings', 'Kit quantity when no component tracks its stock'],
+            isset($context['token']), IssueCode::InvalidReferencePattern->value === $code => ['settings', 'Reference pattern'],
+            default => ['options', null],
+        };
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function translate(string $message, array $parameters = []): string
+    {
+        return $this->translator->trans($message, $parameters, drsoftfrkitbuilder::TRANSLATION_DOMAIN);
+    }
+}

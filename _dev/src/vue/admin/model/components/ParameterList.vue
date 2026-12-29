@@ -1,0 +1,92 @@
+<script setup>
+import { inject } from 'vue'
+import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import RowActions from '@/vue/admin/model/components/RowActions.vue'
+
+const $t = inject('$t')
+const store = useModelStore()
+
+const add = () => {
+  store.model.parameters.push({
+    code: '',
+    label: '',
+    unit: null,
+    defaultValue: '',
+  })
+}
+</script>
+
+<template>
+  <p v-if="!store.model.parameters.length">
+    {{
+      $t(
+        'No parameter yet. A parameter is a number that each kit can change, such as a length.',
+      )
+    }}
+  </p>
+
+  <div v-else class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">{{ $t('Code') }}</th>
+          <th scope="col">{{ $t('Label') }}</th>
+          <th scope="col">{{ $t('Default value') }}</th>
+          <th scope="col">{{ $t('Unit') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(parameter, index) in store.model.parameters" :key="index">
+          <td>
+            <InputText
+              v-model.trim="parameter.code"
+              maxlength="64"
+              :aria-label="$t('Code')"
+              fluid
+            />
+          </td>
+          <td>
+            <InputText
+              v-model="parameter.label"
+              maxlength="255"
+              :aria-label="$t('Label')"
+              fluid
+            />
+          </td>
+          <td>
+            <InputText
+              v-model="parameter.defaultValue"
+              inputmode="decimal"
+              :title="$t('Decimal number, for example 2.5.')"
+              :aria-label="$t('Default value')"
+              fluid
+            />
+          </td>
+          <td>
+            <InputText
+              v-model="parameter.unit"
+              maxlength="32"
+              :aria-label="$t('Unit')"
+              fluid
+            />
+          </td>
+          <td>
+            <RowActions
+              :list="store.model.parameters"
+              :index="index"
+              :name="parameter.code"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <Button
+    type="button"
+    severity="secondary"
+    :label="$t('Add a parameter')"
+    @click="add"
+  />
+</template>

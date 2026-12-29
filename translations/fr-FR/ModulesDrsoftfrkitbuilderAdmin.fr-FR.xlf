@@ -214,6 +214,382 @@
         <source>Tables without InnoDB</source>
         <target>Tables sans InnoDB</target>
       </trans-unit>
+      <trans-unit id="2c963227609ab37fd61a0c2015add90c">
+        <source>Add all the values</source>
+        <target>Ajouter toutes les valeurs</target>
+      </trans-unit>
+      <trans-unit id="da6b3251071e9b8d605684b00f54ee96">
+        <source>Add an option</source>
+        <target>Ajouter une option</target>
+      </trans-unit>
+      <trans-unit id="7b55543759645c2f48148254178906a6">
+        <source>Add a parameter</source>
+        <target>Ajouter un paramètre</target>
+      </trans-unit>
+      <trans-unit id="8e1760a824411682794ae1b2a1e09e41">
+        <source>Add a value</source>
+        <target>Ajouter une valeur</target>
+      </trans-unit>
+      <trans-unit id="07fc7dc79c8046bb36d97b4332dab1ca">
+        <source>Back to the list</source>
+        <target>Retour à la liste</target>
+      </trans-unit>
+      <trans-unit id="ca0dbad92a874b2f69b549293387925e">
+        <source>Code</source>
+        <target>Code</target>
+      </trans-unit>
+      <trans-unit id="818e216cb0b4850ab3390e6a43cee144">
+        <source>Combinations before exclusions: %count% (%max% at most).</source>
+        <target>Déclinaisons avant exclusions : %count% (%max% au maximum).</target>
+      </trans-unit>
+      <trans-unit id="0b4cd00960ca6fab624533f7b1fadbd4">
+        <source>Decimal number, for example 2.5.</source>
+        <target>Nombre décimal, par exemple 2,5.</target>
+      </trans-unit>
+      <trans-unit id="7a1920d61156abc05a60135aefe8bc67">
+        <source>Default</source>
+        <target>Par défaut</target>
+      </trans-unit>
+      <trans-unit id="31ce3cdcd67850870b616f75b555bbc5">
+        <source>Default value</source>
+        <target>Valeur par défaut</target>
+      </trans-unit>
+      <trans-unit id="f2a6c498fb90ee345d997f888fce3b18">
+        <source>Delete</source>
+        <target>Supprimer</target>
+      </trans-unit>
+      <trans-unit id="b5a7adde1af5c87d7fd797b6245c2a39">
+        <source>Description</source>
+        <target>Description</target>
+      </trans-unit>
+      <trans-unit id="ef6cd46f0e4e804157be08b6e5bba485">
+        <source>Example with the default values: %reference%</source>
+        <target>Exemple avec les valeurs par défaut : %reference%</target>
+      </trans-unit>
+      <trans-unit id="b6f48adef158045111fea2aecb5f0a5d">
+        <source>Give the kit product the largest dimensions of its components</source>
+        <target>Donner au produit kit les plus grandes dimensions de ses composants</target>
+      </trans-unit>
+      <trans-unit id="06e7a0ec2f10f6ed4531086f872b3bfe">
+        <source>Insert:</source>
+        <target>Insérer :</target>
+      </trans-unit>
+      <trans-unit id="c145cdc88b49b52e7a0beaa3a5ca653a">
+        <source>Kit quantity when no component tracks its stock</source>
+        <target>Quantité du kit quand aucun composant ne suit son stock</target>
+      </trans-unit>
+      <trans-unit id="b021df6aac4654c454f46c77646e745f">
+        <source>Label</source>
+        <target>Libellé</target>
+      </trans-unit>
+      <trans-unit id="6e19cc4542dc349860cf61d1b4946559">
+        <source>Leave the pattern empty to keep the references as they are.</source>
+        <target>Laissez le format vide pour garder les références telles quelles.</target>
+      </trans-unit>
+      <trans-unit id="6e7265c886ead3a042ff91124f66bd91">
+        <source>List the components on the delivery slip</source>
+        <target>Lister les composants sur le bon de livraison</target>
+      </trans-unit>
+      <trans-unit id="855ccdbc4842dc3e5c6b0de11fe3a523">
+        <source>Model %id%, revision %revision%</source>
+        <target>Modèle %id%, révision %revision%</target>
+      </trans-unit>
+      <trans-unit id="dd9f0c7e1bb3b749bd423e3544b4a8e3">
+        <source>Move down</source>
+        <target>Descendre</target>
+      </trans-unit>
+      <trans-unit id="f77af7695f71323808f9b6e2795cde86">
+        <source>Move up</source>
+        <target>Monter</target>
+      </trans-unit>
+      <trans-unit id="49ee3087348e8d44e1feda1917443987">
+        <source>Name</source>
+        <target>Nom</target>
+      </trans-unit>
+      <trans-unit id="ed03991295142c9f9fa56d634b241ead">
+        <source>No parameter yet. A parameter is a number that each kit can change, such as a length.</source>
+        <target>Aucun paramètre pour l’instant. Un paramètre est un nombre que chaque kit peut changer, comme une longueur.</target>
+      </trans-unit>
+      <trans-unit id="908f8d9f34f375a55dd5b6a86489d364">
+        <source>No result</source>
+        <target>Aucun résultat</target>
+      </trans-unit>
+      <trans-unit id="d4b644ceb41c3a19d874ee330ac45f97">
+        <source>No rounding</source>
+        <target>Sans arrondi</target>
+      </trans-unit>
+      <trans-unit id="dae8ace18bdcbcc6ae5aece263e14fe8">
+        <source>Options</source>
+        <target>Options</target>
+      </trans-unit>
+      <trans-unit id="5964dcae96f2960551d3aab87d9ffd5c">
+        <source>Parameter %code%</source>
+        <target>Paramètre %code%</target>
+      </trans-unit>
+      <trans-unit id="3225a10b07f1580f10dee4abc3779e6c">
+        <source>Parameters</source>
+        <target>Paramètres</target>
+      </trans-unit>
+      <trans-unit id="8598e3575677dd8b50988e473dbfab65">
+        <source>Positive decimal number, for example 0.05.</source>
+        <target>Nombre décimal positif, par exemple 0,05.</target>
+      </trans-unit>
+      <trans-unit id="75ed578ac3cb02b0ba40002a25bc0403">
+        <source>Product reference</source>
+        <target>Référence du produit</target>
+      </trans-unit>
+      <trans-unit id="07608c7e24f9ebe49546dea4bdf5ba1e">
+        <source>Reference pattern</source>
+        <target>Format des références</target>
+      </trans-unit>
+      <trans-unit id="ee464b390959dfd8c377b35cf23a922b">
+        <source>Rounding of the kit price (tax excluded)</source>
+        <target>Arrondi du prix du kit (hors taxes)</target>
+      </trans-unit>
+      <trans-unit id="36a2c5ab38ae4affd5d5a351feb714a8">
+        <source>Rounding step</source>
+        <target>Pas d’arrondi</target>
+      </trans-unit>
+      <trans-unit id="c9cc8cce247e49bae79f15173ce97354">
+        <source>Save</source>
+        <target>Enregistrer</target>
+      </trans-unit>
+      <trans-unit id="f4f70727dc34561dfde1a3c529b6205c">
+        <source>Settings</source>
+        <target>Réglages</target>
+      </trans-unit>
+      <trans-unit id="066b568c2314210027eee4ffd38fe1af">
+        <source>The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.</source>
+        <target>Le serveur n’a pas répondu comme prévu et rien ne confirme l’enregistrement. Votre session a peut-être expiré : gardez cette page ouverte pour recopier vos modifications, puis rouvrez le modèle de kit dans un autre onglet.</target>
+      </trans-unit>
+      <trans-unit id="25676ff63d96c2e01dc0b76b4d27de2d">
+        <source>To a step</source>
+        <target>À un pas choisi</target>
+      </trans-unit>
+      <trans-unit id="a8dee065b3ed5bde60b30108577b70d1">
+        <source>To the cent</source>
+        <target>Au centime</target>
+      </trans-unit>
+      <trans-unit id="19c562a36aeb455d09534f93b4f5236f">
+        <source>Unit</source>
+        <target>Unité</target>
+      </trans-unit>
+      <trans-unit id="c227ad77f168e7fd3e21583b324eddf4">
+        <source>Unsaved changes</source>
+        <target>Modifications non enregistrées</target>
+      </trans-unit>
+      <trans-unit id="a9bc553b46ea5bab64a165f0e152c095">
+        <source>Update the kits by the scheduled task (cron) when a component changes</source>
+        <target>Mettre à jour les kits par la tâche planifiée (cron) quand un composant change</target>
+      </trans-unit>
+      <trans-unit id="689202409e48743b914713f96d93947c">
+        <source>Value</source>
+        <target>Valeur</target>
+      </trans-unit>
+      <trans-unit id="330e5fb2ade5d94b252aa896fd106c27">
+        <source>Values are in the order shown here; the code is used in the references.</source>
+        <target>Les valeurs suivent l’ordre affiché ici ; le code sert dans les références.</target>
+      </trans-unit>
+      <trans-unit id="55b7d8a9f26e050d479310289c0ca1b9">
+        <source>Whole number, 0 or more.</source>
+        <target>Nombre entier, 0 ou plus.</target>
+      </trans-unit>
+      <trans-unit id="9bcfb7e870f332f9833469ceb7060169">
+        <source>You can view this kit model, but not change it.</source>
+        <target>Vous pouvez consulter ce modèle de kit, mais pas le modifier.</target>
+      </trans-unit>
+      <trans-unit id="5707bcc7bbd14fe1ab3be5ff4ac691b3">
+        <source>Loading the editor…</source>
+        <target>Chargement de l’éditeur…</target>
+      </trans-unit>
+      <trans-unit id="165f26e23ce185559ceda2b09181185c">
+        <source>The model has no name.</source>
+        <target>Le modèle n’a pas de nom.</target>
+      </trans-unit>
+      <trans-unit id="05d1a3ba6c041c3c4655c25c9fc60631">
+        <source>A text is longer than %max% characters.</source>
+        <target>Un texte dépasse %max% caractères.</target>
+      </trans-unit>
+      <trans-unit id="28bfe9f885c0b6f87e180e4ec5b31172">
+        <source>This number is too large, or has more than 6 decimals.</source>
+        <target>Ce nombre est trop grand, ou a plus de 6 décimales.</target>
+      </trans-unit>
+      <trans-unit id="8899906a9d1cc8c76c2e30edac918635">
+        <source>Add at least one option.</source>
+        <target>Ajoutez au moins une option.</target>
+      </trans-unit>
+      <trans-unit id="2a26fa2c0c3ab1fec496e9b81924ab03">
+        <source>This option is used twice.</source>
+        <target>Cette option est utilisée deux fois.</target>
+      </trans-unit>
+      <trans-unit id="24a726649c11c8633ad9c07d97b3524b">
+        <source>Add at least one value.</source>
+        <target>Ajoutez au moins une valeur.</target>
+      </trans-unit>
+      <trans-unit id="3b5dc1f5fcc45fd8f57efdbbdd5faadf">
+        <source>This value is used twice.</source>
+        <target>Cette valeur est utilisée deux fois.</target>
+      </trans-unit>
+      <trans-unit id="bf7cd270e52d569de0bf0db19b18cb7e">
+        <source>The code "%code%" is not valid: use 1 to 32 letters without accent, digits or the characters _ . -</source>
+        <target>Le code « %code% » n’est pas valide : utilisez 1 à 32 lettres sans accent, chiffres ou caractères _ . -</target>
+      </trans-unit>
+      <trans-unit id="1f3188e917d0575e175d1b50f1b038c0">
+        <source>The code "%code%" is not valid: use 1 to 64 letters without accent, digits or _, and no digit first.</source>
+        <target>Le code « %code% » n’est pas valide : utilisez 1 à 64 lettres sans accent, chiffres ou _, sans chiffre au début.</target>
+      </trans-unit>
+      <trans-unit id="dd0ec285d7f7e0e1e430be8370892475">
+        <source>"%parameter%" is the name of a function: choose another code.</source>
+        <target>« %parameter% » est le nom d’une fonction : choisissez un autre code.</target>
+      </trans-unit>
+      <trans-unit id="64bed160c5f54865d75dd7567474578b">
+        <source>The code "%code%" is used twice (upper and lower case count as the same).</source>
+        <target>Le code « %code% » est utilisé deux fois (majuscules et minuscules comptent comme identiques).</target>
+      </trans-unit>
+      <trans-unit id="b0615e6fe34fa5a4321c0dd87acb05a1">
+        <source>Choose one of the values as the default.</source>
+        <target>Choisissez une des valeurs par défaut.</target>
+      </trans-unit>
+      <trans-unit id="e2f1d3fbc9e0871ab8438052221dcee4">
+        <source>The options give more than %max% combinations.</source>
+        <target>Les options donnent plus de %max% déclinaisons.</target>
+      </trans-unit>
+      <trans-unit id="5dd7ecc18fc182f52df8804a131100ff">
+        <source>The exclusions leave no combination to sell.</source>
+        <target>Les exclusions ne laissent aucune déclinaison à vendre.</target>
+      </trans-unit>
+      <trans-unit id="cbcee681f7d983d825b5bbd78858810d">
+        <source>The model needs at least one active line.</source>
+        <target>Le modèle a besoin d’au moins une ligne active.</target>
+      </trans-unit>
+      <trans-unit id="6017d84fd67fc5041330b4c329c22e84">
+        <source>The formula reads the disabled line "%referenced_line%".</source>
+        <target>La formule lit la ligne désactivée « %referenced_line% ».</target>
+      </trans-unit>
+      <trans-unit id="d68b4fa9e081937508455e13984dbabd">
+        <source>These lines read each other in a loop: %path%.</source>
+        <target>Ces lignes se lisent en boucle : %path%.</target>
+      </trans-unit>
+      <trans-unit id="f160a3deabaf29e4b888540ec1eec0b4">
+        <source>A condition has no test.</source>
+        <target>Une condition n’a aucun test.</target>
+      </trans-unit>
+      <trans-unit id="521143dd2d770ddbfc9f9aa0143e5aaf">
+        <source>The option "%option%" is used here, but the model does not have it.</source>
+        <target>L’option « %option% » est utilisée ici, mais le modèle ne l’a pas.</target>
+      </trans-unit>
+      <trans-unit id="e83059db747fa4ede7916300886f2ed1">
+        <source>The value "%attribute%" is used here, but the option "%option%" does not have it.</source>
+        <target>La valeur « %attribute% » est utilisée ici, mais l’option « %option% » ne l’a pas.</target>
+      </trans-unit>
+      <trans-unit id="6c4c4b5a9065501598774f6330b731d8">
+        <source>The component table is empty.</source>
+        <target>Le tableau des composants est vide.</target>
+      </trans-unit>
+      <trans-unit id="a908e168edebd30c0abad2957932531d">
+        <source>A cell of the component table does not match the options of the table.</source>
+        <target>Une case du tableau des composants ne correspond pas aux options du tableau.</target>
+      </trans-unit>
+      <trans-unit id="adaa72effae3951469830f4a0c79f003">
+        <source>A cell of the component table is given twice.</source>
+        <target>Une case du tableau des composants est donnée deux fois.</target>
+      </trans-unit>
+      <trans-unit id="311b127c88b6abd071a0b830060e4386">
+        <source>Two mapping rules give the same component attribute.</source>
+        <target>Deux règles de correspondance donnent le même attribut du composant.</target>
+      </trans-unit>
+      <trans-unit id="1b3d1e3111997006bff186fb6e2509e7">
+        <source>The reference pattern contains {%token%}, which the model does not have.</source>
+        <target>Le format des références contient {%token%}, que le modèle n’a pas.</target>
+      </trans-unit>
+      <trans-unit id="b508a58ee9a8869708e00c738562dda1">
+        <source>A reference cannot contain any of these characters: &lt; &gt; ; = { }</source>
+        <target>Une référence ne peut contenir aucun de ces caractères : &lt; &gt; ; = { }</target>
+      </trans-unit>
+      <trans-unit id="4e67452ec002317037a6de49a272146b">
+        <source>This attribute group no longer exists in the shop: delete the option.</source>
+        <target>Ce groupe d’attributs n’existe plus dans la boutique : supprimez l’option.</target>
+      </trans-unit>
+      <trans-unit id="69e5c198e849a16d8cd6c23431750fe5">
+        <source>This value no longer exists in the shop: delete it.</source>
+        <target>Cette valeur n’existe plus dans la boutique : supprimez-la.</target>
+      </trans-unit>
+      <trans-unit id="2cd6f242ac7909a3f3f415ec3ae29430">
+        <source>The formula is empty.</source>
+        <target>La formule est vide.</target>
+      </trans-unit>
+      <trans-unit id="9e7edbc717bf6334d0a6ba6b79a47824">
+        <source>The formula is too long.</source>
+        <target>La formule est trop longue.</target>
+      </trans-unit>
+      <trans-unit id="a57b5ba6abc3d3bfce3ae611479d5f43">
+        <source>The formula is not valid at character %position%.</source>
+        <target>La formule n’est pas valide au caractère %position%.</target>
+      </trans-unit>
+      <trans-unit id="820e07cb1a2c847ff24843d01c9de8b9">
+        <source>The formula is incomplete.</source>
+        <target>La formule est incomplète.</target>
+      </trans-unit>
+      <trans-unit id="7f63af55b5454d7233e1c60d73da8fe2">
+        <source>The formula calls an unknown function at character %position%.</source>
+        <target>La formule appelle une fonction inconnue au caractère %position%.</target>
+      </trans-unit>
+      <trans-unit id="9d8a684c0ab62c2adee435811ea56ddf">
+        <source>A function of the formula does not have the right number of values (character %position%).</source>
+        <target>Une fonction de la formule n’a pas le bon nombre de valeurs (caractère %position%).</target>
+      </trans-unit>
+      <trans-unit id="39079cb013363c91b4cce0f33f080b36">
+        <source>line() needs the code of a line (character %position%).</source>
+        <target>line() attend le code d’une ligne (caractère %position%).</target>
+      </trans-unit>
+      <trans-unit id="34e4e4e23c5f214f9be46d08ec37a5d3">
+        <source>The formula reads the parameter "%parameter%", which the model does not have.</source>
+        <target>La formule lit le paramètre « %parameter% », que le modèle n’a pas.</target>
+      </trans-unit>
+      <trans-unit id="9a233724db9f5b1fb66a04dd0fe4526a">
+        <source>The formula reads the line "%referenced_line%", which the model does not have.</source>
+        <target>La formule lit la ligne « %referenced_line% », que le modèle n’a pas.</target>
+      </trans-unit>
+      <trans-unit id="009d6afaaf0e3840212e54ac71344826">
+        <source>The formula divides by zero.</source>
+        <target>La formule divise par zéro.</target>
+      </trans-unit>
+      <trans-unit id="3d0abd5ab5a618632f5522b61afd36b3">
+        <source>A number of the formula is too large.</source>
+        <target>Un nombre de la formule est trop grand.</target>
+      </trans-unit>
+      <trans-unit id="b2b63163ad7ad34db7b579fe6e45ae6f">
+        <source>Line %line%</source>
+        <target>Ligne %line%</target>
+      </trans-unit>
+      <trans-unit id="50ba23499cfeb455c75bbb96be5a1a51">
+        <source>Exclusion %exclusion%</source>
+        <target>Exclusion %exclusion%</target>
+      </trans-unit>
+      <trans-unit id="1a3ccec75a633861ff0b8b2f2a4b8975">
+        <source>Parameter %parameter%</source>
+        <target>Paramètre %parameter%</target>
+      </trans-unit>
+      <trans-unit id="3c3717fa019ceb7ab4ba5a63cb1781c7">
+        <source>This kit model was changed or deleted since you opened it. Nothing was saved: reload the page.</source>
+        <target>Ce modèle de kit a été modifié ou supprimé depuis que vous l’avez ouvert. Rien n’a été enregistré : rechargez la page.</target>
+      </trans-unit>
+      <trans-unit id="8ba9e905fb385013c80e424d8fe659fc">
+        <source>This kit model is too large. Nothing was saved.</source>
+        <target>Ce modèle de kit est trop volumineux. Rien n’a été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="f28f52d1cd0e440229e4268d6e05f3e0">
+        <source>The data sent is not valid (%path%). Nothing was saved.</source>
+        <target>Les données envoyées ne sont pas valides (%path%). Rien n’a été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="bfa3c4b766f6b0fddad422e335f5fab7">
+        <source>The kit model was not saved: correct the errors below.</source>
+        <target>Le modèle de kit n’a pas été enregistré : corrigez les erreurs ci-dessous.</target>
+      </trans-unit>
+      <trans-unit id="829d78bfa5f78ec68018abcb7ec7d41c">
+        <source>The kit model was saved.</source>
+        <target>Le modèle de kit a été enregistré.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

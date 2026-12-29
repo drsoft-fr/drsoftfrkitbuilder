@@ -11,7 +11,7 @@ Status legend: `todo`, `in progress`, `done`.
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
 | 1 | Module skeleton | done — tested on 8.1.7, 8.2.7 and 9.2.2 |
 | 2 | Domain: rules, formulas, composition | done — unit-tested, no page uses it yet |
-| 3 | Model editor (back office) | in progress — saving and models grid done, editor pages next |
+| 3 | Model editor (back office) | in progress — saving and models grid done; Options, Parameters and Settings tabs done |
 | 4 | Kits, adoption and preview (dry run) | todo |
 | 5 | Publish, in-place sync, history and rollback | todo |
 | 6 | Automatic resync and stock of kits | todo |
@@ -110,15 +110,26 @@ as JSON comes with phase 3.
 
 - [x] Models grid (§9.1), duplicate, delete guard. *(The edit, create and import buttons come with
       their pages. Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-28.)*
-- [ ] Editor tabs Options, Parameters, Lines (table resolver grid, mapping, formula builder and
-      advanced field with live validation, condition builder), Exclusions, Settings.
+- [ ] Editor tabs Lines (table resolver grid, mapping, formula builder and
+      advanced field with live validation, condition builder) and Exclusions, then the create button.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export
       (`KitModelNormalizer`); save command: validation, revision, optimistic lock, one transaction.
       *(Refused when multistore is enabled; nothing written when nothing changed.)*
-- [ ] Editor requests: size limit, a creation sent twice must not create two models, attributes and
-      products must exist in the shop.
+- [x] Editor tabs Options, Parameters, Settings, for an existing model: page, save request, problems
+      shown by tab, read-only page without the right to update. *(Used in the back office of
+      8.1.7, 8.2.7 and 9.2.2 on 2026-12-29; the read-only page on 8.2.7 only. After an expired
+      session, 9.2.2 refuses the open page even once signed in again (new URL token): the message
+      says to open the model again. "Create" comes with the Lines tab: a model without an active
+      line cannot be saved.)*
+- [ ] Menu entry for employees who are not super administrators: PrestaShop copies a parent tab as
+      `…_MTR` when it gets its first child, and its menu cannot read permissions of a name with an
+      underscore. The pages open, the entry is hidden (seen on 8.2.7, same code in 8.1.7 and 9.2.2).
+      To solve in the way the module declares its tabs.
+- [x] Editor requests: size limit (2 MB), attributes must exist in the shop.
+- [ ] Editor requests: a creation sent twice must not create two models, products must exist in the
+      shop.
 - [ ] Save from the editor with structure validation and revision, in one short transaction with the optimistic
       lock (§7.6); JSON export and import.
 

@@ -15,6 +15,7 @@ use DrSoftFr\Module\KitBuilder\Application\Command\SaveKitModelCommand;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Application\Port\AttributeCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Application\Port\MultistoreCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
@@ -61,7 +62,16 @@ $multistore = new class() implements MultistoreCheckerInterface {
         return $this->enabled;
     }
 };
-$save = new SaveKitModelCommandHandler($repository, new ModelValidator(), $multistore);
+$attributes = new class() implements AttributeCheckerInterface {
+    /** @var array<int, int[]> */
+    public array $existing = [1 => [11, 12], 2 => [21, 22]];
+
+    public function attributeIds(array $groupIds): array
+    {
+        return array_intersect_key($this->existing, array_flip($groupIds));
+    }
+};
+$save = new SaveKitModelCommandHandler($repository, new ModelValidator(), $multistore, $attributes);
 $check($save(new SaveKitModelCommand($normalizer->denormalize($data)))->id === 1 && $repository->saves === 1, 'A valid model is saved.');
 $issues = [];
 
@@ -72,6 +82,22 @@ try {
 }
 
 $check($issues === ['missing_name', 'no_line'] && $repository->saves === 1, 'An invalid model is refused with all its problems.');
+
+// The shop changed since the model was made: nothing is saved, and each missing item is named.
+$issues = [];
+$attributes->existing = [1 => [11]];
+
+try {
+    $save(new SaveKitModelCommand($normalizer->denormalize($data)));
+} catch (InvalidModelException $e) {
+    $issues = array_map(static fn ($issue): array => [$issue->code, $issue->context], $e->issues);
+}
+
+$check(
+    $issues === [['missing_attribute_group', ['option' => 2]], ['missing_attribute', ['option' => 1, 'attribute' => 12]]] && $repository->saves === 1,
+    'A model that uses deleted attributes is refused.'
+);
+$attributes->existing = [1 => [11, 12], 2 => [21, 22]];
 
 $multistore->enabled = true;
 $refused = false;

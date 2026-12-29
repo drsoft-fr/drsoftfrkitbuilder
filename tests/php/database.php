@@ -22,9 +22,13 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitModelRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
+use DrSoftFr\Module\KitBuilder\Domain\Service\ModelValidator;
+use DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\ModelEditorPresenter;
 use PrestaShop\PrestaShop\Core\Grid\Search\SearchCriteriaInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 $shop = $argv[1] ?? '';
 
@@ -44,6 +48,14 @@ $check = static function (bool $condition, string $message) use (&$checks): void
         throw new RuntimeException($message);
     }
 };
+
+/**
+ * Main class of the module, which needs a running shop: only its constant is used here.
+ */
+final class drsoftfrkitbuilder
+{
+    public const TRANSLATION_DOMAIN = 'test';
+}
 
 /**
  * Counts the deletions, and can fail like MySQL does on a deadlock.
@@ -315,6 +327,65 @@ try {
 }
 
 $check($missing, 'Deleting twice says that the model no longer exists.');
+
+// Attributes of the shop: PrestaShop tables, reduced to the columns the module reads.
+foreach ([
+    'CREATE TABLE ps_attribute_group (id_attribute_group INTEGER, position INTEGER)',
+    'CREATE TABLE ps_attribute_group_lang (id_attribute_group INTEGER, id_lang INTEGER, name TEXT)',
+    'CREATE TABLE ps_attribute (id_attribute INTEGER, id_attribute_group INTEGER, position INTEGER)',
+    'CREATE TABLE ps_attribute_lang (id_attribute INTEGER, id_lang INTEGER, name TEXT)',
+    'INSERT INTO ps_attribute_group VALUES (1, 1), (2, 0), (3, 2)',
+    "INSERT INTO ps_attribute_group_lang VALUES (1, 1, 'Color'), (1, 2, 'Couleur'), (2, 2, 'Hauteur'), (3, 2, 'Vide')",
+    'INSERT INTO ps_attribute VALUES (11, 1, 1), (12, 1, 0), (21, 2, 0)',
+    "INSERT INTO ps_attribute_lang VALUES (11, 2, 'Gris'), (12, 1, 'Green'), (12, 2, 'Vert'), (21, 2, '1.53')",
+] as $statement) {
+    $connection->executeStatement($statement);
+}
+
+$attributes = new AttributeRepository($connection, 'ps_');
+$check($attributes->attributeIds([]) === [], 'No group asked, no query.');
+$found = $attributes->attributeIds([1, 3, 9]);
+ksort($found);
+$check(array_keys($found) === [1, 3] && $found[3] === [], 'An empty group exists, an unknown one does not.');
+$check([] === array_diff([11, 12], $found[1]) && count($found[1]) === 2, 'Attributes of a group.');
+$check($attributes->groups(2) === [
+    ['id' => 2, 'name' => 'Hauteur', 'attributes' => [['id' => 21, 'name' => '1.53']]],
+    ['id' => 1, 'name' => 'Couleur', 'attributes' => [['id' => 12, 'name' => 'Vert'], ['id' => 11, 'name' => 'Gris']]],
+    ['id' => 3, 'name' => 'Vide', 'attributes' => []],
+], 'Groups and attributes in the order of the shop, in the language asked.');
+$check($attributes->groups(1)[0]['name'] === '#2', 'A name missing in a language is replaced by the ID.');
+
+// Model editor: problems are placed in a tab, with the names of the shop.
+$presenter = new ModelEditorPresenter($normalizer, $attributes, new class() implements TranslatorInterface {
+    public function trans($id, array $parameters = [], $domain = null, $locale = null): string
+    {
+        return strtr((string) $id, $parameters);
+    }
+
+    public function getLocale(): string
+    {
+        return 'en';
+    }
+});
+$wrong = $data;
+$wrong['name'] = '';
+$wrong['options'][1]['values'][1]['code'] = 'é';
+$wrong['parameters'][1]['code'] = 'max';
+$wrong['lines'][0]['quantityFormula'] = 'ceil(WIDTH) + ?';
+$wrong['settings']['referencePattern'] = '{option:9}';
+$shown = array_map(
+    static fn (array $issue): string => $issue['tab'] . ' / ' . $issue['place'] . ' / ' . $issue['message'],
+    $presenter->issues((new ModelValidator())->validate($normalizer->denormalize($wrong)), 2)
+);
+$check($shown === [
+    'general /  / The model has no name.',
+    'options / Couleur, Vert / The code "é" is not valid: use 1 to 32 letters without accent, digits or the characters _ . -',
+    'parameters / Parameter max / "max" is the name of a function: choose another code.',
+    'lines / Line panels / The formula is not valid at character 15.',
+    'settings / Reference pattern / The reference pattern contains {option:9}, which the model does not have.',
+], 'Problems shown: ' . implode("\n", $shown));
+$page = $presenter->page($normalizer->denormalize($data, 4, 3, 2), 2);
+$check([$page['id'], $page['revision'], $page['lockVersion'], $page['groups'][0]['name'], count($page['texts'])] === [4, 3, 2, 'Hauteur', count(ModelEditorPresenter::TEXTS)], 'Data of the editor page.');
 
 $dbal = (new ReflectionClass(Connection::class))->hasMethod('fetchAssoc') ? '2' : '3';
 echo "OK: $checks database checks (DBAL $dbal)\n";

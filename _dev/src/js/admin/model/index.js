@@ -8,5 +8,6 @@ window.$(() => {
   grid.addExtension(new GridExtensions.SortingExtension())
   grid.addExtension(new GridExtensions.FiltersResetExtension())
   grid.addExtension(new GridExtensions.FiltersSubmitButtonEnablerExtension())
+  grid.addExtension(new GridExtensions.LinkRowActionExtension())
   grid.addExtension(new GridExtensions.SubmitRowActionExtension())
 })
