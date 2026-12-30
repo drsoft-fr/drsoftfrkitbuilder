@@ -358,9 +358,29 @@
         <source>Settings</source>
         <target>Réglages</target>
       </trans-unit>
-      <trans-unit id="066b568c2314210027eee4ffd38fe1af">
-        <source>The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.</source>
-        <target>Le serveur n’a pas répondu comme prévu et rien ne confirme l’enregistrement. Votre session a peut-être expiré : gardez cette page ouverte pour recopier vos modifications, puis rouvrez le modèle de kit dans un autre onglet.</target>
+      <trans-unit id="b7fc5d602e86e91483bbd3f47b84a043">
+        <source>The server did not answer as expected and nothing confirms the save. Keep this page open: your changes are still here. Try to save again, or sign in again if your session has expired.</source>
+        <target>Le serveur n’a pas répondu comme prévu et rien ne confirme l’enregistrement. Gardez cette page ouverte : vos modifications y sont toujours. Essayez d’enregistrer à nouveau, ou reconnectez-vous si votre session a expiré.</target>
+      </trans-unit>
+      <trans-unit id="f75e3b543e1db18a97097c8a43b092b3">
+        <source>Once signed in, open this kit model in the new tab, or the page that creates one if it was never saved: this page can then save again.</source>
+        <target>Une fois connecté, ouvrez ce modèle de kit dans le nouvel onglet, ou la page de création s’il n’a jamais été enregistré : cette page pourra alors enregistrer à nouveau.</target>
+      </trans-unit>
+      <trans-unit id="ef26fa82771985aa2ff51b3a92ff40d9">
+        <source>Sign in again in a new tab</source>
+        <target>Se reconnecter dans un nouvel onglet</target>
+      </trans-unit>
+      <trans-unit id="f10b0ae8cfefbe19618fa87b13b1d037">
+        <source>Your session is active again: you can save.</source>
+        <target>Votre session est de nouveau active : vous pouvez enregistrer.</target>
+      </trans-unit>
+      <trans-unit id="4f567b0f64601f6c45d0f0593d5d02e1">
+        <source>New kit model</source>
+        <target>Nouveau modèle de kit</target>
+      </trans-unit>
+      <trans-unit id="3b862e37c0ca10b2d1d242bec1f0bcfc">
+        <source>Create a kit model</source>
+        <target>Créer un modèle de kit</target>
       </trans-unit>
       <trans-unit id="25676ff63d96c2e01dc0b76b4d27de2d">
         <source>To a step</source>

@@ -7,6 +7,12 @@ const isError = (issue) => issue.severity === 'error'
 const issueId = ({ tab, line, place, message }) =>
   JSON.stringify([tab, line ?? place, message])
 
+// Not crypto.randomUUID(): it does not exist on a shop without HTTPS.
+const randomKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
+
 const send = (url, body) =>
   fetch(url, {
     method: 'POST',
@@ -24,7 +30,10 @@ const send = (url, body) =>
  */
 export const useModelStore = defineStore('model', {
   state: () => ({
+    // Null until the first save of a new model.
     id: null,
+    // Names the creation: sent twice, it makes one model. Each opening of the page has its own.
+    creationKey: randomKey(),
     revision: 0,
     lockVersion: 0,
     model: null,
@@ -39,7 +48,7 @@ export const useModelStore = defineStore('model', {
     urls: {},
     readOnly: true,
     saving: false,
-    // { severity, text } of the last save.
+    // { severity, text } of the last save. `signIn` when the session may have expired.
     message: null,
     // { severity, tab, line, place, message } of each problem, up to date with what is typed.
     issues: [],
@@ -78,6 +87,29 @@ export const useModelStore = defineStore('model', {
       this.searchLimit = data.searchLimit
       this.urls = data.urls
       this.readOnly = data.readOnly
+      // The problems of a new model are only what is not filled in yet: they are listed by a save.
+      this.listNext = data.id !== null
+    },
+
+    /**
+     * Goes on with the addresses of the same page, opened again in another tab: those of this page
+     * hold a token that ended with the session.
+     */
+    resume({ id, urls }, $t) {
+      if (id !== this.id) {
+        return
+      }
+
+      this.urls = urls
+
+      if (this.message?.signIn) {
+        this.message = {
+          severity: 'info',
+          text: $t('Your session is active again: you can save.'),
+        }
+      }
+
+      this.check($t)
     },
 
     load({ id, revision, lockVersion, model }) {
@@ -234,10 +266,7 @@ export const useModelStore = defineStore('model', {
       let data = null
 
       try {
-        const response = await send(this.urls.check, {
-          lockVersion: this.lockVersion,
-          model,
-        })
+        const response = await send(this.urls.check, { model })
 
         data = await response.json()
       } catch {
@@ -282,14 +311,19 @@ export const useModelStore = defineStore('model', {
       this.saving = true
 
       try {
-        const response = await send(this.urls.save, {
-          lockVersion: this.lockVersion,
-          model,
-        })
+        const response = await send(
+          this.urls.save,
+          this.id === null
+            ? { creationKey: this.creationKey, model }
+            : { lockVersion: this.lockVersion, model },
+        )
         const data = await response.json()
 
         if (data.success) {
           this.load(data)
+          // After a creation: the page is now the editor of the model.
+          this.urls = data.urls ?? this.urls
+          this.readOnly = data.readOnly ?? this.readOnly
           this.issues = this.listed = []
           // The page checks the saved model again: it lists the warnings.
           this.listNext = true
@@ -306,10 +340,13 @@ export const useModelStore = defineStore('model', {
         // Network failure, or the HTML of the login page.
         this.message = {
           severity: 'error',
+          signIn: true,
           text: $t(
-            'The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.',
+            'The server did not answer as expected and nothing confirms the save. Keep this page open: your changes are still here. Try to save again, or sign in again if your session has expired.',
           ),
         }
+        // The save stopped the check that was running: the problems shown may be corrected already.
+        this.check($t)
       } finally {
         this.saving = false
       }

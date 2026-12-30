@@ -124,7 +124,7 @@ PrestaShop's own services (§10). Table prefix: `drsoft_fr_kit_builder_`.
 
 | Table | Content |
 |---|---|
-| `model` | id, name, description, settings (JSON: exclusion rules (§5.6), reference pattern, rounding, price source…), active, lock version (§7.6), dates |
+| `model` | id, name, description, settings (JSON: exclusion rules (§5.6), reference pattern, rounding, price source…), active, lock version (§7.6), creation key (unique: the same creation sent twice makes one model), dates |
 | `model_option` | id_model, id_attribute_group, default attribute (one per option by construction), position |
 | `model_option_value` | id_model_option, id_attribute, code (short code used in references, unique per option), position |
 | `model_parameter` | id_model, code, label, default value, unit |
@@ -504,6 +504,12 @@ resolvers), checks that the attributes and the component products still exist in
 product is only a warning), and creates a revision. The same checks run while the model is edited,
 without saving it. A model with an error is not saved: there is no draft. Results per combination
 are checked in the kit preview, not here.
+
+A new model is stored by its first valid save, never before. The page that creates it makes a random
+key: a second request with the same key saves the model already created. A save identical to the stored
+model succeeds and writes nothing, whatever version was read. When the session has expired, the editor
+keeps its content and opens a new tab to sign in: the editor opened there for the same model sends its
+valid addresses to the first tab. They hold a token, so they go to that window only.
 
 ### 9.3 Kits
 

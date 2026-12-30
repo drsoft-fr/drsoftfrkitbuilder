@@ -15,7 +15,9 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\RetryableException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
@@ -66,6 +68,19 @@ final class TestConnection extends Connection
     public int $deletes = 0;
     public bool $deadlock = false;
     public bool $deleteDeadlock = false;
+    /** Number of searches of a creation key that find nothing, as if the other request were not over. */
+    public int $hiddenKeys = 0;
+
+    public function fetchOne(string $query, array $params = [], array $types = [])
+    {
+        if ($this->hiddenKeys > 0 && str_contains($query, 'creation_key = ?')) {
+            --$this->hiddenKeys;
+
+            return false;
+        }
+
+        return parent::fetchOne($query, $params, $types);
+    }
 
     public function delete($table, array $criteria, array $types = [])
     {
@@ -156,15 +171,8 @@ try {
 }
 
 $check($refused, 'A save based on an old version must be refused.');
-$refused = false;
-
-try {
-    $repository->save($normalizer->denormalize($changed, 1, 1, 0), null);
-} catch (ModelChangedException) {
-    $refused = true;
-}
-
-$check($refused, 'An old version is refused even with the current content.');
+$again = $repository->save($normalizer->denormalize($changed, 1, 1, 0), null);
+$check([$again->revision, $again->lockVersion] === [2, 1], 'The same save sent again after a lost answer succeeds, and writes nothing.');
 $check($normalizer->normalize($repository->find(1)) === $expected && $count(TableNames::MODEL_REVISION) === 2, 'A refused save changes nothing.');
 $check($count(TableNames::MODEL_OPTION) === 2 && $count(TableNames::MODEL_OPTION_VALUE) === 4 && $count(TableNames::MODEL_LINE) === 1, 'No row of the old version is left.');
 
@@ -199,6 +207,43 @@ $snapshot = $connection->fetchOne('SELECT snapshot FROM ps_' . TableNames::MODEL
 $check($normalizer->normalize($normalizer->denormalize(json_decode((string) $snapshot, true))) === $data, 'A revision can be read again.');
 $other = $repository->save($normalizer->denormalize($data), null);
 $check([$other->id, $other->revision] === [2, 1] && $repository->find(1)?->revision === 2, 'Each model has its own revisions.');
+
+// The same creation sent again makes one model; another key, or no key, makes another one.
+$key = str_repeat('a1', 16);
+$new = $normalizer->denormalize(['name' => 'New'] + $data);
+$first = $repository->save($new, 5, $key);
+$again = $repository->save($new, 5, $key);
+$check([$again->id, $again->revision, $again->lockVersion] === [$first->id, 1, 0], 'A creation sent twice makes one model.');
+$corrected = $repository->save($normalizer->denormalize(['name' => 'Corrected'] + $data), 5, $key);
+$check([$corrected->id, $corrected->revision, $corrected->lockVersion] === [$first->id, 2, 1], 'A creation sent again with a change updates its model.');
+$refused = false;
+
+try {
+    $repository->save($new, 5, $key);
+} catch (ModelChangedException) {
+    $refused = true;
+}
+
+$check($refused && $repository->find($first->id)?->name === 'Corrected', 'A creation sent again never replaces a later change.');
+$models = $count(TableNames::MODEL);
+$second = $repository->save($new, 5, str_repeat('b2', 16));
+$check($second->id !== $first->id && $count(TableNames::MODEL) === $models + 1, 'Another key makes another model.');
+
+// Both requests looked for the key before either of them wrote it.
+$connection->hiddenKeys = 1;
+$same = $repository->save($new, 5, str_repeat('b2', 16));
+$check($same->id === $second->id && $connection->hiddenKeys === 0 && $count(TableNames::MODEL) === $models + 1, 'Two creations at the same moment make one model.');
+$failed = false;
+
+try {
+    $repository->save($normalizer->denormalize(['lines' => [$data['lines'][0], $data['lines'][0]]] + $data), 5, str_repeat('c3', 16));
+} catch (UniqueConstraintViolationException) {
+    $failed = true;
+}
+
+$check($failed && $count(TableNames::MODEL) === $models + 1, 'Another duplicate is still an error, and nothing is kept.');
+$connection->delete('ps_' . TableNames::MODEL, ['id' => $first->id]);
+$connection->delete('ps_' . TableNames::MODEL, ['id' => $second->id]);
 
 $connection->delete('ps_' . TableNames::MODEL, ['id' => 1]);
 $refused = false;
@@ -441,6 +486,10 @@ $withoutGroups = new ModelEditorPresenter($normalizer, new AttributeRepository($
 $check(count($withoutGroups->issues([$issueOfLine], $wrongModel, 2)) === 1, 'The attributes of the shop are not read for a problem that names none.');
 $page = $presenter->page($normalizer->denormalize($data, 4, 3, 2), 2);
 $check([$page['id'], $page['revision'], $page['lockVersion'], $page['groups'][0]['name'], count($page['texts'])] === [4, 3, 2, 'Hauteur', count(ModelEditorPresenter::TEXTS)], 'Data of the editor page.');
+
+$page = $presenter->page(KitModel::blank(), 2);
+$check([$page['id'], $page['model']['name'], $page['model']['lines'], $page['products']] === [null, '', [], []], 'Data of the page that creates a model.');
+$check($normalizer->normalize($normalizer->denormalize($page['model'])) === $page['model'], 'A new model can be sent back as it is.');
 
 $dbal = (new ReflectionClass(Connection::class))->hasMethod('fetchAssoc') ? '2' : '3';
 echo "OK: $checks database checks (DBAL $dbal)\n";

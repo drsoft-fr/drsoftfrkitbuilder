@@ -10,6 +10,7 @@ import {
 } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import { SESSION_MESSAGE } from '@/js/admin/model/form/utils.js'
 import OptionList from '@/vue/admin/model/components/OptionList.vue'
 import LineList from '@/vue/admin/model/components/LineList.vue'
 import ParameterList from '@/vue/admin/model/components/ParameterList.vue'
@@ -38,6 +39,37 @@ const listed = computed(() =>
       issues: store.listed.filter((issue) => issue.severity === severity),
     }))
     .filter((group) => group.issues.length),
+)
+
+const alerts = {
+  success: 'alert-success',
+  info: 'alert-info',
+  error: 'alert-danger',
+}
+
+// The new tab keeps a link to this page while the user signs in: once it shows the same kit model,
+// it sends valid addresses (see index.js).
+let signInTab = null
+
+const signIn = () => {
+  signInTab = window.open(store.urls.page, 'drsoft-fr-kit-builder-sign-in')
+}
+
+const readMessage = ({ origin, source, data }) => {
+  if (
+    signInTab &&
+    source === signInTab &&
+    origin === window.location.origin &&
+    data?.type === SESSION_MESSAGE
+  ) {
+    store.resume(data, $t)
+  }
+}
+
+// A new model gets its own address once saved: reloading the page must not start another one.
+watch(
+  () => store.urls.page,
+  (url) => window.history.replaceState(window.history.state, '', url),
 )
 
 const issueList = ref(null)
@@ -71,11 +103,16 @@ const warnBeforeLeaving = (event) => {
 
 onMounted(() => {
   window.addEventListener('beforeunload', warnBeforeLeaving)
-  store.check($t)
+  window.addEventListener('message', readMessage)
+
+  if (store.id !== null) {
+    store.check($t)
+  }
 })
 onBeforeUnmount(() => {
   clearTimeout(timer)
   window.removeEventListener('beforeunload', warnBeforeLeaving)
+  window.removeEventListener('message', readMessage)
 })
 </script>
 
@@ -84,10 +121,12 @@ onBeforeUnmount(() => {
     <div class="kit-editor-bar">
       <a :href="store.urls.index">{{ $t('Back to the list') }}</a>
       <span class="text-muted">{{
-        $t('Model %id%, revision %revision%', {
-          id: store.id,
-          revision: store.revision,
-        })
+        store.id === null
+          ? $t('New kit model')
+          : $t('Model %id%, revision %revision%', {
+              id: store.id,
+              revision: store.revision,
+            })
       }}</span>
     </div>
 
@@ -174,11 +213,27 @@ onBeforeUnmount(() => {
         <div
           v-if="message"
           class="alert"
-          :class="
-            message.severity === 'success' ? 'alert-success' : 'alert-danger'
-          "
+          :class="alerts[message.severity]"
         >
           <p class="alert-text">{{ message.text }}</p>
+          <template v-if="message.signIn">
+            <p class="alert-text">
+              {{
+                $t(
+                  'Once signed in, open this kit model in the new tab, or the page that creates one if it was never saved: this page can then save again.',
+                )
+              }}
+            </p>
+            <p class="alert-text mt-2">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="signIn"
+              >
+                {{ $t('Sign in again in a new tab') }}
+              </button>
+            </p>
+          </template>
         </div>
       </div>
       <span v-if="store.changed" class="kit-editor-changed">{{

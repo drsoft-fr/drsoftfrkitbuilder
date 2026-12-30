@@ -49,44 +49,50 @@ final class ModelApiController extends FrameworkBundleAdminController
     }
 
     /**
+     * Body: {"creationKey": "32 hexadecimal digits", "model": {…}}. The page makes the key: the same
+     * creation sent twice (double click, lost answer) makes one model.
+     *
+     * @AdminSecurity("is_granted('create', request.get('_legacy_controller'))")
+     */
+    public function createAction(Request $request): JsonResponse
+    {
+        $answer = $this->readAndSave($request, function (DataReader $data): SaveKitModelCommand {
+            $key = $data->string('creationKey');
+
+            if (1 !== preg_match('/^[0-9a-f]{32}$/D', $key)) {
+                throw $data->error('creationKey', '32 hexadecimal digits are expected');
+            }
+
+            return new SaveKitModelCommand($data->object('model', $this->normalizer->read(...)), $this->employeeId(), $key);
+        });
+
+        // The page goes on as the editor of the model it created.
+        return $answer instanceof KitModel ? $this->saved($answer, $this->editorAccess($answer->id)) : $answer;
+    }
+
+    /**
      * Body: {"lockVersion": 3, "model": {…}}.
      *
      * @AdminSecurity("is_granted('update', request.get('_legacy_controller'))")
      */
     public function saveAction(Request $request, int $id): JsonResponse
     {
-        $model = $this->readModel($request, $id);
+        $answer = $this->readAndSave($request, fn (DataReader $data): SaveKitModelCommand => new SaveKitModelCommand(
+            $data->object('model', fn (DataReader $model): KitModel => $this->normalizer->read($model, $id, 0, $data->int('lockVersion'))),
+            $this->employeeId()
+        ));
 
-        if ($model instanceof JsonResponse) {
-            return $model;
-        }
-
-        try {
-            $saved = ($this->save)(new SaveKitModelCommand($model, $this->employeeId()));
-        } catch (InvalidModelException $e) {
-            return new JsonResponse([
-                'success' => false,
-                'message' => $this->translate('The kit model was not saved: correct the errors shown above.'),
-                'issues' => $this->presenter->issues($e->issues, $model, $this->languageId()),
-            ], Response::HTTP_UNPROCESSABLE_ENTITY);
-        } catch (DomainException|ApplicationException $e) {
-            return new JsonResponse(['success' => false, 'message' => $this->errorMessage($e)], Response::HTTP_CONFLICT);
-        }
-
-        return new JsonResponse([
-            'success' => true,
-            'message' => $this->translate('The kit model was saved.'),
-        ] + $this->presenter->model($saved));
+        return $answer instanceof KitModel ? $this->saved($answer) : $answer;
     }
 
     /**
-     * Same body and same checks as a save, but nothing is written.
+     * Body: {"model": {…}}. Same checks as a save, but nothing is written.
      *
      * @AdminSecurity("is_granted('read', request.get('_legacy_controller'))")
      */
-    public function checkAction(Request $request, int $id): JsonResponse
+    public function checkAction(Request $request): JsonResponse
     {
-        $model = $this->readModel($request, $id);
+        $model = $this->read($request, fn (DataReader $data): KitModel => $data->object('model', $this->normalizer->read(...)));
 
         return $model instanceof JsonResponse ? $model : new JsonResponse([
             'success' => true,
@@ -115,9 +121,50 @@ final class ModelApiController extends FrameworkBundleAdminController
     }
 
     /**
-     * @return KitModel|JsonResponse The answer to send when the body cannot be read
+     * @param callable(DataReader): SaveKitModelCommand $build
+     *
+     * @return KitModel|JsonResponse The answer to send when the model is not saved
      */
-    private function readModel(Request $request, int $id): KitModel|JsonResponse
+    private function readAndSave(Request $request, callable $build): KitModel|JsonResponse
+    {
+        $command = $this->read($request, $build);
+
+        if ($command instanceof JsonResponse) {
+            return $command;
+        }
+
+        try {
+            return ($this->save)($command);
+        } catch (InvalidModelException $e) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => $this->translate('The kit model was not saved: correct the errors shown above.'),
+                'issues' => $this->presenter->issues($e->issues, $command->model, $this->languageId()),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (DomainException|ApplicationException $e) {
+            return new JsonResponse(['success' => false, 'message' => $this->errorMessage($e)], Response::HTTP_CONFLICT);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $more
+     */
+    private function saved(KitModel $model, array $more = []): JsonResponse
+    {
+        return new JsonResponse([
+            'success' => true,
+            'message' => $this->translate('The kit model was saved.'),
+        ] + $this->presenter->model($model) + $more);
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(DataReader): T $build
+     *
+     * @return T|JsonResponse The answer to send when the body cannot be read
+     */
+    private function read(Request $request, callable $build): mixed
     {
         $body = (string) $request->getContent();
 
@@ -126,13 +173,7 @@ final class ModelApiController extends FrameworkBundleAdminController
         }
 
         try {
-            return DataReader::read(
-                json_decode($body, true, 32),
-                fn (DataReader $data): KitModel => $data->object(
-                    'model',
-                    fn (DataReader $model): KitModel => $this->normalizer->read($model, $id, 0, $data->int('lockVersion'))
-                )
-            );
+            return DataReader::read(json_decode($body, true, 32), $build);
         } catch (InvalidModelDataException $e) {
             return $this->failure('The data sent is not valid (%path%). Nothing was saved.', Response::HTTP_BAD_REQUEST, ['%path%' => $e->getMessage()]);
         }

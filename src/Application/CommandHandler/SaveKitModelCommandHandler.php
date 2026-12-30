@@ -42,6 +42,6 @@ final class SaveKitModelCommandHandler
             throw new InvalidModelException($issues);
         }
 
-        return $this->repository->save($command->model, $command->employeeId);
+        return $this->repository->save($command->model, $command->employeeId, $command->creationKey);
     }
 }

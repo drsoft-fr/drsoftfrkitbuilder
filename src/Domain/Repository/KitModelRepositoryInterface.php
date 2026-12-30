@@ -21,16 +21,19 @@ interface KitModelRepositoryInterface
 
     /**
      * Creates the model, or replaces the version that was read, and records a revision.
-     * When nothing changed since the last revision, nothing is written.
+     * When the model is already stored as it is, nothing is written: a save sent again after a lost
+     * answer succeeds.
      *
      * @param int|null $employeeId Author of the revision
+     * @param string|null $creationKey Names one creation, for a model without ID: sent again with the
+     *                                 same key, it saves the model already created, not a second one
      *
      * @return KitModel With its new identity, revision and lock version
      *
      * @throws ModelChangedException When the model is no longer the one that was read
      * @throws ModelBusyException When another save got in the way
      */
-    public function save(KitModel $model, ?int $employeeId): KitModel;
+    public function save(KitModel $model, ?int $employeeId, ?string $creationKey = null): KitModel;
 
     /**
      * Deletes the model with its revisions, even when its stored data is damaged.

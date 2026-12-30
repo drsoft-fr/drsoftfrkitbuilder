@@ -6,9 +6,11 @@ CREATE TABLE IF NOT EXISTS `_DB_PREFIX_drsoft_fr_kit_builder_model`
     `settings`    LONGTEXT            NOT NULL,
     `active`      TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
     `lock_version` INT(10) UNSIGNED   NOT NULL DEFAULT 0,
+    `creation_key` CHAR(32) CHARACTER SET ascii DEFAULT NULL,
     `date_add`    DATETIME            NOT NULL,
     `date_upd`    DATETIME            NOT NULL,
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uniq_dfkb_m_creation_key` (`creation_key`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
 

@@ -9,6 +9,8 @@ use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Line;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\ModelSettings;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Option;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\Parameter;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\PriceRounding;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\ReferencePattern;
 
 /**
  * Reusable set of rules (specification §5). It may be incomplete or wrong while it is being
@@ -39,6 +41,14 @@ final class KitModel
         public readonly int $revision = 0,
         public readonly int $lockVersion = 0
     ) {
+    }
+
+    /**
+     * Starting point of a new model.
+     */
+    public static function blank(): self
+    {
+        return new self('', [], [], [], [], new ModelSettings(new ReferencePattern(''), PriceRounding::none()));
     }
 
     /**

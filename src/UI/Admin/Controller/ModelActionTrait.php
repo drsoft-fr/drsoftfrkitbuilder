@@ -44,6 +44,29 @@ trait ModelActionTrait
         });
     }
 
+    /**
+     * What the editor needs to know about the page: its permission and its addresses.
+     *
+     * @param int|null $id Null for a new model
+     *
+     * @return array{readOnly: bool, urls: array<string, string>}
+     */
+    private function editorAccess(?int $id): array
+    {
+        $route = 'admin_drsoft_fr_kit_builder_model_';
+
+        return [
+            'readOnly' => !$this->isGranted(null === $id ? 'create' : 'update', ModelController::TAB_CLASS_NAME),
+            'urls' => [
+                'index' => $this->generateUrl($route . 'index'),
+                'page' => null === $id ? $this->generateUrl($route . 'new') : $this->generateUrl($route . 'edit', ['id' => $id]),
+                'save' => null === $id ? $this->generateUrl($route . 'create') : $this->generateUrl($route . 'save', ['id' => $id]),
+                'check' => $this->generateUrl($route . 'check'),
+                'products' => $this->generateUrl($route . 'products'),
+            ],
+        ];
+    }
+
     private function languageId(): int
     {
         return (int) Context::getContext()->language->id;

@@ -7,6 +7,7 @@ namespace DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\RetryableException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
@@ -43,14 +44,25 @@ final class KitModelRepository implements KitModelRepositoryInterface
         }
     }
 
-    public function save(KitModel $model, ?int $employeeId): KitModel
+    public function save(KitModel $model, ?int $employeeId, ?string $creationKey = null): KitModel
     {
         $data = $this->normalizer->normalize($model);
+        $write = fn (): KitModel => null === $model->id
+            ? $this->createOnce($model, $data, $employeeId, $creationKey)
+            : $this->replace($model, $model->id, $data, $employeeId);
 
         try {
-            return $this->connection->transactional(fn (): KitModel => null === $model->id
-                ? $this->create($model, $data, $employeeId)
-                : $this->replace($model, $model->id, $data, $employeeId));
+            try {
+                return $this->connection->transactional($write);
+            } catch (UniqueConstraintViolationException $e) {
+                if (null !== $model->id || null === $creationKey) {
+                    throw $e;
+                }
+
+                // The same creation arrived twice at the same moment, and the other one won: its model
+                // can be read now. Any other duplicate gives the same error again.
+                return $this->connection->transactional($write);
+            }
         } catch (RetryableException $e) {
             // Deadlock or lock timeout: the database undid the whole transaction.
             throw ModelBusyException::because($e);
@@ -88,10 +100,30 @@ final class KitModelRepository implements KitModelRepositoryInterface
     /**
      * @param array<string, mixed> $data
      */
-    private function create(KitModel $model, array $data, ?int $employeeId): KitModel
+    private function createOnce(KitModel $model, array $data, ?int $employeeId, ?string $creationKey): KitModel
+    {
+        $id = null === $creationKey ? false : $this->connection->fetchOne(
+            sprintf('SELECT id FROM %s WHERE creation_key = ?', $this->table(TableNames::MODEL)),
+            [$creationKey]
+        );
+
+        // Already created: the user did not see it, and may have changed something since. Refused, like
+        // any other save, when somebody else changed the model in the meantime.
+        return false === $id
+            ? $this->create($model, $data, $employeeId, $creationKey)
+            : $this->replace($model, (int) $id, $data, $employeeId);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function create(KitModel $model, array $data, ?int $employeeId, ?string $creationKey): KitModel
     {
         $now = date('Y-m-d H:i:s');
-        $this->connection->insert($this->table(TableNames::MODEL), $this->modelRow($data, $now) + ['date_add' => $now]);
+        $this->connection->insert(
+            $this->table(TableNames::MODEL),
+            $this->modelRow($data, $now) + ['creation_key' => $creationKey, 'date_add' => $now]
+        );
         $id = (int) $this->connection->lastInsertId();
         // No DELETE here: on missing rows, it would lock the place where other models are inserted.
         $this->insertChildren($id, $data);
@@ -114,13 +146,10 @@ final class KitModelRepository implements KitModelRepositoryInterface
 
         $revision = false === $last ? 0 : (int) $last['revision'];
 
-        // A new revision would mark the kits "to resync" for nothing.
-        if (
-            false !== $last
-            && (int) $last['lock_version'] === $model->lockVersion
-            && $last['snapshot'] === $this->encode($data)
-        ) {
-            return $model->savedAs($id, $revision, $model->lockVersion);
+        // A new revision would mark the kits "to resync" for nothing. The version that was read does not
+        // matter here: the answer to a first try may have been lost.
+        if (false !== $last && $last['snapshot'] === $this->encode($data)) {
+            return $model->savedAs($id, $revision, (int) $last['lock_version']);
         }
 
         $now = date('Y-m-d H:i:s');

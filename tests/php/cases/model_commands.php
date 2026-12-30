@@ -48,8 +48,11 @@ $repository = new class() implements KitModelRepositoryInterface {
         return new DeletedModel($id, 'Deleted', 1);
     }
 
-    public function save(KitModel $model, ?int $employeeId): KitModel
+    public ?string $creationKey = null;
+
+    public function save(KitModel $model, ?int $employeeId, ?string $creationKey = null): KitModel
     {
+        $this->creationKey = $creationKey;
         ++$this->saves;
         $this->lastSaved = $model;
 
@@ -139,6 +142,8 @@ $products->existing = [200 => ['active' => false, 'combinationIds' => []]] + $al
 $check($found($data) === [['warning', 'component_disabled', ['line' => 'posts', 'product' => 200]]], 'A disabled product is a warning.');
 $save(new SaveKitModelCommand($normalizer->denormalize($data)));
 $check($repository->saves === 2, 'A warning does not prevent the save.');
+$save(new SaveKitModelCommand($normalizer->denormalize($data), 5, 'key'));
+$check($repository->creationKey === 'key', 'The creation key reaches the repository.');
 $products->existing = $allProducts;
 $repository->saves = 1;
 

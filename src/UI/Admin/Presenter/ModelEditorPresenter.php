@@ -66,6 +66,7 @@ final class ModelEditorPresenter
         'Multiplied by',
         'Name',
         'Name of the new line',
+        'New kit model',
         'No line yet. A line is a component of the kit, such as the posts, with its quantity.',
         'No parameter yet. A parameter is a number that each kit can change, such as a length.',
         'No product yet: the quantity is computed, but a kit that needs this line cannot be published.',
@@ -73,6 +74,7 @@ final class ModelEditorPresenter
         'No rounding',
         'Numbers, + - * / and parentheses, codes of the parameters, line(code) for the quantity of another line, and the functions ceil, floor, round, min, max.',
         'Only the first %count% products are shown: type more letters.',
+        'Once signed in, open this kit model in the new tab, or the page that creates one if it was never saved: this page can then save again.',
         'Options',
         'Parameter',
         'Parameter ÷ parameter, rounded up',
@@ -91,9 +93,10 @@ final class ModelEditorPresenter
         'Save',
         'Searching…',
         'Settings',
+        'Sign in again in a new tab',
         'The combinations of the product could not be read: choose the product again.',
         'The search failed: try again.',
-        'The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.',
+        'The server did not answer as expected and nothing confirms the save. Keep this page open: your changes are still here. Try to save again, or sign in again if your session has expired.',
         'This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.',
         'To a step',
         'To the cent',
@@ -105,6 +108,7 @@ final class ModelEditorPresenter
         'Values are in the order shown here; the code is used in the references.',
         'Whole number, 0 or more.',
         'You can view this kit model, but not change it.',
+        'Your session is active again: you can save.',
     ];
 
     public function __construct(

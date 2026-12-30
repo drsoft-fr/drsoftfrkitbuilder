@@ -73,6 +73,11 @@ export function suggestLineCode(label, used) {
   return freeCode(base, '_', used)
 }
 
+/**
+ * Message of an editor to the one that opened it, see index.js.
+ */
+export const SESSION_MESSAGE = 'drsoft-fr-kit-builder-session'
+
 const keys = new WeakMap()
 let lastKey = 0
 

@@ -122,8 +122,11 @@ as JSON comes with phase 3.
         lost; correcting an invalid line code repairs the formulas; a search by ID or by reference
         shows the exact product first; the keyboard focus follows a moved or deleted row; JavaScript
         tests (`npm test`); no file of an older build in the archive; zod removed (never used).
-  - [ ] **4b. Creation**: "Create" button, a creation sent twice must not create two models; expired
-        session: once signed in again, opening the model in another tab unlocks the first one.
+  - [x] **4b. Creation**: "Create" button, a creation sent twice must not create two models; expired
+        session: once signed in again, opening the model in another tab unlocks the first one. *(Used in
+        the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-30, with real sign-outs. The tab must be
+        opened by the button of the message. After signing in, 9.2.2 comes back to the page; 8.x shows
+        its home page, and the user opens the model again.)*
   - [ ] **4c. Tables and mapping**: product chosen by the values of one or more options, choice of the
         component combination (shared group, mapped option, fixed attribute). Changing the code of a
         parameter must update the formulas and the reference pattern, like the code of a line.
@@ -136,10 +139,7 @@ as JSON comes with phase 3.
       *(Refused when multistore is enabled; nothing written when nothing changed.)*
 - [x] Editor tabs Options, Parameters, Settings, for an existing model: page, save request, problems
       shown by tab, read-only page without the right to update. *(Used in the back office of
-      8.1.7, 8.2.7 and 9.2.2 on 2026-12-29; the read-only page on 8.2.7 only. After an expired
-      session, 9.2.2 refuses the open page even once signed in again (new URL token): the message
-      says to open the model again. "Create" comes with the Lines tab: a model without an active
-      line cannot be saved.)*
+      8.1.7, 8.2.7 and 9.2.2 on 2026-12-29; the read-only page on 8.2.7 only.)*
 - [x] Menu entry for employees who are not super administrators: PrestaShop copies a parent tab as
       `…_MTR` when it gets its first child, and its menu cannot read permissions of a name with an
       underscore. *(The three tabs are now side by side, two of them hidden. No copy after a new
