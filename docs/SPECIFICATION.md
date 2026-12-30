@@ -174,7 +174,7 @@ A line says which component to use. Resolver types:
 | Type | Use |
 |---|---|
 | Fixed | Always the same product (and optionally a fixed combination) |
-| Table | A table keyed by the values of one or more options (e.g. Height, or Height + Fixing) → product (and optionally combination). The editor shows it as a grid the administrator fills in |
+| Table | A table keyed by the values of one or more options (e.g. Height, or Height + Fixing) → product (and optionally combination). The editor shows one row for each case, empty ones included. Deleting an option or a value from the model removes its rows, after a confirmation that counts the products lost; rows that become the same one keep their product when they agree |
 | None | Placeholder line (lets an administrator prepare a line before its products exist): its quantity is computed, so other formulas can read it, but it has no component, so it blocks the publish wherever its quantity is not 0. To prepare a line without blocking the kit, disable it |
 
 A table cell may be left empty only if the line's condition excludes that case or its quantity is
@@ -221,7 +221,8 @@ Each line has a quantity formula. The formula language is the module's own, smal
 
 Codes: parameters and lines use letters, digits and `_`, and do not start with a digit; option value
 codes also accept `.` and `-`. Codes are unique without regard to case, like the database keys.
-A parameter cannot have the name of a function.
+A parameter cannot have the name of a function. The editor carries a new code into the formulas and
+the reference pattern; while that code is not valid or is used twice, they keep the old one.
 
 The editor offers a simple builder for the common cases ("fixed number", "other line × n + m",
 "parameter ÷ parameter, rounded up") and an advanced text field, with live validation.

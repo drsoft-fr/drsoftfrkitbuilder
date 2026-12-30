@@ -78,6 +78,11 @@ export function suggestLineCode(label, used) {
  */
 export const SESSION_MESSAGE = 'drsoft-fr-kit-builder-session'
 
+export const describeProduct = ({ name, reference, active }, $t) =>
+  [name, reference && `(${reference})`, !active && `– ${$t('disabled')}`]
+    .filter(Boolean)
+    .join(' ')
+
 const keys = new WeakMap()
 let lastKey = 0
 

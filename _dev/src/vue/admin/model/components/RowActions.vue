@@ -8,6 +8,8 @@ const props = defineProps({
   index: { type: Number, required: true },
   // Read by screen readers, to tell the rows apart.
   name: { type: String, required: true },
+  // Can refuse the deletion.
+  beforeDelete: { type: Function, default: () => true },
 })
 const emit = defineEmits(['deleted'])
 const $t = inject('$t')
@@ -29,6 +31,10 @@ const moveBy = async (step) => {
 }
 
 const remove = async () => {
+  if (!(await props.beforeDelete())) {
+    return
+  }
+
   const row = root.value.closest('tr, .kit-editor-option')
   const panel = row.closest('[role=tabpanel]')
   const next = [row.nextElementSibling, row.previousElementSibling].find(

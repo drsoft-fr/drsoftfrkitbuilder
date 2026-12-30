@@ -1,9 +1,11 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import { changeTable, toFixed, toTable } from '@/js/admin/model/form/table.js'
 import ProductField from '@/vue/admin/model/components/ProductField.vue'
 import QuantityField from '@/vue/admin/model/components/QuantityField.vue'
 import RowActions from '@/vue/admin/model/components/RowActions.vue'
+import TableField from '@/vue/admin/model/components/TableField.vue'
 import ToggleField from '@/vue/admin/model/components/ToggleField.vue'
 
 const props = defineProps({
@@ -19,6 +21,25 @@ const name = computed(() => props.line.label || props.line.code)
 const issues = computed(() =>
   store.issues.filter((issue) => issue.line === props.line.code),
 )
+
+// A product already chosen goes to every row of the table; back from the table, it stays when every row
+// has the same one.
+const changeForm = async (event) => {
+  const { line } = props
+
+  if (event.target.value === 'table') {
+    line.resolver = toTable(line.resolver)
+    return
+  }
+
+  const { table, lost } = changeTable(line.resolver, [], store.model.options)
+
+  if (await store.confirmLoss(lost ? [{ line, lost }] : [], $t)) {
+    line.resolver = toFixed(table)
+  } else {
+    event.target.value = 'table'
+  }
+}
 
 const changeCode = (event) => {
   store.renameLine(props.line, event.target.value.trim())
@@ -63,12 +84,24 @@ const changeCode = (event) => {
       v-model="line.active"
       :label="$t('Active')"
     />
-    <ProductField
-      v-if="line.resolver.type !== 'table'"
-      :id="`${id}-combination`"
-      v-model="line.resolver"
+    <div class="form-group kit-editor-add">
+      <label :for="`${id}-form`">{{ $t('Product') }}</label>
+      <select
+        :id="`${id}-form`"
+        class="custom-select"
+        :value="line.resolver.type === 'table' ? 'table' : 'fixed'"
+        @change="changeForm"
+      >
+        <option value="fixed">{{ $t('Always the same product') }}</option>
+        <option value="table">{{ $t('By the options of the kit') }}</option>
+      </select>
+    </div>
+    <TableField
+      v-if="line.resolver.type === 'table'"
+      :line="line"
       :name="name"
     />
+    <ProductField v-else v-model="line.resolver" :name="name" />
     <QuantityField
       :id="`${id}-formula`"
       v-model="line.quantityFormula"
@@ -76,15 +109,10 @@ const changeCode = (event) => {
     />
 
     <!-- Until these rules have their own fields. -->
-    <p
-      v-if="
-        line.resolver.type === 'table' || line.condition || line.mapping.length
-      "
-      class="text-muted"
-    >
+    <p v-if="line.condition || line.mapping.length" class="text-muted">
       {{
         $t(
-          'This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.',
+          'This line has other rules (combination or condition) that this page does not show yet. They are kept as they are.',
         )
       }}
     </p>

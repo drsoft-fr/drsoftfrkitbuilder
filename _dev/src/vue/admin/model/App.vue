@@ -16,6 +16,7 @@ import LineList from '@/vue/admin/model/components/LineList.vue'
 import ParameterList from '@/vue/admin/model/components/ParameterList.vue'
 import ModelSettings from '@/vue/admin/model/components/ModelSettings.vue'
 import ToggleField from '@/vue/admin/model/components/ToggleField.vue'
+import ConfirmDialog from '@/vue/admin/model/components/ConfirmDialog.vue'
 
 const $t = inject('$t')
 const store = useModelStore()
@@ -210,11 +211,7 @@ onBeforeUnmount(() => {
     <!-- Stays on the screen: the lines of a model make a long page. -->
     <div v-if="!store.readOnly" class="kit-editor-footer">
       <div role="status">
-        <div
-          v-if="message"
-          class="alert"
-          :class="alerts[message.severity]"
-        >
+        <div v-if="message" class="alert" :class="alerts[message.severity]">
           <p class="alert-text">{{ message.text }}</p>
           <template v-if="message.signIn">
             <p class="alert-text">
@@ -249,4 +246,5 @@ onBeforeUnmount(() => {
       </button>
     </div>
   </form>
+  <ConfirmDialog />
 </template>

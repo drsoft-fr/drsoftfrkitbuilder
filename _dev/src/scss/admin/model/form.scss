@@ -92,6 +92,10 @@
     }
   }
 
+  .kit-editor-add label {
+    margin: 0;
+  }
+
   .kit-editor-add .kit-editor-short {
     width: 5rem;
   }
@@ -147,6 +151,16 @@
     }
   }
 
+  .kit-editor-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kit-editor-table .custom-select {
+    min-width: 12rem;
+  }
+
   .kit-editor-toggle {
     flex: none;
     width: 2.5rem;
@@ -181,7 +195,39 @@
   }
 }
 
-// Outside the editor: the open list is at the end of the page.
+// Outside the editor: these are at the end of the page.
+.kit-editor-overlay {
+  position: fixed;
+  // Above the menu of the back office (1090).
+  z-index: 1100;
+  inset: 0;
+  background: rgb(0 0 0 / 50%);
+}
+
+.kit-editor-dialog {
+  position: fixed;
+  z-index: 1101;
+  top: 50%;
+  left: 50%;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: #fff;
+  transform: translate(-50%, -50%);
+
+  h3 {
+    font-weight: 700;
+  }
+}
+
+.kit-editor-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
 .kit-editor-choices {
   z-index: 1050;
   width: max-content;

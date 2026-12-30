@@ -1,6 +1,13 @@
+import { nextTick } from 'vue'
 import { defineStore } from 'pinia'
+import {
+  changeParameterCode,
+  renameInFormula,
+  renameInReference,
+} from '@/js/admin/model/form/parameters.js'
 import { renameLine } from '@/js/admin/model/form/quantity.js'
-import { readDecimal } from '@/js/admin/model/form/utils.js'
+import { changeTable, toFixed } from '@/js/admin/model/form/table.js'
+import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
 
 const isError = (issue) => issue.severity === 'error'
 // The place names the line by its label, which can change while the problem stays.
@@ -23,6 +30,10 @@ const send = (url, body) =>
     },
     body: JSON.stringify(body),
   })
+
+// Codes that the formulas read, for the parameters whose current code cannot be used yet.
+const formulaCodes = new WeakMap()
+let answerQuestion = null
 
 /**
  * `model` has the JSON form of KitModelNormalizer (PHP) and is sent back whole, with the parts that
@@ -56,6 +67,8 @@ export const useModelStore = defineStore('model', {
     // corrected ones leave the list; new ones do not enter it, the page would move while typing.
     listed: [],
     listNext: true,
+    // Text of the question that ConfirmDialog asks, null when there is none.
+    question: null,
     // Number of the last check asked: an older one can answer later.
     checks: 0,
   }),
@@ -129,6 +142,12 @@ export const useModelStore = defineStore('model', {
       )
     },
 
+    productName(id, $t) {
+      return this.products[id]
+        ? describeProduct(this.products[id], $t)
+        : `#${id}`
+    },
+
     /**
      * @param {{search?: string, id?: number}} query
      *
@@ -198,6 +217,97 @@ export const useModelStore = defineStore('model', {
           other.quantityFormula = renameLine(other.quantityFormula, old, code)
         })
       }
+    },
+
+    /**
+     * Changes the code of a parameter, and the formulas and references that read it.
+     */
+    renameParameter(parameter, code) {
+      if (code === '' || code === parameter.code) {
+        return
+      }
+
+      const { lines, parameters, settings } = this.model
+      const codes = changeParameterCode(
+        parameters,
+        parameter,
+        code,
+        formulaCodes,
+      )
+
+      lines.forEach((line) => {
+        line.quantityFormula = renameInFormula(line.quantityFormula, codes)
+      })
+      settings.referencePattern = renameInReference(
+        settings.referencePattern,
+        codes,
+      )
+    },
+
+    /**
+     * Prepares the component tables for the options that the model is about to have: an option or a
+     * value is deleted. Asks first when products would be lost.
+     *
+     * @return {Promise<boolean>} False when the user cancels: nothing has changed
+     */
+    async prepareTables(options, $t) {
+      const changes = this.model.lines
+        .filter((line) => line.resolver.attributeGroupIds?.length)
+        .map((line) => ({
+          line,
+          ...changeTable(
+            line.resolver,
+            line.resolver.attributeGroupIds,
+            options,
+          ),
+        }))
+
+      if (
+        !(await this.confirmLoss(
+          changes.filter((change) => change.lost > 0),
+          $t,
+        ))
+      ) {
+        return false
+      }
+
+      changes.forEach(({ line, table }) => {
+        line.resolver = table.attributeGroupIds.length ? table : toFixed(table)
+      })
+
+      return true
+    },
+
+    /**
+     * @param {{line: Object, lost: number}[]} changes Lines whose table loses products
+     */
+    async confirmLoss(changes, $t) {
+      if (!changes.length) {
+        return true
+      }
+
+      this.question = $t(
+        'Table rows whose product will be removed: %count%. Lines: %lines%.',
+        {
+          count: changes.reduce((count, change) => count + change.lost, 0),
+          lines: changes.map(({ line }) => line.label || line.code).join(', '),
+        },
+      )
+
+      const confirmed = await new Promise((resolve) => {
+        answerQuestion = resolve
+      })
+
+      // Once the dialog is closed, the focus can move again.
+      await nextTick()
+
+      return confirmed
+    },
+
+    answer(confirmed) {
+      this.question = null
+      answerQuestion?.(confirmed)
+      answerQuestion = null
     },
 
     /**

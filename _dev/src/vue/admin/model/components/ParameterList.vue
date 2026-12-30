@@ -7,6 +7,12 @@ import RowActions from '@/vue/admin/model/components/RowActions.vue'
 const $t = inject('$t')
 const store = useModelStore()
 
+const changeCode = (parameter, event) => {
+  store.renameParameter(parameter, event.target.value.trim())
+  // An empty code is not accepted: the field shows the old one again.
+  event.target.value = parameter.code
+}
+
 const add = () => {
   store.model.parameters.push({
     code: '',
@@ -44,11 +50,12 @@ const add = () => {
         >
           <td>
             <input
-              v-model.trim="parameter.code"
+              :value="parameter.code"
               type="text"
               class="form-control"
               maxlength="64"
               :aria-label="$t('Code')"
+              @change="changeCode(parameter, $event)"
             />
           </td>
           <td>

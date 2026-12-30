@@ -127,9 +127,12 @@ as JSON comes with phase 3.
         the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-30, with real sign-outs. The tab must be
         opened by the button of the message. After signing in, 9.2.2 comes back to the page; 8.x shows
         its home page, and the user opens the model again.)*
-  - [ ] **4c. Tables and mapping**: product chosen by the values of one or more options, choice of the
-        component combination (shared group, mapped option, fixed attribute). Changing the code of a
-        parameter must update the formulas and the reference pattern, like the code of a line.
+  - [x] **4c-1. Component tables**: product chosen by the values of one or more options, one row for
+        each case (500 at most on the page); a question before a deleted option or value removes
+        products; changing the code of a parameter updates the formulas and the reference pattern.
+        *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-30.)*
+  - [ ] **4c-2. Mapping**: choice of the component combination (shared group, mapped option, fixed
+        attribute). The deletion of an option or a value must clean the mapping too.
   - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
         tab.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

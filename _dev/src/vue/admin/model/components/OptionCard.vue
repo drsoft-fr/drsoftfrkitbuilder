@@ -36,6 +36,23 @@ const keepDefault = () => {
   }
 }
 
+// The component tables lose the rows of what is deleted.
+const beforeDelete = () =>
+  store.prepareTables(
+    store.model.options.filter((option) => option !== props.option),
+    $t,
+  )
+
+const beforeDeleteValue = (value) =>
+  store.prepareTables(
+    store.model.options.map((option) =>
+      option === props.option
+        ? { ...option, values: option.values.filter((one) => one !== value) }
+        : option,
+    ),
+    $t,
+  )
+
 const add = (attributes) => {
   attributes.forEach((attribute) => {
     props.option.values.push({
@@ -54,7 +71,12 @@ const add = (attributes) => {
   <section class="kit-editor-option">
     <header>
       <h3>{{ name }}</h3>
-      <RowActions :list="store.model.options" :index="index" :name="name" />
+      <RowActions
+        :list="store.model.options"
+        :index="index"
+        :name="name"
+        :before-delete="beforeDelete"
+      />
     </header>
 
     <div v-if="option.values.length" class="table-responsive">
@@ -93,6 +115,7 @@ const add = (attributes) => {
                 :list="option.values"
                 :index="row"
                 :name="attributeName(value)"
+                :before-delete="() => beforeDeleteValue(value)"
                 @deleted="keepDefault"
               />
             </td>

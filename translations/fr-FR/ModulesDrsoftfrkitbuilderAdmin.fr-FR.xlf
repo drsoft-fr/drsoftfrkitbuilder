@@ -722,9 +722,9 @@
         <source>Code used in the formulas</source>
         <target>Code utilisé dans les formules</target>
       </trans-unit>
-      <trans-unit id="062544aa4f5bd3b2b26ea37a347be78b">
-        <source>This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.</source>
-        <target>Cette ligne a d’autres règles (tableau de composants, déclinaison ou condition) que cette page n’affiche pas encore. Elles sont conservées telles quelles.</target>
+      <trans-unit id="7c6c08cb5e2e1f6012bae416aa9f2041">
+        <source>This line has other rules (combination or condition) that this page does not show yet. They are kept as they are.</source>
+        <target>Cette ligne a d’autres règles (déclinaison ou condition) que cette page n’affiche pas encore. Elles sont conservées telles quelles.</target>
       </trans-unit>
       <trans-unit id="fc0992111719808061afb4def590c9de">
         <source>No line yet. A line is a component of the kit, such as the posts, with its quantity.</source>
@@ -757,6 +757,54 @@
       <trans-unit id="b884c8b7e09198d0979f5c5f7bdd5c35">
         <source>Only the first %count% products are shown: type more letters.</source>
         <target>Seuls les %count% premiers produits sont affichés : tapez plus de lettres.</target>
+      </trans-unit>
+      <trans-unit id="9a03bb1881aeb58a92bbf869d4598605">
+        <source>Always the same product</source>
+        <target>Toujours le même produit</target>
+      </trans-unit>
+      <trans-unit id="38d08995cca289f1eba5d738d3326f97">
+        <source>By the options of the kit</source>
+        <target>Selon les options du kit</target>
+      </trans-unit>
+      <trans-unit id="ea4788705e6873b424c65e91c2846b19">
+        <source>Cancel</source>
+        <target>Annuler</target>
+      </trans-unit>
+      <trans-unit id="d9b8cb5893ce1c91a8deaab50c5f4319">
+        <source>Copy to the empty rows</source>
+        <target>Copier dans les rangées vides</target>
+      </trans-unit>
+      <trans-unit id="9e76a6851f1f56e65da9a62e21bfb6e7">
+        <source>Every row has a product.</source>
+        <target>Chaque rangée a un produit.</target>
+      </trans-unit>
+      <trans-unit id="06c3f9e4a8f104430c344b882e3724f2">
+        <source>Options that change the product</source>
+        <target>Options qui changent le produit</target>
+      </trans-unit>
+      <trans-unit id="1063e38cb53d94d386f21227fcd84717">
+        <source>Remove</source>
+        <target>Retirer</target>
+      </trans-unit>
+      <trans-unit id="6a865436b9b2658696a739a3f37a9cd8">
+        <source>Remove these products?</source>
+        <target>Retirer ces produits ?</target>
+      </trans-unit>
+      <trans-unit id="124559e6959c2cfc3b839d9f5b0df512">
+        <source>Rows without product: %empty% of %count%. A row can stay empty only when the kit does not need this line in that case.</source>
+        <target>Rangées sans produit : %empty% sur %count%. Une rangée peut rester vide seulement si le kit n’a pas besoin de cette ligne dans ce cas.</target>
+      </trans-unit>
+      <trans-unit id="cad7378974e9ea64e5f737c1f11d8e23">
+        <source>Table rows whose product will be removed: %count%. Lines: %lines%.</source>
+        <target>Rangées de tableau dont le produit sera retiré : %count%. Lignes : %lines%.</target>
+      </trans-unit>
+      <trans-unit id="7b155947385b665844e9fba38b25c721">
+        <source>These options give %count% rows, and this page shows %max% at most: untick an option.</source>
+        <target>Ces options donnent %count% rangées et cette page en affiche %max% au plus : décochez une option.</target>
+      </trans-unit>
+      <trans-unit id="d3cf6ca3909ba5036c15b89018dad80d">
+        <source>Tick at least one option.</source>
+        <target>Cochez au moins une option.</target>
       </trans-unit>
     </body>
   </file>
