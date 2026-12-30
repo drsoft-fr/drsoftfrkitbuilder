@@ -24,6 +24,11 @@ final class MappedOption implements MappingRule
         return $this->componentGroupId;
     }
 
+    public function componentAttributeIds(): array
+    {
+        return array_values(array_unique($this->attributeIds));
+    }
+
     public function attributeIdFor(OptionSet $optionSet): ?int
     {
         return $this->attributeIds[$optionSet->attributeId($this->optionGroupId)] ?? null;

@@ -44,16 +44,18 @@ final class AttributeRepository implements AttributeCheckerInterface
     }
 
     /**
-     * All the groups with their attributes, in the order of the shop.
+     * All the groups with their attributes, in the order of the shop. They have their public name, with
+     * the internal one when several groups have the same.
      *
      * @return array<int, array{id: int, name: string, attributes: array<int, array{id: int, name: string}>}>
      */
     public function groups(int $languageId): array
     {
         $groups = [];
+        $internalNames = [];
 
         foreach ($this->connection->fetchAllAssociative(sprintf(
-            'SELECT g.id_attribute_group, gl.name AS group_name, a.id_attribute, al.name AS attribute_name'
+            'SELECT g.id_attribute_group, gl.public_name, gl.name AS internal_name, a.id_attribute, al.name AS attribute_name'
             . ' FROM %1$sattribute_group g'
             . ' LEFT JOIN %1$sattribute_group_lang gl ON gl.id_attribute_group = g.id_attribute_group AND gl.id_lang = ?'
             . ' LEFT JOIN %1$sattribute a ON a.id_attribute_group = g.id_attribute_group'
@@ -62,7 +64,12 @@ final class AttributeRepository implements AttributeCheckerInterface
             $this->databasePrefix
         ), [$languageId, $languageId]) as $row) {
             $id = (int) $row['id_attribute_group'];
-            $groups[$id] ??= ['id' => $id, 'name' => $this->name($row['group_name'], $id), 'attributes' => []];
+            $internalNames[$id] = (string) $row['internal_name'];
+            $groups[$id] ??= [
+                'id' => $id,
+                'name' => $this->name('' === (string) $row['public_name'] ? $row['internal_name'] : $row['public_name'], $id),
+                'attributes' => [],
+            ];
 
             if (null !== $row['id_attribute']) {
                 $attributeId = (int) $row['id_attribute'];
@@ -70,7 +77,17 @@ final class AttributeRepository implements AttributeCheckerInterface
             }
         }
 
-        return array_values($groups);
+        $uses = array_count_values(array_map(static fn (array $group): string => mb_strtolower($group['name']), $groups));
+
+        return array_values(array_map(static function (array $group) use ($uses, $internalNames): array {
+            $internalName = $internalNames[$group['id']];
+
+            if ($uses[mb_strtolower($group['name'])] > 1 && !in_array($internalName, ['', $group['name']], true)) {
+                $group['name'] .= " ($internalName)";
+            }
+
+            return $group;
+        }, $groups));
     }
 
     /**

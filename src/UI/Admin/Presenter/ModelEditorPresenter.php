@@ -25,6 +25,7 @@ final class ModelEditorPresenter
      */
     public const TEXTS = [
         '%value% (not in the products)',
+        'A product of this line could not be read: this choice cannot be checked.',
         'Active',
         'Add a line',
         'Add a parameter',
@@ -68,7 +69,7 @@ final class ModelEditorPresenter
         'How the quantity is computed',
         'Insert:',
         'Kit quantity when no component tracks its stock',
-        'Kit values that the products do not have: %values%.',
+        'Kit values for which a product has no combination: %values%.',
         'Kit values without a match: %empty% of %count%. A match can be missing only when the kit does not need this line in that case.',
         'Label',
         'Leave the pattern empty to keep the references as they are.',
@@ -104,6 +105,7 @@ final class ModelEditorPresenter
         'Positive decimal number, for example 0.05.',
         'Product',
         'Product reference',
+        'Products that do not have this value: %products%.',
         'Quantity',
         'Reference pattern',
         'Remove',
@@ -124,6 +126,7 @@ final class ModelEditorPresenter
         'The search failed: try again.',
         'The server did not answer as expected and nothing confirms the save. Keep this page open: your changes are still here. Try to save again, or sign in again if your session has expired.',
         'These options give %count% rows, and this page shows %max% at most: untick an option.',
+        'This choice is not used: the combinations of this line are imposed.',
         'This line has a condition that this page does not show yet. It is kept as it is.',
         'Tick at least one option.',
         'To a step',
@@ -226,6 +229,10 @@ final class ModelEditorPresenter
                 $context['option'] = $options[$context['option']] ?? '#' . $context['option'];
             }
 
+            if (isset($context['component_group'])) {
+                $context['component_group'] = $options[$context['component_group']] ?? '#' . $context['component_group'];
+            }
+
             if (isset($context['attribute'])) {
                 $context['attribute'] = $values[$context['attribute']] ?? '#' . $context['attribute'];
             }
@@ -293,6 +300,7 @@ final class ModelEditorPresenter
             IssueCode::MissingAttribute->value => 'This value no longer exists in the shop: delete it.',
             IssueCode::ComponentNotFound->value => 'The product #%product% no longer exists in the shop: choose another one.',
             IssueCode::ComponentCombinationNotFound->value => 'The combination #%combination% of the product #%product% no longer exists in the shop: choose another one.',
+            IssueCode::ComponentAttributeNotFound->value => 'The value "%attribute%" does not exist in the shop for the attribute "%component_group%": change this choice.',
             IssueCode::ComponentDisabled->value => 'The product #%product% is disabled in the shop: a kit that needs it cannot be published.',
             FormulaError::Empty->value => 'The quantity is missing or incomplete.',
             FormulaError::TooLong->value => 'The formula is too long.',

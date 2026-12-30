@@ -98,3 +98,15 @@ export function itemKey(item) {
 
   return keys.get(raw)
 }
+
+const lineName = (line) => line.label || line.code
+
+/**
+ * Names of these lines. The code is added when another line of the model has the same label.
+ */
+export const lineNames = (lines, all) =>
+  lines.map((line) =>
+    all.some((other) => other !== line && lineName(other) === lineName(line))
+      ? `${lineName(line)} (${line.code})`
+      : lineName(line),
+  )

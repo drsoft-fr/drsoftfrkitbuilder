@@ -140,6 +140,9 @@ as JSON comes with phase 3.
         option, filled in when the names are the same. The deletion of an option or a value cleans the
         mapping too, after a confirmation. *(Used in the back office of 8.1.7 and 9.2.2 on 2026-12-30;
         read only, without a save, on 8.2.7.)*
+  - [x] Review fixes of 4c-2: the missing combinations are found row by row; the reason why a choice is
+        not used is given; the attributes of the components must exist in the shop, like the products;
+        the editor shows the public names of the attributes.
   - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
         tab.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

@@ -11,7 +11,11 @@ import {
 } from '@/js/admin/model/form/codes.js'
 import { changeMappings } from '@/js/admin/model/form/mapping.js'
 import { changeTables } from '@/js/admin/model/form/table.js'
-import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
+import {
+  describeProduct,
+  lineNames,
+  readDecimal,
+} from '@/js/admin/model/form/utils.js'
 
 const isError = (issue) => issue.severity === 'error'
 // The place names the line by its label, which can change while the problem stays.
@@ -292,7 +296,7 @@ export const useModelStore = defineStore('model', {
       const lines = new Set(
         [...tables, ...mappings]
           .filter((change) => change.lost > 0)
-          .map(({ line }) => line.label || line.code),
+          .map(({ line }) => line),
       )
 
       if (!lines.size) {
@@ -313,7 +317,9 @@ export const useModelStore = defineStore('model', {
           $t('Matching values that will be removed: %count%.', {
             count: values,
           }),
-        $t('Lines: %lines%.', { lines: [...lines].join(', ') }),
+        $t('Lines: %lines%.', {
+          lines: lineNames([...lines], this.model.lines).join(', '),
+        }),
       ]
         .filter(Boolean)
         .join(' ')

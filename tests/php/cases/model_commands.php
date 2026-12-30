@@ -69,7 +69,7 @@ $multistore = new class() implements MultistoreCheckerInterface {
 };
 $attributes = new class() implements AttributeCheckerInterface {
     /** @var array<int, int[]> */
-    public array $existing = [1 => [11, 12], 2 => [21, 22]];
+    public array $existing = [1 => [11, 12], 2 => [21, 22], 5 => [51], 6 => [61, 62]];
 
     public function attributeIds(array $groupIds): array
     {
@@ -104,7 +104,8 @@ $check($issues === ['missing_name', 'no_line'] && $repository->saves === 1, 'An 
 
 // The shop changed since the model was made: nothing is saved, and each missing item is named.
 $issues = [];
-$attributes->existing = [1 => [11]];
+$allAttributes = $attributes->existing;
+$attributes->existing = [1 => [11], 5 => [51], 6 => [61, 62]];
 
 try {
     $save(new SaveKitModelCommand($normalizer->denormalize($data)));
@@ -116,7 +117,7 @@ $check(
     $issues === [['missing_attribute_group', ['option' => 2]], ['missing_attribute', ['option' => 1, 'attribute' => 12]]] && $repository->saves === 1,
     'A model that uses deleted attributes is refused.'
 );
-$attributes->existing = [1 => [11, 12], 2 => [21, 22]];
+$attributes->existing = $allAttributes;
 
 $found = static fn (array $model): array => array_map(
     static fn ($issue): array => [$issue->severity->value, $issue->code, $issue->context],
@@ -124,6 +125,20 @@ $found = static fn (array $model): array => array_map(
 );
 $allProducts = $products->existing;
 $check($found($data) === [], 'Nothing to report when the shop has everything.');
+
+// Attributes of the components: 51 belongs to another group, 62 is deleted.
+$attributes->existing = [5 => [52], 6 => [51, 61]] + $allAttributes;
+$check($found($data) === [
+    ['error', 'component_attribute_not_found', ['line' => 'posts', 'component_group' => 5, 'attribute' => 51]],
+    ['error', 'component_attribute_not_found', ['line' => 'posts', 'component_group' => 6, 'attribute' => 62]],
+], 'A mapping that uses a missing component attribute is reported.');
+unset($attributes->existing[5], $attributes->existing[6]);
+$check(array_column(array_column($found($data), 2), 'attribute') === [51, 61, 62], 'A missing component group is reported for each value.');
+$disabled = $data;
+$disabled['lines'][1]['active'] = false;
+$check($found($disabled) === [], 'The mapping of a disabled line is not checked.');
+$attributes->existing = $allAttributes;
+
 $products->existing = [102 => ['active' => true, 'combinationIds' => [6]]];
 $twice = $data;
 $twice['lines'][0]['resolver']['cells'][] = $twice['lines'][0]['resolver']['cells'][0];

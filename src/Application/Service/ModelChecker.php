@@ -35,16 +35,23 @@ final class ModelChecker
     }
 
     /**
-     * Conditions, tables and mappings only use the values of the options: checking the options is enough.
+     * Conditions and tables only use the values of the options: checking the options is enough. The
+     * mappings of the active lines also use attributes of the components.
      *
      * @return Issue[]
      */
     private function checkAttributes(KitModel $model): array
     {
         $issues = [];
-        $existing = $this->attributes->attributeIds(
-            array_map(static fn (Option $option): int => $option->attributeGroupId, $model->options)
-        );
+        $groupIds = array_map(static fn (Option $option): int => $option->attributeGroupId, $model->options);
+
+        foreach ($model->activeLines() as $line) {
+            foreach ($line->mapping as $rule) {
+                $groupIds[] = $rule->componentGroupId();
+            }
+        }
+
+        $existing = $this->attributes->attributeIds(array_values(array_unique($groupIds)));
 
         foreach ($model->options as $option) {
             $context = ['option' => $option->attributeGroupId];
@@ -61,6 +68,20 @@ final class ModelChecker
                         IssueCode::MissingAttribute,
                         'The attribute does not exist in this group',
                         $context + ['attribute' => $value->attributeId]
+                    );
+                }
+            }
+        }
+
+        foreach ($model->activeLines() as $line) {
+            foreach ($line->mapping as $rule) {
+                $groupId = $rule->componentGroupId();
+
+                foreach (array_diff($rule->componentAttributeIds(), $existing[$groupId] ?? []) as $attributeId) {
+                    $issues[] = Issue::error(
+                        IssueCode::ComponentAttributeNotFound,
+                        'The component attribute does not exist in this group',
+                        ['line' => $line->code, 'component_group' => $groupId, 'attribute' => $attributeId]
                     );
                 }
             }

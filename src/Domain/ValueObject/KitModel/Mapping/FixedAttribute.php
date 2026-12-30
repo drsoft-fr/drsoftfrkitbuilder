@@ -19,6 +19,11 @@ final class FixedAttribute implements MappingRule
         return $this->componentGroupId;
     }
 
+    public function componentAttributeIds(): array
+    {
+        return [$this->attributeId];
+    }
+
     public function attributeIdFor(OptionSet $optionSet): int
     {
         return $this->attributeId;

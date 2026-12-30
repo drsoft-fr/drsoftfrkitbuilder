@@ -377,11 +377,11 @@ $check($missing, 'Deleting twice says that the model no longer exists.');
 // Attributes of the shop: PrestaShop tables, reduced to the columns the module reads.
 foreach ([
     'CREATE TABLE ps_attribute_group (id_attribute_group INTEGER, position INTEGER)',
-    'CREATE TABLE ps_attribute_group_lang (id_attribute_group INTEGER, id_lang INTEGER, name TEXT)',
+    'CREATE TABLE ps_attribute_group_lang (id_attribute_group INTEGER, id_lang INTEGER, name TEXT, public_name TEXT)',
     'CREATE TABLE ps_attribute (id_attribute INTEGER, id_attribute_group INTEGER, position INTEGER)',
     'CREATE TABLE ps_attribute_lang (id_attribute INTEGER, id_lang INTEGER, name TEXT)',
     'INSERT INTO ps_attribute_group VALUES (1, 1), (2, 0), (3, 2)',
-    "INSERT INTO ps_attribute_group_lang VALUES (1, 1, 'Color'), (1, 2, 'Couleur'), (2, 2, 'Hauteur'), (3, 2, 'Vide')",
+    "INSERT INTO ps_attribute_group_lang VALUES (1, 1, 'pa_color', 'Color'), (1, 2, 'pa_couleur', 'Couleur'), (2, 2, 'pa_hauteur', 'Hauteur'), (3, 2, 'Vide', '')",
     'INSERT INTO ps_attribute VALUES (11, 1, 1), (12, 1, 0), (21, 2, 0)',
     "INSERT INTO ps_attribute_lang VALUES (11, 2, 'Gris'), (12, 1, 'Green'), (12, 2, 'Vert'), (21, 2, '1.53')",
 ] as $statement) {
@@ -400,6 +400,9 @@ $check($attributes->groups(2) === [
     ['id' => 3, 'name' => 'Vide', 'attributes' => []],
 ], 'Groups and attributes in the order of the shop, in the language asked.');
 $check($attributes->groups(1)[0]['name'] === '#2', 'A name missing in a language is replaced by the ID.');
+$connection->executeStatement("UPDATE ps_attribute_group_lang SET public_name = 'couleur' WHERE id_attribute_group = 3");
+$check(array_column($attributes->groups(2), 'name') === ['Hauteur', 'Couleur (pa_couleur)', 'couleur (Vide)'], 'Groups with the same public name are told apart by the internal one.');
+$connection->executeStatement("UPDATE ps_attribute_group_lang SET public_name = '' WHERE id_attribute_group = 3");
 
 // Products of the shop: 1 with two combinations, 2 disabled in its shop only, 3 not finished, 4 without a name.
 foreach ([
@@ -417,8 +420,6 @@ foreach ([
     $connection->executeStatement($statement);
 }
 
-$connection->executeStatement('ALTER TABLE ps_attribute_group_lang ADD COLUMN public_name TEXT');
-$connection->executeStatement('UPDATE ps_attribute_group_lang SET public_name = name');
 $products = new ProductRepository($connection, 'ps_');
 $states = $products->states([1, 2, 3, 4, 9]);
 ksort($states);

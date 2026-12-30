@@ -874,9 +874,25 @@
         <source>Value of the product</source>
         <target>Valeur du produit</target>
       </trans-unit>
-      <trans-unit id="a5872d62ffe1babc3504a52fb89063db">
-        <source>Kit values that the products do not have: %values%.</source>
-        <target>Valeurs du kit absentes des produits : %values%.</target>
+      <trans-unit id="6b766ff7f6d9b2a334685bad4d789489">
+        <source>Kit values for which a product has no combination: %values%.</source>
+        <target>Valeurs du kit pour lesquelles un produit n’a pas de déclinaison : %values%.</target>
+      </trans-unit>
+      <trans-unit id="09e985cc9d105683999e81a52e60b454">
+        <source>Products that do not have this value: %products%.</source>
+        <target>Produits qui n’ont pas cette valeur : %products%.</target>
+      </trans-unit>
+      <trans-unit id="2b0360cc68f6f891a9b7bfdc478f931f">
+        <source>This choice is not used: the combinations of this line are imposed.</source>
+        <target>Ce choix n’est pas utilisé : les déclinaisons de cette ligne sont imposées.</target>
+      </trans-unit>
+      <trans-unit id="ce5d7f2b2870b6f69272563d448fc617">
+        <source>A product of this line could not be read: this choice cannot be checked.</source>
+        <target>Un produit de cette ligne n’a pas pu être lu : ce choix ne peut pas être vérifié.</target>
+      </trans-unit>
+      <trans-unit id="dcfcfa229894aa578bbf017cc8176ea4">
+        <source>The value "%attribute%" does not exist in the shop for the attribute "%component_group%": change this choice.</source>
+        <target>La valeur « %attribute% » n’existe pas dans la boutique pour l’attribut « %component_group% » : changez ce choix.</target>
       </trans-unit>
     </body>
   </file>

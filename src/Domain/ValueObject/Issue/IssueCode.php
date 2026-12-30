@@ -43,6 +43,7 @@ enum IssueCode: string
     case ComponentNotFound = 'component_not_found';
     case ComponentDisabled = 'component_disabled';
     case ComponentCombinationNotFound = 'component_combination_not_found';
+    case ComponentAttributeNotFound = 'component_attribute_not_found';
 
     // One option set of a kit.
     case QuantityNotWhole = 'quantity_not_whole';

@@ -5,39 +5,111 @@
  */
 
 /**
+ * Attribute => values that the combinations of a product have.
+ */
+function valuesOfProduct(product) {
+  const values = new Map()
+
+  product?.combinations.forEach(({ attributeIds }) => {
+    Object.entries(attributeIds).forEach(([groupId, attributeId]) => {
+      const id = Number(groupId)
+
+      values.set(id, (values.get(id) ?? new Set()).add(attributeId))
+    })
+  })
+
+  return values
+}
+
+/**
+ * Why no product gives a value for an attribute.
+ */
+function whyUnused(targets, searched, products) {
+  const found = searched.map((target) => products[target.productId])
+
+  if (found.some((product) => !product || product.failed)) {
+    return 'unread'
+  }
+
+  // Only the products that are still being read have this key.
+  if (found.some((product) => product.failed === false)) {
+    return 'loading'
+  }
+
+  return targets.length > 0 && !searched.length ? 'imposed' : 'unused'
+}
+
+/**
  * The attributes to show, in the order of the shop: those of the products whose combination is not
  * imposed, and those that have a rule already.
+ *
+ * - `state`: "used" by a product, else the reason: "imposed" (every combination is), "unread" (a
+ *   product could not be read), "loading" or "unused"
+ * - `attributeIds`: values that the products have
+ * - `ambiguous`: one product has several of them
+ * - `missingValues`: values of the kit for which a product has no combination
+ * - `missingProducts`: products that do not have the value that is always the same
  *
  * @param {Object} line
  * @param {Object} products Products of the store, by ID
  * @param {{id: number, attributes: {id: number}[]}[]} groups Attributes of the shop
- *
- * @return {{groupId: number, rule: Object|null, attributeIds: number[], ambiguous: boolean}[]}
- *   `attributeIds`: values that the products have. `ambiguous`: one product has several of them
+ * @param {Object[]} options Options of the model
  */
-export function readMapping({ resolver, mapping }, products, groups) {
+export function readMapping({ resolver, mapping }, products, groups, options) {
   const targets =
     resolver.type === 'fixed' ? [resolver] : (resolver.cells ?? [])
-  const productIds = new Set(
-    targets
-      .filter((target) => target.combinationId === null)
-      .map((target) => target.productId),
+  const searched = targets.filter((target) => target.combinationId === null)
+  const valuesByProduct = new Map(
+    searched.map(({ productId }) => [productId, null]),
   )
-  // Attribute => one set of values for each product.
-  const found = new Map(mapping.map((rule) => [rule.componentGroupId, []]))
 
-  productIds.forEach((productId) => {
-    const values = new Map()
+  valuesByProduct.forEach((_, id) =>
+    valuesByProduct.set(id, valuesOfProduct(products[id])),
+  )
 
-    products[productId]?.combinations.forEach(({ attributeIds }) => {
-      Object.entries(attributeIds).forEach(([groupId, attributeId]) => {
-        const id = Number(groupId)
+  // Each row of a table is one case: its product is only used with the kit values of this row.
+  const findMissing = (groupId, rule) => {
+    const optionId = rule?.type === 'option' ? rule.optionGroupId : groupId
+    const kitValues =
+      options
+        .find((option) => option.attributeGroupId === optionId)
+        ?.values.map((value) => value.attributeId) ?? []
+    const missingValues = new Set()
+    const missingProducts = new Set()
 
-        values.set(id, (values.get(id) ?? new Set()).add(attributeId))
+    searched.forEach(({ productId, attributeIds }) => {
+      const values = valuesByProduct.get(productId).get(groupId)
+
+      if (!values) {
+        return
+      }
+
+      if (rule?.type === 'fixed') {
+        if (!values.has(rule.attributeId)) {
+          missingProducts.add(productId)
+        }
+
+        return
+      }
+
+      const ofRow = attributeIds?.[optionId]
+      const cases = ofRow === undefined ? kitValues : [ofRow]
+
+      cases.forEach((id) => {
+        const wanted = rule ? rule.attributeIds[id] : id
+
+        // A value without a match is counted apart.
+        if (wanted !== undefined && !values.has(wanted)) {
+          missingValues.add(id)
+        }
       })
     })
-    values.forEach((ids, id) => found.set(id, [...(found.get(id) ?? []), ids]))
-  })
+
+    return {
+      missingValues: kitValues.filter((id) => missingValues.has(id)),
+      missingProducts: [...missingProducts],
+    }
+  }
 
   const place = (list, id) => {
     const index = list.findIndex((item) => item.id === id)
@@ -45,18 +117,30 @@ export function readMapping({ resolver, mapping }, products, groups) {
     return index < 0 ? list.length : index
   }
 
-  return [...found]
-    .map(([groupId, sets]) => {
+  const groupIds = new Set([
+    ...mapping.map((rule) => rule.componentGroupId),
+    ...[...valuesByProduct.values()].flatMap((values) => [...values.keys()]),
+  ])
+
+  return [...groupIds]
+    .map((groupId) => {
+      const rule =
+        mapping.find((one) => one.componentGroupId === groupId) ?? null
       const attributes =
         groups.find((group) => group.id === groupId)?.attributes ?? []
+      const sets = [...valuesByProduct.values()]
+        .map((values) => values.get(groupId))
+        .filter(Boolean)
 
       return {
         groupId,
-        rule: mapping.find((rule) => rule.componentGroupId === groupId) ?? null,
+        rule,
+        state: sets.length ? 'used' : whyUnused(targets, searched, products),
         attributeIds: [...new Set(sets.flatMap((ids) => [...ids]))].sort(
           (one, other) => place(attributes, one) - place(attributes, other),
         ),
         ambiguous: sets.some((ids) => ids.size > 1),
+        ...findMissing(groupId, rule),
       }
     })
     .sort(
