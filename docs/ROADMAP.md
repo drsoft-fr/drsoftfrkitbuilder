@@ -135,8 +135,11 @@ as JSON comes with phase 3.
         parameters share `codes.js`); the guided forms offer only codes that a formula can read; the
         same table with its cells in another order makes no new revision; the columns of a table follow
         the order of the options.
-  - [ ] **4c-2. Mapping**: choice of the component combination (shared group, mapped option, fixed
-        attribute). The deletion of an option or a value must clean the mapping too.
+  - [x] **4c-2. Mapping**: choice of the component combination, for each attribute of the products of
+        the line: same value as the kit, always the same value, or a matching with the values of a kit
+        option, filled in when the names are the same. The deletion of an option or a value cleans the
+        mapping too, after a confirmation. *(Used in the back office of 8.1.7 and 9.2.2 on 2026-12-30;
+        read only, without a save, on 8.2.7.)*
   - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
         tab.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

@@ -9,6 +9,7 @@ import {
   renameInReference,
   settleCodes,
 } from '@/js/admin/model/form/codes.js'
+import { changeMappings } from '@/js/admin/model/form/mapping.js'
 import { changeTables } from '@/js/admin/model/form/table.js'
 import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
 
@@ -258,44 +259,64 @@ export const useModelStore = defineStore('model', {
     },
 
     /**
-     * Prepares the component tables for the options that the model is about to have: an option or a
-     * value is deleted. Asks first when products would be lost.
+     * Prepares the lines for the options that the model is about to have: an option or a value is
+     * deleted. Asks first when products or matching values would be lost.
      *
      * @return {Promise<boolean>} False when the user cancels: nothing has changed
      */
-    async prepareTables(options, $t) {
-      const changes = changeTables(this.model.lines, options)
+    async prepareLines(options, $t) {
+      const tables = changeTables(this.model.lines, options)
+      const mappings = changeMappings(this.model.lines, options)
 
-      if (!(await this.confirmLoss(changes, $t))) {
+      if (!(await this.confirmLoss(tables, $t, mappings))) {
         return false
       }
 
-      changes.forEach(({ line, resolver }) => {
+      tables.forEach(({ line, resolver }) => {
         line.resolver = resolver
+      })
+      mappings.forEach(({ line, mapping }) => {
+        line.mapping = mapping
       })
 
       return true
     },
 
     /**
-     * Asks before a change of tables that removes products.
+     * Asks before a change that removes products from the tables, or matching values.
      *
-     * @param {{line: Object, lost: number}[]} changes
+     * @param {{line: Object, lost: number}[]} tables
+     * @param {{line: Object, lost: number}[]} mappings
      */
-    async confirmLoss(changes, $t) {
-      const losses = changes.filter((change) => change.lost > 0)
+    async confirmLoss(tables, $t, mappings = []) {
+      const lines = new Set(
+        [...tables, ...mappings]
+          .filter((change) => change.lost > 0)
+          .map(({ line }) => line.label || line.code),
+      )
 
-      if (!losses.length) {
+      if (!lines.size) {
         return true
       }
 
-      this.question = $t(
-        'Table rows whose product will be removed: %count%. Lines: %lines%.',
-        {
-          count: losses.reduce((count, change) => count + change.lost, 0),
-          lines: losses.map(({ line }) => line.label || line.code).join(', '),
-        },
-      )
+      const count = (changes) =>
+        changes.reduce((sum, change) => sum + change.lost, 0)
+      const products = count(tables)
+      const values = count(mappings)
+
+      this.question = [
+        products &&
+          $t('Table rows whose product will be removed: %count%.', {
+            count: products,
+          }),
+        values &&
+          $t('Matching values that will be removed: %count%.', {
+            count: values,
+          }),
+        $t('Lines: %lines%.', { lines: [...lines].join(', ') }),
+      ]
+        .filter(Boolean)
+        .join(' ')
 
       const confirmed = await new Promise((resolve) => {
         answerQuestion = resolve

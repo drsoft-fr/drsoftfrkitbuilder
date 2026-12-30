@@ -638,9 +638,9 @@
         <source>Combination</source>
         <target>Déclinaison</target>
       </trans-unit>
-      <trans-unit id="343f4014e62e6800c067919c952c4158">
-        <source>Same options as the kit (for example the same colour)</source>
-        <target>Mêmes options que le kit (par exemple la même couleur)</target>
+      <trans-unit id="c703f0f8917a0181a2ac6fbf873711b0">
+        <source>Found by its attributes (below)</source>
+        <target>Trouvée par ses attributs (plus bas)</target>
       </trans-unit>
       <trans-unit id="567611e8cd6997c248675edbfb792515">
         <source>No product yet: the quantity is computed, but a kit that needs this line cannot be published.</source>
@@ -722,9 +722,9 @@
         <source>Code used in the formulas</source>
         <target>Code utilisé dans les formules</target>
       </trans-unit>
-      <trans-unit id="7c6c08cb5e2e1f6012bae416aa9f2041">
-        <source>This line has other rules (combination or condition) that this page does not show yet. They are kept as they are.</source>
-        <target>Cette ligne a d’autres règles (déclinaison ou condition) que cette page n’affiche pas encore. Elles sont conservées telles quelles.</target>
+      <trans-unit id="ab816609bd32b8f1cafff245de7108d4">
+        <source>This line has a condition that this page does not show yet. It is kept as it is.</source>
+        <target>Cette ligne a une condition que cette page n’affiche pas encore. Elle est conservée telle quelle.</target>
       </trans-unit>
       <trans-unit id="fc0992111719808061afb4def590c9de">
         <source>No line yet. A line is a component of the kit, such as the posts, with its quantity.</source>
@@ -786,17 +786,17 @@
         <source>Remove</source>
         <target>Retirer</target>
       </trans-unit>
-      <trans-unit id="6a865436b9b2658696a739a3f37a9cd8">
-        <source>Remove these products?</source>
-        <target>Retirer ces produits ?</target>
+      <trans-unit id="ca288b9c2e486bde2a0a5778cdcdd4a4">
+        <source>Remove these choices?</source>
+        <target>Retirer ces choix ?</target>
       </trans-unit>
       <trans-unit id="124559e6959c2cfc3b839d9f5b0df512">
         <source>Rows without product: %empty% of %count%. A row can stay empty only when the kit does not need this line in that case.</source>
         <target>Rangées sans produit : %empty% sur %count%. Une rangée peut rester vide seulement si le kit n’a pas besoin de cette ligne dans ce cas.</target>
       </trans-unit>
-      <trans-unit id="cad7378974e9ea64e5f737c1f11d8e23">
-        <source>Table rows whose product will be removed: %count%. Lines: %lines%.</source>
-        <target>Rangées de tableau dont le produit sera retiré : %count%. Lignes : %lines%.</target>
+      <trans-unit id="95b50888d077eaaa3bbe0c9cf02cab4a">
+        <source>Table rows whose product will be removed: %count%.</source>
+        <target>Rangées de tableau dont le produit sera retiré : %count%.</target>
       </trans-unit>
       <trans-unit id="7b155947385b665844e9fba38b25c721">
         <source>These options give %count% rows, and this page shows %max% at most: untick an option.</source>
@@ -809,6 +809,74 @@
       <trans-unit id="a248ac36df7c7d9c0aa5bfa2e0625bf6">
         <source>Add the options in the Options tab first.</source>
         <target>Ajoutez d’abord les options dans l’onglet Options.</target>
+      </trans-unit>
+      <trans-unit id="ff79088b10b0ab47d92fe458771a30c5">
+        <source>%value% (not in the products)</source>
+        <target>%value% (absent des produits)</target>
+      </trans-unit>
+      <trans-unit id="8f143df75d7a1b0bd2b2e32ed60c8844">
+        <source>Always the same value</source>
+        <target>Toujours la même valeur</target>
+      </trans-unit>
+      <trans-unit id="85fe9b1ee31b49bc93144f058a92bbb1">
+        <source>Attributes of the combination</source>
+        <target>Attributs de la déclinaison</target>
+      </trans-unit>
+      <trans-unit id="2773cbe117b87738821ad84e6c40c712">
+        <source>By an option of the kit</source>
+        <target>Selon une option du kit</target>
+      </trans-unit>
+      <trans-unit id="4edba4eca2492fdfa9ffdf9709dd8e1c">
+        <source>By the option %option%</source>
+        <target>Selon l’option %option%</target>
+      </trans-unit>
+      <trans-unit id="cd77d5a4c0c77e337e427e0f110b585f">
+        <source>Every kit value has a match.</source>
+        <target>Chaque valeur du kit a une correspondance.</target>
+      </trans-unit>
+      <trans-unit id="c3551875882e60384d0245eeae625d9d">
+        <source>Kit values without a match: %empty% of %count%. A match can be missing only when the kit does not need this line in that case.</source>
+        <target>Valeurs du kit sans correspondance : %empty% sur %count%. Une correspondance peut manquer seulement si le kit n’a pas besoin de cette ligne dans ce cas.</target>
+      </trans-unit>
+      <trans-unit id="11a66156bcc2b83cac38f47afb98f5ec">
+        <source>Lines: %lines%.</source>
+        <target>Lignes : %lines%.</target>
+      </trans-unit>
+      <trans-unit id="a7612e69c0ba0d3cbdbbe65f80e5ca39">
+        <source>Matching values that will be removed: %count%.</source>
+        <target>Correspondances qui seront retirées : %count%.</target>
+      </trans-unit>
+      <trans-unit id="4073be4cbc7d01e4d4ae11641bf84cdf">
+        <source>No value</source>
+        <target>Aucune valeur</target>
+      </trans-unit>
+      <trans-unit id="3e55975b24ab680ed539f1dbc9d67494">
+        <source>Not chosen</source>
+        <target>Non choisi</target>
+      </trans-unit>
+      <trans-unit id="dd02f430fc37b4587b411f9dc27af912">
+        <source>Same value as the kit</source>
+        <target>Même valeur que le kit</target>
+      </trans-unit>
+      <trans-unit id="9aabcb4e6388cc360ecbee9963a9cb9f">
+        <source>The kit has no option for this attribute and a product has several values: without a choice, its combination may not be found.</source>
+        <target>Le kit n’a pas d’option pour cet attribut et un produit a plusieurs valeurs : sans choix, sa déclinaison risque de ne pas être trouvée.</target>
+      </trans-unit>
+      <trans-unit id="7ab777884c713f5426fbe2ca915c21c7">
+        <source>The products of this line do not use this attribute.</source>
+        <target>Les produits de cette ligne n’utilisent pas cet attribut.</target>
+      </trans-unit>
+      <trans-unit id="80508c377e8ed522ab4371fe07d92453">
+        <source>Value of the kit</source>
+        <target>Valeur du kit</target>
+      </trans-unit>
+      <trans-unit id="71552a74c88c42a2c173665b5a088c5d">
+        <source>Value of the product</source>
+        <target>Valeur du produit</target>
+      </trans-unit>
+      <trans-unit id="a5872d62ffe1babc3504a52fb89063db">
+        <source>Kit values that the products do not have: %values%.</source>
+        <target>Valeurs du kit absentes des produits : %values%.</target>
       </trans-unit>
     </body>
   </file>

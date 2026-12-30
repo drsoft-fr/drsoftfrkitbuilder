@@ -25,7 +25,7 @@ const store = useModelStore()
       <AlertDialogOverlay class="kit-editor-overlay" />
       <AlertDialogContent class="kit-editor-dialog">
         <AlertDialogTitle as="h3">{{
-          $t('Remove these products?')
+          $t('Remove these choices?')
         }}</AlertDialogTitle>
         <AlertDialogDescription>{{ store.question }}</AlertDialogDescription>
         <div class="kit-editor-dialog-actions">

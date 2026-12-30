@@ -2,7 +2,7 @@
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 
-// Combination of a component: found from the options of the kit, or always the same one.
+// Combination of a component: found by its attributes (MappingField), or always the same one.
 const props = defineProps({
   productId: { type: Number, required: true },
   // Read by screen readers, to tell the lists apart.
@@ -23,7 +23,7 @@ const product = computed(() => store.products[props.productId])
     :aria-label="label"
   >
     <option :value="null">
-      {{ $t('Same options as the kit (for example the same colour)') }}
+      {{ $t('Found by its attributes (below)') }}
     </option>
     <option
       v-for="combination in product?.combinations ?? []"

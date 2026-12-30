@@ -67,7 +67,7 @@ final class ProductRepository implements ProductCheckerInterface
     /**
      * @param int[] $productIds
      *
-     * @return array<int, array{id: int, name: string, reference: string, active: bool, combinations: array<int, array{id: int, name: string}>}>
+     * @return array<int, array{id: int, name: string, reference: string, active: bool, combinations: array<int, array{id: int, name: string, attributeIds: array<int, int>}>}>
      */
     public function details(array $productIds, int $languageId): array
     {
@@ -86,18 +86,18 @@ final class ProductRepository implements ProductCheckerInterface
     }
 
     /**
-     * Named by their attributes: "Colour: Grey, Height: 1.73 m".
+     * Named by their attributes: "Colour: Grey, Height: 1.73 m". `attributeIds`: attribute group => value.
      *
      * @param int[] $productIds
      *
-     * @return array<int, array<int, array{id: int, name: string}>> By product ID
+     * @return array<int, array<int, array{id: int, name: string, attributeIds: array<int, int>}>> By product ID
      */
     private function combinations(array $productIds, int $languageId): array
     {
-        $attributes = [];
+        $combinations = [];
 
         foreach ($this->connection->fetchAllAssociative(sprintf(
-            'SELECT pa.id_product, pa.id_product_attribute, gl.public_name AS group_name, al.name AS attribute_name'
+            'SELECT pa.id_product, pa.id_product_attribute, a.id_attribute_group, a.id_attribute, gl.public_name AS group_name, al.name AS attribute_name'
             . ' FROM %1$sproduct_attribute pa'
             . ' LEFT JOIN %1$sproduct_attribute_combination pac ON pac.id_product_attribute = pa.id_product_attribute'
             . ' LEFT JOIN %1$sattribute a ON a.id_attribute = pac.id_attribute'
@@ -109,21 +109,29 @@ final class ProductRepository implements ProductCheckerInterface
             $this->databasePrefix,
             $this->list($productIds)
         ), [$languageId, $languageId]) as $row) {
-            $names = &$attributes[(int) $row['id_product']][(int) $row['id_product_attribute']];
-            $names ??= [];
+            $id = (int) $row['id_product_attribute'];
+            $combination = &$combinations[(int) $row['id_product']][$id];
+            $combination ??= ['id' => $id, 'names' => [], 'attributeIds' => []];
 
-            if ('' !== (string) $row['attribute_name']) {
-                $names[] = $row['group_name'] . ': ' . $row['attribute_name'];
+            if (null !== $row['id_attribute']) {
+                $combination['attributeIds'][(int) $row['id_attribute_group']] = (int) $row['id_attribute'];
             }
 
-            unset($names);
+            if ('' !== (string) $row['attribute_name']) {
+                $combination['names'][] = $row['group_name'] . ': ' . $row['attribute_name'];
+            }
+
+            unset($combination);
         }
 
         return array_map(static fn (array $ofProduct): array => array_map(
-            static fn (int $id, array $names): array => ['id' => $id, 'name' => [] === $names ? '#' . $id : implode(', ', $names)],
-            array_keys($ofProduct),
-            $ofProduct
-        ), $attributes);
+            static fn (array $combination): array => [
+                'id' => $combination['id'],
+                'name' => [] === $combination['names'] ? '#' . $combination['id'] : implode(', ', $combination['names']),
+                'attributeIds' => $combination['attributeIds'],
+            ],
+            array_values($ofProduct)
+        ), $combinations);
     }
 
     private function select(): string

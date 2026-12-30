@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import { changeTable, toFixed, toTable } from '@/js/admin/model/form/table.js'
+import MappingField from '@/vue/admin/model/components/MappingField.vue'
 import ProductField from '@/vue/admin/model/components/ProductField.vue'
 import QuantityField from '@/vue/admin/model/components/QuantityField.vue'
 import RowActions from '@/vue/admin/model/components/RowActions.vue'
@@ -112,17 +113,18 @@ const changeCode = (event) => {
       :name="name"
     />
     <ProductField v-else v-model="line.resolver" :name="name" />
+    <MappingField :id="id" :line="line" :name="name" />
     <QuantityField
       :id="`${id}-formula`"
       v-model="line.quantityFormula"
       :line-code="line.code"
     />
 
-    <!-- Until these rules have their own fields. -->
-    <p v-if="line.condition || line.mapping.length" class="text-muted">
+    <!-- Until conditions have their own fields. -->
+    <p v-if="line.condition" class="text-muted">
       {{
         $t(
-          'This line has other rules (combination or condition) that this page does not show yet. They are kept as they are.',
+          'This line has a condition that this page does not show yet. It is kept as it is.',
         )
       }}
     </p>

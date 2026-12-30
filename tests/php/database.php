@@ -441,11 +441,11 @@ foreach (range(100, 125) as $id) {
 $check(array_slice($ids('4'), 0, 3) === [4, 125, 100] && count($ids('4')) === ProductRepository::SEARCH_LIMIT, 'The exact ID, then the exact reference, come before the other results.');
 $check($products->details([1, 4], 2) === [
     ['id' => 1, 'name' => 'Poteau', 'reference' => 'POST-100%', 'active' => true, 'combinations' => [
-        ['id' => 7, 'name' => 'Hauteur: 1.53, Couleur: Gris'],
-        ['id' => 8, 'name' => '#8'],
+        ['id' => 7, 'name' => 'Hauteur: 1.53, Couleur: Gris', 'attributeIds' => [2 => 21, 1 => 11]],
+        ['id' => 8, 'name' => '#8', 'attributeIds' => []],
     ]],
     ['id' => 4, 'name' => '#4', 'reference' => '', 'active' => true, 'combinations' => []],
-], 'Products with the names of their combinations.');
+], 'Products with the names and the attributes of their combinations.');
 
 // Model editor: problems are placed in a tab, with the names of the shop.
 $translator = new class() implements TranslatorInterface {

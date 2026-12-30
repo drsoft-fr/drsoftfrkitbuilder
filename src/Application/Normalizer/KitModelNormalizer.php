@@ -67,7 +67,7 @@ final class KitModelNormalizer
                 'resolver' => $this->normalizeResolver($line->resolver),
                 'quantityFormula' => $line->quantityFormula,
                 'condition' => null === $line->condition ? null : $this->normalizeCondition($line->condition),
-                'mapping' => array_map([$this, 'normalizeMapping'], array_values($line->mapping)),
+                'mapping' => array_map([$this, 'normalizeMapping'], $this->sortedRules($line->mapping)),
             ], array_values($model->lines)),
             'exclusions' => array_map([$this, 'normalizeCondition'], array_values($model->exclusions)),
             'settings' => [
@@ -168,6 +168,20 @@ final class KitModelNormalizer
         ksort($map);
 
         return [] === $map ? new stdClass() : $map;
+    }
+
+    /**
+     * Like the cells of a table: the order of the rules means nothing.
+     *
+     * @param MappingRule[] $rules
+     *
+     * @return MappingRule[]
+     */
+    private function sortedRules(array $rules): array
+    {
+        usort($rules, static fn (MappingRule $a, MappingRule $b): int => $a->componentGroupId() <=> $b->componentGroupId());
+
+        return $rules;
     }
 
     /**

@@ -198,6 +198,10 @@ When the chosen component product has combinations, the module must pick one:
    base plates" → component "Type = Plate").
 3. **Fixed attribute**: the line fixes a component attribute value (e.g. always "Galvanised").
 
+The editor shows one field for each attribute of the products of the line, except those whose
+combination is imposed. A mapping starts with the values that have the same name. Deleting a kit
+option or one of its values also removes it from the mappings, after a confirmation.
+
 If no combination or several combinations match, the preview reports an error for that option set.
 
 ### 5.5 Quantities
