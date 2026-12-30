@@ -1,6 +1,7 @@
 <script setup>
 import { inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import { itemKey } from '@/js/admin/model/form/utils.js'
 import RowActions from '@/vue/admin/model/components/RowActions.vue'
 
 const $t = inject('$t')
@@ -37,7 +38,10 @@ const add = () => {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(parameter, index) in store.model.parameters" :key="index">
+        <tr
+          v-for="(parameter, index) in store.model.parameters"
+          :key="itemKey(parameter)"
+        >
           <td>
             <input
               v-model.trim="parameter.code"

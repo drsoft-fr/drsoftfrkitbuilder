@@ -120,14 +120,24 @@ export const useModelStore = defineStore('model', {
       }
     },
 
-    async loadProduct(id) {
+    /**
+     * Reads the combinations of a product that a search found. The product is known at once, so that
+     * its name can be shown; `failed` says that its combinations could not be read.
+     */
+    async loadProduct(found) {
+      const { id } = found
+
+      if (!this.products[id] || this.products[id].failed) {
+        this.products[id] = { ...found, combinations: [], failed: false }
+      }
+
       const product = (await this.readProducts({ id }))?.[0]
 
       if (product) {
         this.products[id] = product
+      } else if (this.products[id].failed === false) {
+        this.products[id].failed = true
       }
-
-      return Boolean(product)
     },
 
     /**

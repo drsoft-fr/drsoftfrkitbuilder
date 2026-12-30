@@ -47,7 +47,7 @@ specification is updated where an assumption was wrong.
 - [x] `drsoftfrkitbuilder.php`, `composer.json` (PSR-4 `DrSoftFr\Module\KitBuilder\`), `config/`
       services and routes, installer (tables, tab Catalogue › Kit Builder, hooks), uninstaller.
       Hooks are registered by the phases that use them.
-- [x] `_dev` Vite build for the admin editors (Vue 3, Pinia, Reka UI, zod), output in `views/`.
+- [x] `_dev` Vite build for the admin editors (Vue 3, Pinia, Reka UI), output in `views/`.
       One shared entry for now; the editors add theirs.
 - [x] `Makefile`: `assets`, `build`, `check`, `test`, `package` (archive without `_dev`, tests,
       docs, hidden files).
@@ -118,10 +118,15 @@ as JSON comes with phase 3.
         disabled: warning). *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-29. The
         products of a disabled line are not checked: it can be saved unfinished. A line with a table,
         a mapping or a condition keeps them, with a message, until 4c and 4d.)*
+  - [x] Review fixes of 4a: a product chosen just before a save, or before another one, is no longer
+        lost; correcting an invalid line code repairs the formulas; a search by ID or by reference
+        shows the exact product first; the keyboard focus follows a moved or deleted row; JavaScript
+        tests (`npm test`); no file of an older build in the archive; zod removed (never used).
   - [ ] **4b. Creation**: "Create" button, a creation sent twice must not create two models; expired
         session: once signed in again, opening the model in another tab unlocks the first one.
   - [ ] **4c. Tables and mapping**: product chosen by the values of one or more options, choice of the
-        component combination (shared group, mapped option, fixed attribute).
+        component combination (shared group, mapped option, fixed attribute). Changing the code of a
+        parameter must update the formulas and the reference pattern, like the code of a line.
   - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
         tab.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

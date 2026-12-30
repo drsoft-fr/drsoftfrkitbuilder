@@ -634,9 +634,9 @@
         <source>Choose a product</source>
         <target>Choisir un produit</target>
       </trans-unit>
-      <trans-unit id="ec81e989d4a8ba7fa7c5c866848e8ce1">
-        <source>The product could not be read: try again.</source>
-        <target>Le produit n’a pas pu être lu : réessayez.</target>
+      <trans-unit id="e34c44e186b1b95ac58597917b9ee9fc">
+        <source>The combinations of the product could not be read: choose the product again.</source>
+        <target>Les déclinaisons du produit n’ont pas pu être lues : choisissez le produit à nouveau.</target>
       </trans-unit>
       <trans-unit id="e8607d87c28c3d140e93867e2c670a24">
         <source>Fixed number</source>

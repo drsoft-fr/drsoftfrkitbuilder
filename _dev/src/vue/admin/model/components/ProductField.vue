@@ -25,7 +25,11 @@ const describe = ({ name, reference, active }) =>
     .join(' ')
 
 const items = computed(() =>
-  found.value.map((item) => ({ id: item.id, name: describe(item) })),
+  found.value.map((item) => ({
+    id: item.id,
+    name: describe(item),
+    product: item,
+  })),
 )
 
 const search = (text) => {
@@ -54,14 +58,11 @@ const search = (text) => {
   }, 300)
 }
 
-const failed = ref(false)
-
-const choose = async ({ id }) => {
-  failed.value = !(await store.loadProduct(id))
-
-  if (!failed.value) {
-    resolver.value = { type: 'fixed', productId: id, combinationId: null }
-  }
+// The line gets the product at once: waiting for its combinations could lose the choice, if the model
+// is saved or another product is chosen in the meantime.
+const choose = ({ id, product: chosen }) => {
+  resolver.value = { type: 'fixed', productId: id, combinationId: null }
+  store.loadProduct(chosen)
 }
 
 search('')
@@ -106,6 +107,11 @@ onBeforeUnmount(() => {
           </option>
         </select>
       </div>
+      <span v-if="product?.failed" class="text-danger" role="alert">{{
+        $t(
+          'The combinations of the product could not be read: choose the product again.',
+        )
+      }}</span>
     </template>
     <small v-else>{{
       $t(
@@ -137,9 +143,6 @@ onBeforeUnmount(() => {
         @search="search"
         @picked="choose"
       />
-      <span v-if="failed" class="text-danger" role="alert">{{
-        $t('The product could not be read: try again.')
-      }}</span>
     </div>
   </div>
 </template>

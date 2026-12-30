@@ -45,18 +45,22 @@ final class ProductRepository implements ProductCheckerInterface
     }
 
     /**
-     * Products whose name or reference contains the text, or that have this ID.
+     * Products whose name or reference contains the text, or that have this ID. The product with exactly
+     * this ID or this reference comes first: the limit could hide it.
      *
      * @return array<int, array{id: int, name: string, reference: string, active: bool}>
      */
     public function search(string $text, int $languageId): array
     {
+        $id = ctype_digit($text) ? (int) $text : 0;
+
         // INSTR, not LIKE: % and _ are ordinary characters here.
         return array_map($this->product(...), $this->connection->fetchAllAssociative(
             $this->select()
             . ' WHERE p.state = 1 AND (INSTR(pl.name, ?) > 0 OR INSTR(p.reference, ?) > 0 OR p.id_product = ?)'
-            . ' ORDER BY pl.name, p.id_product LIMIT ' . self::SEARCH_LIMIT,
-            [$languageId, $text, $text, ctype_digit($text) ? (int) $text : 0]
+            . ' ORDER BY CASE WHEN p.id_product = ? THEN 0 WHEN p.reference = ? THEN 1 ELSE 2 END, pl.name, p.id_product'
+            . ' LIMIT ' . self::SEARCH_LIMIT,
+            [$languageId, $text, $text, $id, $id, $text]
         ));
     }
 

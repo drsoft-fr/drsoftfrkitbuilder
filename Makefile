@@ -11,8 +11,12 @@ ARCHIVE := $(CURDIR)/dist/$(MODULE_NAME)-$(VERSION).zip
 # Back office assets: Vite writes views/js, views/css and views/.vite/manifest.json.
 # _dev/package-lock.json is tracked: `npm ci` installs exactly the locked versions. The first run,
 # before the lock file exists, creates it with `npm install`.
+# File names hold a hash and Vite does not empty views/ (it holds tracked index.php files): the files
+# of the previous builds are deleted here, or the archive would ship them.
 assets:
-	cd _dev && if [ -f package-lock.json ]; then $(NPM) ci; else $(NPM) install; fi && $(NPM) run build
+	cd _dev && if [ -f package-lock.json ]; then $(NPM) ci; else $(NPM) install; fi && $(NPM) test
+	find views/js views/css views/img views/.vite -type f ! -name index.php -delete
+	cd _dev && $(NPM) run build
 
 # `install` (not `dump-autoload`) also writes Composer's InstalledVersions class, which the
 # generated classmap references. Generated directories get the same listing guard as sources.
@@ -21,9 +25,9 @@ build:
 	for dir in vendor vendor/composer; do cp index.php "$$dir/index.php"; done
 
 check:
-	find . -name '*.php' -not -path './vendor/*' -not -path './_dev/node_modules/*' -print0 | xargs -0 -n 1 $(PHP) -l
+	find . -name '*.php' -not -path './vendor/*' -not -path './_dev/node_modules/*' -not -path './dist/*' -print0 | xargs -0 -n 1 $(PHP) -l
 	$(PHP) -r 'foreach (glob("translations/*/*.xlf") as $$file) { if (!simplexml_load_file($$file)) { exit(1); } }'
-	@missing=$$(find . -type d -not -path './.git*' -not -path './.claude*' -not -path './_dev*' -not -path './vendor*' -not -path './dist*' -not -path './docs*' -not -path './tests*' -not -path '.' -exec test ! -f '{}/index.php' ';' -print); \
+	@missing=$$(find . -type d -not -path './.git*' -not -path '*/.claude*' -not -path './_dev*' -not -path './vendor*' -not -path './dist*' -not -path './docs*' -not -path './tests*' -not -path '.' -exec test ! -f '{}/index.php' ';' -print); \
 		test -z "$$missing" || { echo "Directories without index.php:" >&2; echo "$$missing" >&2; exit 1; }
 
 test: build check

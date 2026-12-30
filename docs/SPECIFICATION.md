@@ -568,7 +568,7 @@ Same conventions as the other recent drSoft.fr modules:
   the module that adds or removes a field must also convert the stored models. It takes the place of DTOs and a factory.
 - Admin: Symfony controllers + Twig, PrestaShop Grid for lists, JSON API controllers for the
   editors; Vue 3 + Pinia + Reka UI (behaviour only, MIT; the look comes from the
-  back office classes) + zod, built with Vite into `views/` (no front-office build).
+  back office classes), built with Vite into `views/` (no front-office build).
 - Writes to products and combinations go through PrestaShop's CQRS commands when they exist
   (`UpdateCombinationCommand`, `GenerateProductCombinationsCommand`, `DeleteCombinationCommand`,
   `UpdateCombinationStockAvailableCommand`), falling back to the legacy `Combination` and

@@ -12,6 +12,20 @@ export function move(list, index, step) {
 }
 
 /**
+ * The code, with a number after it when it is already taken. Case does not matter.
+ */
+function freeCode(base, separator, used) {
+  const taken = new Set(used.map((code) => code.toLowerCase()))
+  let code = base
+
+  for (let number = 2; taken.has(code.toLowerCase()); number++) {
+    code = `${base}${separator}${number}`
+  }
+
+  return code
+}
+
+/**
  * Proposes a code for the references, e.g. "Gris clair" gives "GRISCLAI". The user can change it.
  *
  * @param {string} name
@@ -24,14 +38,8 @@ export function suggestCode(name, used) {
       .replace(/[^A-Za-z0-9]/g, '')
       .toUpperCase()
       .slice(0, 8) || 'X'
-  const taken = new Set(used.map((code) => code.toUpperCase()))
-  let code = base
 
-  for (let number = 2; taken.has(code); number++) {
-    code = `${base}-${number}`
-  }
-
-  return code
+  return freeCode(base, '-', used)
 }
 
 /**
@@ -61,14 +69,8 @@ export function suggestLineCode(label, used) {
       .replace(/^[_0-9]+/, '')
       .slice(0, 40)
       .replace(/_+$/, '') || 'line'
-  const taken = new Set(used.map((code) => code.toLowerCase()))
-  let code = base
 
-  for (let number = 2; taken.has(code); number++) {
-    code = `${base}_${number}`
-  }
-
-  return code
+  return freeCode(base, '_', used)
 }
 
 const keys = new WeakMap()

@@ -387,6 +387,13 @@ $ids = static fn (string $text): array => array_column($products->search($text, 
 $check($ids('oteau') === [2, 1], 'Search by name, in the order of the names.');
 $check($ids('100%') === [1] && $ids('%') === [1], 'Search by reference, % being an ordinary character.');
 $check($ids('4') === [4] && $ids('3') === [], 'Search by ID, without the products that are not finished.');
+
+foreach (range(100, 125) as $id) {
+    $connection->executeStatement("INSERT INTO ps_product VALUES ($id, '" . (125 === $id ? '4' : "R-$id-4") . "', 1, 1, 1)");
+    $connection->executeStatement("INSERT INTO ps_product_lang VALUES ($id, 1, 2, 'Accessoire $id')");
+}
+
+$check(array_slice($ids('4'), 0, 3) === [4, 125, 100] && count($ids('4')) === ProductRepository::SEARCH_LIMIT, 'The exact ID, then the exact reference, come before the other results.');
 $check($products->details([1, 4], 2) === [
     ['id' => 1, 'name' => 'Poteau', 'reference' => 'POST-100%', 'active' => true, 'combinations' => [
         ['id' => 7, 'name' => 'Hauteur: 1.53, Couleur: Gris'],
@@ -396,7 +403,7 @@ $check($products->details([1, 4], 2) === [
 ], 'Products with the names of their combinations.');
 
 // Model editor: problems are placed in a tab, with the names of the shop.
-$presenter = new ModelEditorPresenter($normalizer, $attributes, $products, new class() implements TranslatorInterface {
+$translator = new class() implements TranslatorInterface {
     public function trans($id, array $parameters = [], $domain = null, $locale = null): string
     {
         return strtr((string) $id, $parameters);
@@ -406,7 +413,8 @@ $presenter = new ModelEditorPresenter($normalizer, $attributes, $products, new c
     {
         return 'en';
     }
-});
+};
+$presenter = new ModelEditorPresenter($normalizer, $attributes, $products, $translator);
 $wrong = $data;
 $wrong['name'] = '';
 $wrong['options'][1]['values'][1]['code'] = 'é';
@@ -414,7 +422,9 @@ $wrong['parameters'][1]['code'] = 'max';
 $wrong['lines'][0]['quantityFormula'] = 'ceil(WIDTH) + ?';
 $wrong['settings']['referencePattern'] = '{option:9}';
 $wrongModel = $normalizer->denormalize($wrong);
-$problems = $presenter->issues((new ModelValidator())->validate($wrongModel), $wrongModel, 2);
+$found = (new ModelValidator())->validate($wrongModel);
+$issueOfLine = array_values(array_filter($found, static fn ($issue): bool => isset($issue->context['line'])))[0];
+$problems = $presenter->issues($found, $wrongModel, 2);
 $shown = array_map(
     static fn (array $issue): string => $issue['tab'] . ' / ' . $issue['place'] . ' / ' . $issue['message'],
     $problems
@@ -427,6 +437,8 @@ $check($shown === [
     'settings / Reference pattern / The reference pattern contains {option:9}, which the model does not have.',
 ], 'Problems shown: ' . implode("\n", $shown));
 $check(array_column($problems, 'line') === [null, null, null, 'panels', null] && $problems[3]['severity'] === 'error', 'The problems of a line carry its code.');
+$withoutGroups = new ModelEditorPresenter($normalizer, new AttributeRepository($connection, 'missing_'), $products, $translator);
+$check(count($withoutGroups->issues([$issueOfLine], $wrongModel, 2)) === 1, 'The attributes of the shop are not read for a problem that names none.');
 $page = $presenter->page($normalizer->denormalize($data, 4, 3, 2), 2);
 $check([$page['id'], $page['revision'], $page['lockVersion'], $page['groups'][0]['name'], count($page['texts'])] === [4, 3, 2, 'Hauteur', count(ModelEditorPresenter::TEXTS)], 'Data of the editor page.');
 

@@ -91,7 +91,7 @@ final class ModelEditorPresenter
         'Save',
         'Searching…',
         'Settings',
-        'The product could not be read: try again.',
+        'The combinations of the product could not be read: choose the product again.',
         'The search failed: try again.',
         'The server did not answer as expected and nothing confirms the save. Your session may have expired: keep this page open to copy your changes, then open the kit model again in another tab.',
         'This line has other rules (component table, combination or condition) that this page does not show yet. They are kept as they are.',
@@ -166,7 +166,13 @@ final class ModelEditorPresenter
         $options = [];
         $values = [];
 
-        foreach ($this->attributes->groups($languageId) as $group) {
+        // The names are read only when a problem shows one: the editor asks at each pause in the typing.
+        $named = array_filter(
+            $issues,
+            static fn (Issue $issue): bool => isset($issue->context['option']) || isset($issue->context['attribute'])
+        );
+
+        foreach ([] === $named ? [] : $this->attributes->groups($languageId) as $group) {
             $options[$group['id']] = $group['name'];
 
             foreach ($group['attributes'] as $attribute) {

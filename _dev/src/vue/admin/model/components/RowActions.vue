@@ -1,5 +1,5 @@
 <script setup>
-import { inject } from 'vue'
+import { inject, nextTick, ref } from 'vue'
 import { move } from '@/js/admin/model/form/utils.js'
 
 // Order and deletion of one row, with buttons: usable with the keyboard, unlike drag and drop.
@@ -12,31 +12,64 @@ const props = defineProps({
 const emit = defineEmits(['deleted'])
 const $t = inject('$t')
 
-const remove = () => {
+const root = ref(null)
+const up = ref(null)
+const down = ref(null)
+
+// The page loses the focus when an element is moved or deleted: with the keyboard, everything would
+// start again from the top.
+const moveBy = async (step) => {
+  move(props.list, props.index, step)
+  await nextTick()
+
+  const [same, other] =
+    step < 0 ? [up.value, down.value] : [down.value, up.value]
+
+  ;(same.disabled ? other : same).focus()
+}
+
+const remove = async () => {
+  const row = root.value.closest('tr, .kit-editor-option')
+  const panel = row.closest('[role=tabpanel]')
+  const next = [row.nextElementSibling, row.previousElementSibling].find(
+    (element) => element?.matches('tr, .kit-editor-option'),
+  )
+
   props.list.splice(props.index, 1)
   emit('deleted')
+  await nextTick()
+
+  // Never the next delete button: holding Enter would delete every row.
+  const target =
+    next?.querySelector(
+      '.kit-editor-actions button:not(:disabled):not(.text-danger)',
+    ) ?? panel
+
+  target?.focus()
 }
 </script>
 
 <template>
-  <div class="kit-editor-actions">
+  <div ref="root" class="kit-editor-actions">
     <button
+      ref="up"
       type="button"
       class="btn btn-link"
       :disabled="index === 0"
       :title="$t('Move up')"
       :aria-label="`${$t('Move up')} – ${name}`"
-      @click="move(list, index, -1)"
+      @click="moveBy(-1)"
     >
       <i class="material-icons" aria-hidden="true">arrow_upward</i>
     </button>
     <button
+      ref="down"
       type="button"
       class="btn btn-link"
       :disabled="index === list.length - 1"
       :title="$t('Move down')"
       :aria-label="`${$t('Move down')} – ${name}`"
-      @click="move(list, index, 1)"
+      @click="moveBy(1)"
     >
       <i class="material-icons" aria-hidden="true">arrow_downward</i>
     </button>

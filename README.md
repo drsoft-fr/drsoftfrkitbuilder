@@ -22,7 +22,7 @@ prices, weights, references and component stock.
 ## Build
 
 ```sh
-make assets    # back office assets (_dev → views/)
+make assets    # JavaScript tests, then back office assets (_dev → views/)
 make test      # composer install, syntax checks, tests
 make package   # dist/drsoftfrkitbuilder-<version>.zip
 ```
