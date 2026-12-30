@@ -125,12 +125,26 @@ final class KitModelNormalizer
                 'attributeGroupIds' => array_values($resolver->attributeGroupIds),
                 'cells' => array_map(
                     fn (TableCell $cell): array => ['attributeIds' => $this->normalizeMap($cell->attributeIds)] + $this->normalizeTarget($cell->target),
-                    array_values($resolver->cells)
+                    $this->sortedCells($resolver)
                 ),
             ],
             $resolver instanceof PlaceholderResolver => ['type' => 'none'],
             default => throw new LogicException(sprintf('No JSON form for %s.', $resolver::class)),
         };
+    }
+
+    /**
+     * The order of the cells means nothing: the same table must keep the same JSON.
+     *
+     * @return array<int, TableCell>
+     */
+    private function sortedCells(TableResolver $table): array
+    {
+        $cells = array_values($table->cells);
+        $keys = array_map(static fn (TableCell $cell): string => $table->key($cell->attributeIds), $cells);
+        asort($keys, SORT_NATURAL);
+
+        return array_map(static fn (int $index): TableCell => $cells[$index], array_keys($keys));
     }
 
     /**

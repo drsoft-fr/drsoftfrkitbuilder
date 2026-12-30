@@ -31,6 +31,14 @@ const choices = (groupIds, options) =>
     [{}],
   )
 
+/**
+ * The options of a table, in the order of the options of the model: it may have changed since.
+ */
+export const tableGroups = (table, options) =>
+  options
+    .map((option) => option.attributeGroupId)
+    .filter((id) => table.attributeGroupIds.includes(id))
+
 export const countRows = (groupIds, options) =>
   groupIds.reduce((count, id) => count * valuesOf(options, id).length, 1)
 
@@ -38,7 +46,7 @@ export const countRows = (groupIds, options) =>
  * The rows to show, with their product or null.
  */
 export function readRows(table, options) {
-  const groupIds = table.attributeGroupIds
+  const groupIds = tableGroups(table, options)
   const cells = new Map(
     table.cells.map((cell) => [key(cell.attributeIds, groupIds), cell]),
   )
@@ -56,7 +64,7 @@ export function readRows(table, options) {
  */
 export function fillRows(table, rows, target) {
   const groupIds = table.attributeGroupIds
-  const filled = new Set(rows.map((row) => row.id))
+  const filled = new Set(rows.map((row) => key(row.attributeIds, groupIds)))
   const cells = table.cells.filter(
     (cell) => !filled.has(key(cell.attributeIds, groupIds)),
   )
@@ -80,10 +88,7 @@ export function fillRows(table, rows, target) {
  * @return {{table: Object, lost: number}} `lost`: rows whose product is not kept
  */
 export function changeTable(table, groupIds, options) {
-  // In the order of the options of the model.
-  const next = options
-    .map((option) => option.attributeGroupId)
-    .filter((id) => groupIds.includes(id))
+  const next = tableGroups({ attributeGroupIds: groupIds }, options)
   const kept = next.filter((id) => table.attributeGroupIds.includes(id))
   const added = next.filter((id) => !kept.includes(id))
   const merged = new Map()
@@ -120,6 +125,29 @@ export function changeTable(table, groupIds, options) {
 
   return { table: { type: 'table', attributeGroupIds: next, cells }, lost }
 }
+
+/**
+ * What the tables of the lines become when the model gets these options: one of them, or one of their
+ * values, is deleted. A table that has no option left becomes one product, or none.
+ *
+ * @return {{line: Object, resolver: Object, lost: number}[]}
+ */
+export const changeTables = (lines, options) =>
+  lines
+    .filter((line) => line.resolver.attributeGroupIds?.length)
+    .map((line) => {
+      const { table, lost } = changeTable(
+        line.resolver,
+        line.resolver.attributeGroupIds,
+        options,
+      )
+
+      return {
+        line,
+        resolver: table.attributeGroupIds.length ? table : toFixed(table),
+        lost,
+      }
+    })
 
 export const toTable = (resolver) => ({
   type: 'table',

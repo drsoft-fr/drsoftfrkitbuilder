@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   readQuantity,
-  renameLine,
   writeQuantity,
 } from '../src/js/admin/model/form/quantity.js'
 import {
@@ -10,31 +9,6 @@ import {
   suggestCode,
   suggestLineCode,
 } from '../src/js/admin/model/form/utils.js'
-
-test('a renamed line is renamed in the formulas that read it', () => {
-  assert.equal(
-    renameLine('line(posts) + line( posts ) * 2', 'posts', 'poles'),
-    'line(poles) + line(poles) * 2',
-  )
-  // The server accepts spaces before the parenthesis.
-  assert.equal(
-    renameLine('line (posts) + 1', 'posts', 'poles'),
-    'line(poles) + 1',
-  )
-  assert.equal(
-    renameLine('line(posts_2) + posts + inline(posts)', 'posts', 'poles'),
-    'line(posts_2) + posts + inline(posts)',
-  )
-})
-
-test('correcting an invalid code repairs the formulas', () => {
-  for (const wrong of ['my posts', 'été', 'a-b', 'a.b', 'a)b', '$&']) {
-    const broken = renameLine('line(posts) * 2', 'posts', wrong)
-
-    assert.equal(broken, `line(${wrong}) * 2`)
-    assert.equal(renameLine(broken, wrong, 'posts'), 'line(posts) * 2')
-  }
-})
 
 test('the guided forms read what they write', () => {
   for (const formula of [
@@ -51,11 +25,6 @@ test('the guided forms read what they write', () => {
   }
 })
 
-test('a formula stays in its guided form while a line code is wrong', () => {
-  assert.equal(readQuantity('line(my posts) + 1').form, 'line')
-  assert.equal(readQuantity('line (posts)').line, 'posts')
-})
-
 test('any other formula is free', () => {
   for (const formula of [
     '',
@@ -63,6 +32,7 @@ test('any other formula is free', () => {
     'line(a) + line(b)',
     'ceil(LENGTH / 2.5)',
     '2 * line(a)',
+    'line(my posts)',
   ]) {
     assert.deepEqual(readQuantity(formula), { form: 'free', text: formula })
   }

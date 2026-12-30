@@ -131,6 +131,10 @@ as JSON comes with phase 3.
         each case (500 at most on the page); a question before a deleted option or value removes
         products; changing the code of a parameter updates the formulas and the reference pattern.
         *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-30.)*
+  - [x] Review fixes of 4c-1: exchanging the codes of two lines no longer mixes the formulas (lines and
+        parameters share `codes.js`); the guided forms offer only codes that a formula can read; the
+        same table with its cells in another order makes no new revision; the columns of a table follow
+        the order of the options.
   - [ ] **4c-2. Mapping**: choice of the component combination (shared group, mapped option, fixed
         attribute). The deletion of an option or a value must clean the mapping too.
   - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions

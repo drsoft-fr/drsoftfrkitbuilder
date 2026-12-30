@@ -8,7 +8,12 @@ const $t = inject('$t')
 const store = useModelStore()
 
 const changeCode = (parameter, event) => {
-  store.renameParameter(parameter, event.target.value.trim())
+  const code = event.target.value.trim()
+
+  if (code !== '') {
+    store.renameParameter(parameter, code)
+  }
+
   // An empty code is not accepted: the field shows the old one again.
   event.target.value = parameter.code
 }
@@ -91,6 +96,7 @@ const add = () => {
               :list="store.model.parameters"
               :index="index"
               :name="parameter.code"
+              @deleted="store.updateFormulas()"
             />
           </td>
         </tr>

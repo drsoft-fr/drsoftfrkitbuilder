@@ -221,8 +221,9 @@ Each line has a quantity formula. The formula language is the module's own, smal
 
 Codes: parameters and lines use letters, digits and `_`, and do not start with a digit; option value
 codes also accept `.` and `-`. Codes are unique without regard to case, like the database keys.
-A parameter cannot have the name of a function. The editor carries a new code into the formulas and
-the reference pattern; while that code is not valid or is used twice, they keep the old one.
+A parameter cannot have the name of a function. The editor carries the new code of a parameter or
+a line into the formulas and the reference pattern; while that code is not valid or is used twice,
+they keep the old one, and the guided forms offer only codes that a formula can read.
 
 The editor offers a simple builder for the common cases ("fixed number", "other line × n + m",
 "parameter ÷ parameter, rounded up") and an advanced text field, with live validation.

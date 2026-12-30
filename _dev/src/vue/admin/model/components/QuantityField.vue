@@ -62,9 +62,12 @@ watch(formula, (value) => {
 })
 
 const lines = () =>
-  store.model.lines.filter((line) => line.code !== props.lineCode)
+  store.formulaLines.filter(
+    ({ code }, index) =>
+      code !== null && store.model.lines[index].code !== props.lineCode,
+  )
 const parameters = () =>
-  store.model.parameters.filter((parameter) => parameter.code !== '')
+  store.formulaParameters.filter(({ code }) => code !== null)
 </script>
 
 <template>
@@ -101,7 +104,7 @@ const parameters = () =>
         >
           <option value="" disabled>{{ $t('Choose a line') }}</option>
           <option v-for="line in lines()" :key="line.code" :value="line.code">
-            {{ line.label || line.code }}
+            {{ line.label }}
           </option>
         </select>
         <span aria-hidden="true">×</span>
@@ -140,7 +143,7 @@ const parameters = () =>
               :key="parameter.code"
               :value="parameter.code"
             >
-              {{ parameter.label || parameter.code }}
+              {{ parameter.label }}
             </option>
           </select>
         </template>

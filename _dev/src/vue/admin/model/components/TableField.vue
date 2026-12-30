@@ -6,6 +6,7 @@ import {
   countRows,
   fillRows,
   readRows,
+  tableGroups,
 } from '@/js/admin/model/form/table.js'
 import CombinationField from '@/vue/admin/model/components/CombinationField.vue'
 import ProductPicker from '@/vue/admin/model/components/ProductPicker.vue'
@@ -23,18 +24,17 @@ const store = useModelStore()
 const MAX_ROWS = 500
 
 const table = computed(() => props.line.resolver)
-const count = computed(() =>
-  countRows(table.value.attributeGroupIds, store.model.options),
-)
+const groupIds = computed(() => tableGroups(table.value, store.model.options))
+const count = computed(() => countRows(groupIds.value, store.model.options))
 const rows = computed(() =>
-  table.value.attributeGroupIds.length && count.value <= MAX_ROWS
+  groupIds.value.length && count.value <= MAX_ROWS
     ? readRows(table.value, store.model.options)
     : [],
 )
 const emptyRows = computed(() => rows.value.filter((row) => !row.target))
 
 const rowName = (row) =>
-  table.value.attributeGroupIds
+  groupIds.value
     .map((id) => store.attributeName(id, row.attributeIds[id]))
     .join(', ')
 
@@ -54,7 +54,7 @@ const fillFrom = async (index, list, target) => {
 
 // Without values, an option would give no row, and the products would be lost.
 const canToggle = ({ attributeGroupId, values }) =>
-  table.value.attributeGroupIds.includes(attributeGroupId) ||
+  groupIds.value.includes(attributeGroupId) ||
   (values.length > 0 && count.value * values.length <= MAX_ROWS)
 
 const toggle = async (event) => {
@@ -68,7 +68,7 @@ const toggle = async (event) => {
     store.model.options,
   )
 
-  if (await store.confirmLoss(lost ? [{ line, lost }] : [], $t)) {
+  if (await store.confirmLoss([{ line, lost }], $t)) {
     line.resolver = changed
   } else {
     event.target.checked = !event.target.checked
@@ -89,7 +89,7 @@ const toggle = async (event) => {
           <input
             type="checkbox"
             :value="option.attributeGroupId"
-            :checked="table.attributeGroupIds.includes(option.attributeGroupId)"
+            :checked="groupIds.includes(option.attributeGroupId)"
             :disabled="!canToggle(option)"
             @change="toggle"
           />
@@ -98,8 +98,12 @@ const toggle = async (event) => {
       </div>
     </fieldset>
 
-    <p v-if="!table.attributeGroupIds.length">
-      {{ $t('Tick at least one option.') }}
+    <p v-if="!groupIds.length">
+      {{
+        store.model.options.length
+          ? $t('Tick at least one option.')
+          : $t('Add the options in the Options tab first.')
+      }}
     </p>
     <p v-else-if="count > MAX_ROWS">
       {{
@@ -114,11 +118,7 @@ const toggle = async (event) => {
         <table class="table kit-editor-table">
           <thead>
             <tr>
-              <th
-                v-for="groupId in table.attributeGroupIds"
-                :key="groupId"
-                scope="col"
-              >
+              <th v-for="groupId in groupIds" :key="groupId" scope="col">
                 {{ store.groupName(groupId) }}
               </th>
               <th scope="col">{{ $t('Product') }}</th>
@@ -128,7 +128,7 @@ const toggle = async (event) => {
           </thead>
           <tbody ref="body">
             <tr v-for="(row, index) in rows" :key="row.id" tabindex="-1">
-              <td v-for="groupId in table.attributeGroupIds" :key="groupId">
+              <td v-for="groupId in groupIds" :key="groupId">
                 {{ store.attributeName(groupId, row.attributeIds[groupId]) }}
               </td>
               <template v-if="row.target">

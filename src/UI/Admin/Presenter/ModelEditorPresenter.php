@@ -30,6 +30,7 @@ final class ModelEditorPresenter
         'Add a value',
         'Add all the values',
         'Add an option',
+        'Add the options in the Options tab first.',
         'Add the parameters in the Parameters tab first.',
         'Always the same product',
         'Back to the list',

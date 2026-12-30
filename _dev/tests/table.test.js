@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   changeTable,
+  changeTables,
   countRows,
   fillRows,
   readRows,
@@ -106,6 +107,43 @@ test('a value deleted from an option takes its rows with it', () => {
 
   assert.equal(lost, 1)
   assert.deepEqual(next, table([2], cell({ 2: 22 }, 200)))
+})
+
+test('the columns follow the options when their order changes', () => {
+  const one = table([2, 1], cell({ 2: 21, 1: 12 }, 100))
+  const rows = readRows(one, [...options].reverse())
+
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ['11-21', '11-22', '12-21', '12-22'],
+  )
+  assert.equal(rows[2].target.productId, 100)
+  assert.deepEqual(fillRows(one, [rows[2]], null).cells, [])
+})
+
+test('the tables of all the lines follow the options of the model', () => {
+  const lines = [
+    { resolver: { type: 'none' } },
+    { resolver: { type: 'fixed', productId: 1, combinationId: null } },
+    { resolver: table([]) },
+    { resolver: table([1], cell({ 1: 11 }, 100), cell({ 1: 12 }, 200)) },
+    { resolver: table([1], cell({ 1: 11 }, 100), cell({ 1: 12 }, 100)) },
+    { resolver: table([2, 1], cell({ 2: 21, 1: 11 }, 100)) },
+  ]
+  const changes = changeTables(lines, [options[0]])
+
+  assert.deepEqual(
+    changes.map(({ line, resolver, lost }) => [
+      lines.indexOf(line),
+      resolver,
+      lost,
+    ]),
+    [
+      [3, { type: 'none' }, 2],
+      [4, { type: 'fixed', productId: 100, combinationId: null }, 0],
+      [5, table([2], cell({ 2: 21 }, 100)), 0],
+    ],
+  )
 })
 
 test('a product always the same becomes a table, and comes back', () => {

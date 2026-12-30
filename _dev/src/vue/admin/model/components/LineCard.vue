@@ -34,7 +34,7 @@ const changeForm = async (event) => {
 
   const { table, lost } = changeTable(line.resolver, [], store.model.options)
 
-  if (await store.confirmLoss(lost ? [{ line, lost }] : [], $t)) {
+  if (await store.confirmLoss([{ line, lost }], $t)) {
     line.resolver = toFixed(table)
   } else {
     event.target.value = 'table'
@@ -42,7 +42,12 @@ const changeForm = async (event) => {
 }
 
 const changeCode = (event) => {
-  store.renameLine(props.line, event.target.value.trim())
+  const code = event.target.value.trim()
+
+  if (code !== '') {
+    store.renameLine(props.line, code)
+  }
+
   // An empty code is not accepted: the field shows the old one again.
   event.target.value = props.line.code
 }
@@ -52,7 +57,12 @@ const changeCode = (event) => {
   <section class="kit-editor-option">
     <header>
       <h3>{{ name }}</h3>
-      <RowActions :list="store.model.lines" :index="index" :name="name" />
+      <RowActions
+        :list="store.model.lines"
+        :index="index"
+        :name="name"
+        @deleted="store.updateFormulas()"
+      />
     </header>
 
     <div class="row">

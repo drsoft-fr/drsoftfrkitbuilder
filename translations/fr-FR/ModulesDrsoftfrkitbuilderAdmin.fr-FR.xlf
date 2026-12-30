@@ -806,6 +806,10 @@
         <source>Tick at least one option.</source>
         <target>Cochez au moins une option.</target>
       </trans-unit>
+      <trans-unit id="a248ac36df7c7d9c0aa5bfa2e0625bf6">
+        <source>Add the options in the Options tab first.</source>
+        <target>Ajoutez d’abord les options dans l’onglet Options.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

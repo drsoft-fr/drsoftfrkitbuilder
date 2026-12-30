@@ -18,6 +18,11 @@ $json = json_encode($data, JSON_THROW_ON_ERROR);
 $check($normalizer->normalize($normalizer->denormalize(json_decode($json, true))) === $data, 'A model must survive JSON.');
 $check((new ModelValidator())->validate($normalizer->denormalize($data)) === [], 'The example must be valid.');
 
+// The order of the cells of a table means nothing: a new order must not make a new revision.
+$reversed = $data;
+$reversed['lines'][0]['resolver']['cells'] = array_reverse($reversed['lines'][0]['resolver']['cells']);
+$check($normalizer->normalize($normalizer->denormalize($reversed)) === $data, 'The same table must have the same JSON.');
+
 // One wrong value at a time: the path tells where.
 foreach ([
     'name' => [['name'], 12],

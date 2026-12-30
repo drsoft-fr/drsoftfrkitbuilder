@@ -1,12 +1,15 @@
 import { nextTick } from 'vue'
 import { defineStore } from 'pinia'
 import {
-  changeParameterCode,
+  changeCode,
+  formulaCode,
+  isLineCode,
+  isParameterCode,
   renameInFormula,
   renameInReference,
-} from '@/js/admin/model/form/parameters.js'
-import { renameLine } from '@/js/admin/model/form/quantity.js'
-import { changeTable, toFixed } from '@/js/admin/model/form/table.js'
+  settleCodes,
+} from '@/js/admin/model/form/codes.js'
+import { changeTables } from '@/js/admin/model/form/table.js'
 import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
 
 const isError = (issue) => issue.severity === 'error'
@@ -31,8 +34,9 @@ const send = (url, body) =>
     body: JSON.stringify(body),
   })
 
-// Codes that the formulas read, for the parameters whose current code cannot be used yet.
-const formulaCodes = new WeakMap()
+// Codes that the formulas read, for the items whose current code cannot be used yet (codes.js).
+const readLines = new WeakMap()
+const readParameters = new WeakMap()
 let answerQuestion = null
 
 /**
@@ -83,6 +87,26 @@ export const useModelStore = defineStore('model', {
       ),
 
     group: (state) => (id) => state.groups.find((group) => group.id === id),
+
+    /**
+     * What the formulas can read: { code, label }.
+     */
+    formulaLines: (state) =>
+      state.model.lines.map((line) => ({
+        code: formulaCode(state.model.lines, line, readLines, isLineCode),
+        label: line.label || line.code,
+      })),
+
+    formulaParameters: (state) =>
+      state.model.parameters.map((parameter) => ({
+        code: formulaCode(
+          state.model.parameters,
+          parameter,
+          readParameters,
+          isParameterCode,
+        ),
+        label: parameter.label || parameter.code,
+      })),
 
     issueCount: (state) => (tab) =>
       state.issues.filter((issue) => issue.tab === tab && isError(issue))
@@ -191,56 +215,45 @@ export const useModelStore = defineStore('model', {
       }
     },
 
-    /**
-     * Changes the code of a line, and the formulas that read this line.
-     */
     renameLine(line, code) {
-      const old = line.code
+      changeCode(this.model.lines, line, code, readLines, isLineCode)
+      this.updateFormulas()
+    },
 
-      if (code === '' || code === old) {
-        return
-      }
-
-      line.code = code
-
-      // With a code used twice, nobody can tell which line a formula reads: the server says so.
-      if (
-        !this.model.lines.some(
-          (other) =>
-            other !== line &&
-            [old, code].some(
-              (used) => used.toLowerCase() === other.code.toLowerCase(),
-            ),
-        )
-      ) {
-        this.model.lines.forEach((other) => {
-          other.quantityFormula = renameLine(other.quantityFormula, old, code)
-        })
-      }
+    renameParameter(parameter, code) {
+      changeCode(
+        this.model.parameters,
+        parameter,
+        code,
+        readParameters,
+        isParameterCode,
+      )
+      this.updateFormulas()
     },
 
     /**
-     * Changes the code of a parameter, and the formulas and references that read it.
+     * Carries the new codes into the formulas and the references, once they can be used. Also called
+     * when a line or a parameter is deleted: its code is free.
      */
-    renameParameter(parameter, code) {
-      if (code === '' || code === parameter.code) {
-        return
-      }
-
+    updateFormulas() {
       const { lines, parameters, settings } = this.model
-      const codes = changeParameterCode(
+      const newLines = settleCodes(lines, readLines, isLineCode)
+      const newParameters = settleCodes(
         parameters,
-        parameter,
-        code,
-        formulaCodes,
+        readParameters,
+        isParameterCode,
       )
 
       lines.forEach((line) => {
-        line.quantityFormula = renameInFormula(line.quantityFormula, codes)
+        line.quantityFormula = renameInFormula(
+          line.quantityFormula,
+          newLines,
+          newParameters,
+        )
       })
       settings.referencePattern = renameInReference(
         settings.referencePattern,
-        codes,
+        newParameters,
       )
     },
 
@@ -251,46 +264,36 @@ export const useModelStore = defineStore('model', {
      * @return {Promise<boolean>} False when the user cancels: nothing has changed
      */
     async prepareTables(options, $t) {
-      const changes = this.model.lines
-        .filter((line) => line.resolver.attributeGroupIds?.length)
-        .map((line) => ({
-          line,
-          ...changeTable(
-            line.resolver,
-            line.resolver.attributeGroupIds,
-            options,
-          ),
-        }))
+      const changes = changeTables(this.model.lines, options)
 
-      if (
-        !(await this.confirmLoss(
-          changes.filter((change) => change.lost > 0),
-          $t,
-        ))
-      ) {
+      if (!(await this.confirmLoss(changes, $t))) {
         return false
       }
 
-      changes.forEach(({ line, table }) => {
-        line.resolver = table.attributeGroupIds.length ? table : toFixed(table)
+      changes.forEach(({ line, resolver }) => {
+        line.resolver = resolver
       })
 
       return true
     },
 
     /**
-     * @param {{line: Object, lost: number}[]} changes Lines whose table loses products
+     * Asks before a change of tables that removes products.
+     *
+     * @param {{line: Object, lost: number}[]} changes
      */
     async confirmLoss(changes, $t) {
-      if (!changes.length) {
+      const losses = changes.filter((change) => change.lost > 0)
+
+      if (!losses.length) {
         return true
       }
 
       this.question = $t(
         'Table rows whose product will be removed: %count%. Lines: %lines%.',
         {
-          count: changes.reduce((count, change) => count + change.lost, 0),
-          lines: changes.map(({ line }) => line.label || line.code).join(', '),
+          count: losses.reduce((count, change) => count + change.lost, 0),
+          lines: losses.map(({ line }) => line.label || line.code).join(', '),
         },
       )
 

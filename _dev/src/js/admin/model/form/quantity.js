@@ -2,9 +2,8 @@
 import { readDecimal } from './utils.js'
 
 const FIXED = /^\s*(\d+)\s*$/
-// The code can be a wrong one that is being corrected: the form must stay the same meanwhile.
 const LINE =
-  /^\s*line\s*\(\s*([^()]+?)\s*\)(?:\s*\*\s*(\d+(?:\.\d+)?))?(?:\s*([+-])\s*(\d+(?:\.\d+)?))?\s*$/
+  /^\s*line\s*\(\s*([A-Za-z_]\w*)\s*\)(?:\s*\*\s*(\d+(?:\.\d+)?))?(?:\s*([+-])\s*(\d+(?:\.\d+)?))?\s*$/
 const RATIO = /^\s*ceil\s*\(\s*([A-Za-z_]\w*)\s*\/\s*([A-Za-z_]\w*)\s*\)\s*$/
 
 /**
@@ -78,17 +77,4 @@ export function writeQuantity({
   }
 
   return text
-}
-
-/**
- * Formula that reads a line under its new code. The old code is searched as it is, even when it is not
- * a valid one: correcting it must repair the formulas.
- */
-export function renameLine(formula, from, to) {
-  const code = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-  return formula.replace(
-    new RegExp(`\\bline\\s*\\(\\s*${code}\\s*\\)`, 'g'),
-    () => `line(${to})`,
-  )
 }
