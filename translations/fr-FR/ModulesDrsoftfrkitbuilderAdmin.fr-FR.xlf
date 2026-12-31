@@ -910,9 +910,9 @@
         <source>Choose a value</source>
         <target>Choisir une valeur</target>
       </trans-unit>
-      <trans-unit id="50b1f83ee0b43b8bbf3b7bc754093534">
-        <source>Choose a value for each test of the condition.</source>
-        <target>Choisissez une valeur pour chaque test de la condition.</target>
+      <trans-unit id="92f115721911ab8966c8fb12977db4d9">
+        <source>Choose a value for each test.</source>
+        <target>Choisissez une valeur pour chaque test.</target>
       </trans-unit>
       <trans-unit id="b9d1d68c1c803c1b73ba40d0c9e39542">
         <source>Combinations that use this line, before exclusions: %count% of %total%.</source>
@@ -969,6 +969,38 @@
       <trans-unit id="4534e8383a402a6623590cabf5ade337">
         <source>When the kit needs this line</source>
         <target>Quand le kit a besoin de cette ligne</target>
+      </trans-unit>
+      <trans-unit id="fb3eae6f74249444933a1192032e550a">
+        <source>Add an exclusion</source>
+        <target>Ajouter une exclusion</target>
+      </trans-unit>
+      <trans-unit id="c66555b4da0ad4af62c2c5ab671d8f78">
+        <source>An exclusion removes combinations that are not sold, such as a colour that does not exist in one size.</source>
+        <target>Une exclusion retire des déclinaisons qui ne sont pas vendues, comme une couleur qui n’existe pas dans une taille.</target>
+      </trans-unit>
+      <trans-unit id="0b68f0e84b82810bb7c15836db3bfb30">
+        <source>Combinations that this exclusion removes: %count% of %total%.</source>
+        <target>Déclinaisons que cette exclusion retire : %count% sur %total%.</target>
+      </trans-unit>
+      <trans-unit id="31acc10f1d1414683f41a838ba695db1">
+        <source>Combinations to sell: %count% of %total%.</source>
+        <target>Déclinaisons à vendre : %count% sur %total%.</target>
+      </trans-unit>
+      <trans-unit id="ddbff06fb221c5c1396bb37c09f6f2fb">
+        <source>Exclusions</source>
+        <target>Exclusions</target>
+      </trans-unit>
+      <trans-unit id="7d5fb821cef1a3f75fdc78ca95c5b0fe">
+        <source>Exclusions that will be deleted, because they would remove no combination, or all of them: %exclusions%.</source>
+        <target>Exclusions qui seront supprimées, car elles ne retireraient aucune déclinaison, ou les retireraient toutes : %exclusions%.</target>
+      </trans-unit>
+      <trans-unit id="ff0cdb84edef6bc8054c148db5b3f8ea">
+        <source>Exclusions that will lose a test or a value: %exclusions%.</source>
+        <target>Exclusions qui perdront un test ou une valeur : %exclusions%.</target>
+      </trans-unit>
+      <trans-unit id="ec4a780fbca9354451423902e856d589">
+        <source>This exclusion removes no combination.</source>
+        <target>Cette exclusion ne retire aucune déclinaison.</target>
       </trans-unit>
     </body>
   </file>

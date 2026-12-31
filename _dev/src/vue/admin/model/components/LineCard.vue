@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import { changeTable, toFixed, toTable } from '@/js/admin/model/form/table.js'
+import IssueList from '@/vue/admin/model/components/IssueList.vue'
 import LineCondition from '@/vue/admin/model/components/LineCondition.vue'
 import MappingField from '@/vue/admin/model/components/MappingField.vue'
 import ProductField from '@/vue/admin/model/components/ProductField.vue'
@@ -123,14 +124,6 @@ const changeCode = (event) => {
 
     <LineCondition :id="id" v-model="line.condition" :name="name" />
 
-    <ul class="kit-editor-issues" aria-live="polite">
-      <li
-        v-for="(issue, row) in issues"
-        :key="row"
-        :class="issue.severity === 'error' ? 'text-danger' : 'text-warning'"
-      >
-        {{ issue.message }}
-      </li>
-    </ul>
+    <IssueList :issues="issues" />
   </section>
 </template>

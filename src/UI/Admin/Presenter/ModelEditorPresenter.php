@@ -32,12 +32,14 @@ final class ModelEditorPresenter
         'Add a parameter',
         'Add a value',
         'Add all the values',
+        'Add an exclusion',
         'Add an option',
         'Add the options in the Options tab first.',
         'Add the parameters in the Parameters tab first.',
         'Always',
         'Always the same product',
         'Always the same value',
+        'An exclusion removes combinations that are not sold, such as a colour that does not exist in one size.',
         'and',
         'And: add a test',
         'Attributes of the combination',
@@ -50,13 +52,15 @@ final class ModelEditorPresenter
         'Choose a parameter',
         'Choose a product',
         'Choose a value',
-        'Choose a value for each test of the condition.',
+        'Choose a value for each test.',
         'Choose another product',
         'Code',
         'Code used in the formulas',
         'Combination',
         'Combinations before exclusions: %count% (%max% at most).',
+        'Combinations that this exclusion removes: %count% of %total%.',
         'Combinations that use this line, before exclusions: %count% of %total%.',
+        'Combinations to sell: %count% of %total%.',
         'Comparison',
         'Copy to the empty rows',
         'Decimal number, for example 2.5.',
@@ -69,6 +73,10 @@ final class ModelEditorPresenter
         'Every kit value has a match.',
         'Every row has a product.',
         'Example with the default values: %reference%',
+        'Exclusion %exclusion%',
+        'Exclusions',
+        'Exclusions that will be deleted, because they would remove no combination, or all of them: %exclusions%.',
+        'Exclusions that will lose a test or a value: %exclusions%.',
         'Fixed number',
         'Found by its attributes (below)',
         'Free formula',
@@ -141,12 +149,14 @@ final class ModelEditorPresenter
         'Sign in again in a new tab',
         'Table rows whose product will be removed: %count%.',
         'The combinations of the product could not be read: choose the product again.',
+        'The exclusions leave no combination to sell.',
         'The kit has no option for this attribute and a product has several values: without a choice, its combination may not be found.',
         'The products of this line do not use this attribute.',
         'The search failed: try again.',
         'The server did not answer as expected and nothing confirms the save. Keep this page open: your changes are still here. Try to save again, or sign in again if your session has expired.',
         'These options give %count% rows, and this page shows %max% at most: untick an option.',
         'This choice is not used: the combinations of this line are imposed.',
+        'This exclusion removes no combination.',
         'Tick at least one option.',
         'To a step',
         'To the cent',
@@ -210,7 +220,7 @@ final class ModelEditorPresenter
     /**
      * @param Issue[] $issues
      *
-     * @return array<int, array{severity: string, tab: string, line: string|null, place: string, message: string}>
+     * @return array<int, array{severity: string, tab: string, line: string|null, exclusion: int|null, place: string, message: string}>
      */
     public function issues(array $issues, KitModel $model, int $languageId): array
     {
@@ -275,6 +285,7 @@ final class ModelEditorPresenter
                 'severity' => $issue->severity->value,
                 'tab' => $tab,
                 'line' => $lineCode,
+                'exclusion' => $issue->context['exclusion'] ?? null,
                 'place' => null === $place ? '' : $this->translate($place, $parameters),
                 'message' => null === $message ? $issue->message : $this->translate($message, $parameters),
             ];

@@ -3,17 +3,18 @@ import { lineNames } from './utils.js'
 const count = (changes) => changes.reduce((sum, change) => sum + change.lost, 0)
 
 /**
- * What a change removes from the lines, one sentence for each kind of loss. Empty when nothing is lost.
+ * What a change removes from the lines and the exclusions, one sentence for each kind of loss. Empty when nothing is lost.
  *
  * @param {Object} changes
  * @param {{line: Object, lost: number}[]} [changes.tables]
  * @param {{line: Object, lost: number}[]} [changes.mappings]
  * @param {{line: Object, effect: string}[]} [changes.conditions]
+ * @param {{number: number, condition: Object|null}[]} [changes.exclusions]
  * @param {Object[]} all Lines of the model
  * @param {Function} $t
  */
 export function describeLoss(
-  { tables = [], mappings = [], conditions = [] },
+  { tables = [], mappings = [], conditions = [], exclusions = [] },
   all,
   $t,
 ) {
@@ -30,6 +31,11 @@ export function describeLoss(
   const never = withEffect('never')
   const always = withEffect('always')
   const changed = withEffect('changed')
+  const deleted = exclusions.filter(({ condition }) => condition === null)
+  const corrected = exclusions.filter(({ condition }) => condition !== null)
+  const numbersOf = (changes) => ({
+    exclusions: changes.map(({ number }) => number).join(', '),
+  })
 
   return [
     products &&
@@ -53,6 +59,16 @@ export function describeLoss(
       $t(
         'Lines whose condition will lose a test or a value: %lines%.',
         namesOf(changed),
+      ),
+    deleted.length &&
+      $t(
+        'Exclusions that will be deleted, because they would remove no combination, or all of them: %exclusions%.',
+        numbersOf(deleted),
+      ),
+    corrected.length &&
+      $t(
+        'Exclusions that will lose a test or a value: %exclusions%.',
+        numbersOf(corrected),
       ),
   ]
     .filter(Boolean)

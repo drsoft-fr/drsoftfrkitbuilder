@@ -11,6 +11,7 @@ import {
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import { SESSION_MESSAGE } from '@/js/admin/model/form/utils.js'
+import ExclusionList from '@/vue/admin/model/components/ExclusionList.vue'
 import OptionList from '@/vue/admin/model/components/OptionList.vue'
 import LineList from '@/vue/admin/model/components/LineList.vue'
 import ParameterList from '@/vue/admin/model/components/ParameterList.vue'
@@ -25,6 +26,7 @@ const tabs = [
   { key: 'options', label: $t('Options'), component: OptionList },
   { key: 'parameters', label: $t('Parameters'), component: ParameterList },
   { key: 'lines', label: $t('Lines'), component: LineList },
+  { key: 'exclusions', label: $t('Exclusions'), component: ExclusionList },
   { key: 'settings', label: $t('Settings'), component: ModelSettings },
 ]
 

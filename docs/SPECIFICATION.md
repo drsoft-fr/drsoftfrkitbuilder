@@ -508,7 +508,8 @@ Tabs:
 3. **Lines**: ordered list; per line: label, resolver (fixed or table grid), attribute mapping,
    quantity formula (builder + advanced), condition builder; buttons to reorder, usable with the
    keyboard; enable/disable.
-4. **Exclusions**: option sets not sold.
+4. **Exclusions**: option sets not sold; one card for each rule, with the number of combinations it
+   removes, and the number left to sell.
 5. **Settings**: reference pattern, price rounding, dimension option, resync by cron or manual
    only, delivery slip option.
 

@@ -152,8 +152,11 @@ as JSON comes with phase 3.
         condition put aside does not come back with a value that the kit lost; the text of the
         confirmation has its own file, `loss.js`. *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2
         on 2026-12-31; saved on 8.1.7 only.)*
-  - [ ] **4d-2. Exclusions**: tab with one card for each rule, same fields, number of combinations
-        removed and left; problems shown on their rule; same correction after a deletion.
+  - [x] **4d-2. Exclusions**: tab with one card for each rule, same fields, number of combinations
+        removed and left; problems shown on their rule; same correction after a deletion. *(Used
+        and saved in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-31; a deletion that corrects an
+        exclusion saved on 8.1.7 and 9.2.2 only; the deletion of a whole option asked on 8.1.7 only, then
+        cancelled.)*
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export

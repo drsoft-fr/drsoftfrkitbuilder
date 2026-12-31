@@ -3,10 +3,13 @@ import { test } from 'node:test'
 import {
   changeCondition,
   changeConditions,
+  changeExclusions,
   changeOperator,
   isFinished,
   isInKit,
+  joinConditions,
   matchingPart,
+  neverTrue,
   newTest,
 } from '../src/js/admin/model/form/condition.js'
 
@@ -177,4 +180,60 @@ test('a test that was already unknown is left as it is', () => {
   assert.deepEqual(change(condition, option(1, 11, 11, 13), fixing, slats), {
     groups: [[is(9, 91), isIn(1, 19)]],
   })
+})
+
+test('the exclusions follow a deleted option or value', () => {
+  const exclusions = [
+    when([is(2, 22), is(3, 31)]),
+    when([is(2, 22)]),
+    when([is(2, 21), is(1, 13)]),
+    when([isIn(3, 32, 33)]),
+  ]
+  const result = (...after) =>
+    changeExclusions(exclusions, options, after, 5000).map(
+      ({ number, condition }) => [number, condition],
+    )
+
+  assert.deepEqual(result(height, option(2, 21, 21), slats), [
+    [1, null],
+    [2, null],
+  ])
+  // Fixing is read with its default value, 21.
+  assert.deepEqual(result(height, slats), [
+    [1, null],
+    [2, null],
+    [3, when([is(1, 13)])],
+  ])
+  assert.deepEqual(result(height, fixing, option(3, 31, 31, 33, 34)), [
+    [4, when([isIn(3, 33)])],
+  ])
+  assert.deepEqual(result(height, fixing, slats), [])
+})
+
+test('an exclusion that would remove everything is deleted', () => {
+  const ground = when([is(2, 21)])
+  const onlyGround = option(2, 21, 21)
+  const change = (exclusion, limit = 5000) =>
+    changeExclusions([exclusion], [height, fixing], [height, onlyGround], limit)
+
+  assert.deepEqual(change(ground), [
+    { exclusion: ground, number: 1, condition: null },
+  ])
+  assert.deepEqual(change(when([is(2, 21), is(1, 11)])), [])
+  // Too many combinations to count them, or a test that is not finished.
+  assert.deepEqual(change(ground, 0), [])
+  assert.deepEqual(change(when([check('not_equals', 2)])), [])
+})
+
+test('joined exclusions count a combination once', () => {
+  const joined = joinConditions([when([is(2, 22)]), when([is(1, 11)])])
+
+  assert.equal(matchingPart(joined, options), 4 / 6)
+  assert.equal(matchingPart(joinConditions([]), options), 0)
+})
+
+test('a condition that is never true', () => {
+  assert.equal(matchingPart(neverTrue(options), options), 0)
+  assert.equal(isFinished(neverTrue(options)), true)
+  assert.equal(neverTrue([option(1, null)]), null)
 })

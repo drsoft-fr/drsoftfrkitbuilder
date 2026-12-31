@@ -8,6 +8,8 @@ const props = defineProps({
   index: { type: Number, required: true },
   // Read by screen readers, to tell the rows apart.
   name: { type: String, required: true },
+  // False when the order means nothing: the row can only be deleted.
+  movable: { type: Boolean, default: true },
   // Can refuse the deletion.
   beforeDelete: { type: Function, default: () => true },
 })
@@ -58,6 +60,7 @@ const remove = async () => {
 <template>
   <div ref="root" class="kit-editor-actions">
     <button
+      v-if="movable"
       ref="up"
       type="button"
       class="btn btn-link"
@@ -69,6 +72,7 @@ const remove = async () => {
       <i class="material-icons" aria-hidden="true">arrow_upward</i>
     </button>
     <button
+      v-if="movable"
       ref="down"
       type="button"
       class="btn btn-link"

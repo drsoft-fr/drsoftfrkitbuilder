@@ -29,6 +29,11 @@ test('one sentence for each kind of loss, and each line once', () => {
         ],
         mappings: [{ line: posts, lost: 1 }],
         conditions: [{ line: plates, effect: 'never' }],
+        exclusions: [
+          { number: 1, condition: null },
+          { number: 2, condition: { groups: [] } },
+          { number: 3, condition: null },
+        ],
       },
       all,
       $t,
@@ -38,6 +43,8 @@ test('one sentence for each kind of loss, and each line once', () => {
       'Matching values that will be removed: 1.',
       'Lines: Posts.',
       'Lines that will be disabled, because their condition can no longer be true: Plates.',
+      'Exclusions that will be deleted, because they would remove no combination, or all of them: 1, 3.',
+      'Exclusions that will lose a test or a value: 2.',
     ].join('\n'),
   )
 })

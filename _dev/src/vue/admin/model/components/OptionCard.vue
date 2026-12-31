@@ -36,15 +36,16 @@ const keepDefault = () => {
   }
 }
 
-// The lines lose the table rows, the matching values and the tests of what is deleted.
+// The lines and the exclusions lose the table rows, the matching values and the tests of what is
+// deleted.
 const beforeDelete = () =>
-  store.prepareLines(
+  store.prepareRules(
     store.model.options.filter((option) => option !== props.option),
     $t,
   )
 
 const beforeDeleteValue = (value) =>
-  store.prepareLines(
+  store.prepareRules(
     store.model.options.map((option) =>
       option === props.option
         ? { ...option, values: option.values.filter((one) => one !== value) }

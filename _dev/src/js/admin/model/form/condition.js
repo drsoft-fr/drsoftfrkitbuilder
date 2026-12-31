@@ -1,8 +1,8 @@
-import { choices, valuesOf } from './table.js'
+import { choices, countRows, valuesOf } from './table.js'
 
 /**
- * Condition of a line: groups of tests on the options of the kit. It is true when all the tests of at
- * least one group pass, like Condition.php. A line without condition is always used.
+ * Condition of a line, or exclusion: groups of tests on the options of the kit. It is true when all
+ * the tests of at least one group pass, like Condition.php. A line without condition is always used.
  *
  * A test without value is not finished: the server does not accept it (see readFields in the store).
  */
@@ -84,19 +84,22 @@ export const changeOperator = (test, operator) => ({
 })
 
 /**
+ * The options that the condition reads and that the kit has.
+ */
+function readOptions({ groups }, options) {
+  const used = new Set(groups.flat().map((test) => test.attributeGroupId))
+
+  return options
+    .map((option) => option.attributeGroupId)
+    .filter((id) => used.has(id))
+}
+
+/**
  * Part of the combinations of the kit for which the condition is true, from 0 to 1. Only the options
  * that the condition reads are combined: the others do not change this part.
  */
 export function matchingPart(condition, options) {
-  const used = new Set(
-    condition.groups.flat().map((test) => test.attributeGroupId),
-  )
-  const cases = choices(
-    options
-      .map((option) => option.attributeGroupId)
-      .filter((id) => used.has(id)),
-    options,
-  )
+  const cases = choices(readOptions(condition, options), options)
 
   return (
     cases.filter((choice) => matches(condition, choice)).length / cases.length
@@ -195,3 +198,68 @@ export const changeConditions = (lines, before, after) =>
         active !== line.active ||
         JSON.stringify(condition) !== JSON.stringify(line.condition),
     )
+
+/**
+ * One exclusion that removes what any of these removes.
+ */
+export const joinConditions = (conditions) => ({
+  groups: conditions.flatMap(({ groups }) => groups),
+})
+
+/**
+ * A finished condition that is never true, or null when no option has a value.
+ */
+export function neverTrue(options) {
+  const option = options.find(({ values }) => values.length > 0)
+
+  if (!option) {
+    return null
+  }
+
+  const test = {
+    attributeGroupId: option.attributeGroupId,
+    attributeIds: [option.values[0].attributeId],
+  }
+
+  return {
+    groups: [
+      [
+        { ...test, operator: 'equals' },
+        { ...test, operator: 'not_equals' },
+      ],
+    ],
+  }
+}
+
+/**
+ * What the exclusions become when the options change. Only those that change.
+ *
+ * @param {number} limit Most combinations of a kit: above it, the server refuses the options
+ *
+ * @return {{exclusion: Object, number: number, condition: Object|null}[]} `number`: from 1, as shown.
+ *   `condition` is null when the exclusion would now remove nothing, or everything: it is deleted.
+ */
+export function changeExclusions(exclusions, before, after, limit) {
+  const removesAll = (condition, options) =>
+    isFinished(condition) &&
+    countRows(readOptions(condition, options), options) <= limit &&
+    matchingPart(condition, options) === 1
+
+  return exclusions
+    .map((exclusion, index) => {
+      const condition = changeCondition(exclusion, before, after)
+      const useless =
+        typeof condition === 'boolean' ||
+        (removesAll(condition, after) && !removesAll(exclusion, before))
+
+      return {
+        exclusion,
+        number: index + 1,
+        condition: useless ? null : condition,
+      }
+    })
+    .filter(
+      ({ exclusion, condition }) =>
+        JSON.stringify(condition) !== JSON.stringify(exclusion),
+    )
+}

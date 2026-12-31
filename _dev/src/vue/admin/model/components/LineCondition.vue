@@ -1,11 +1,6 @@
 <script setup>
 import { computed, inject } from 'vue'
-import {
-  isFinished,
-  isInKit,
-  matchingPart,
-  newTest,
-} from '@/js/admin/model/form/condition.js'
+import { isInKit, newTest } from '@/js/admin/model/form/condition.js'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import ConditionField from '@/vue/admin/model/components/ConditionField.vue'
 
@@ -34,16 +29,8 @@ const changeForm = (event) => {
   }
 }
 
-// Null when it cannot be computed yet. Above the limit, the server refuses the options.
 const count = computed(() =>
-  condition.value &&
-  isFinished(condition.value) &&
-  store.combinations > 0 &&
-  store.combinations <= store.maxCombinations
-    ? Math.round(
-        matchingPart(condition.value, store.model.options) * store.combinations,
-      )
-    : null,
+  condition.value ? store.countMatching(condition.value) : null,
 )
 </script>
 

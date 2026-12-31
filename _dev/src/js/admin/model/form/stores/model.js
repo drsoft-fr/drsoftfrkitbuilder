@@ -11,7 +11,10 @@ import {
 } from '@/js/admin/model/form/codes.js'
 import {
   changeConditions,
+  changeExclusions,
   isFinished,
+  matchingPart,
+  neverTrue,
 } from '@/js/admin/model/form/condition.js'
 import { describeLoss } from '@/js/admin/model/form/loss.js'
 import { changeMappings } from '@/js/admin/model/form/mapping.js'
@@ -71,7 +74,7 @@ export const useModelStore = defineStore('model', {
     saving: false,
     // { severity, text } of the last save. `signIn` when the session may have expired.
     message: null,
-    // { severity, tab, line, place, message } of each problem, up to date with what is typed.
+    // { severity, tab, line, exclusion, place, message } of each problem, up to date with what is typed.
     issues: [],
     // Those listed at the top of the page: found when the page opens or when the model is saved. The
     // corrected ones leave the list; new ones do not enter it, the page would move while typing.
@@ -91,6 +94,21 @@ export const useModelStore = defineStore('model', {
         (count, option) => count * option.values.length,
         state.model.options.length > 0 ? 1 : 0,
       ),
+
+    /**
+     * Combinations for which a condition is true, before exclusions. Null when it cannot be computed
+     * yet. Above the limit, the server refuses the options.
+     */
+    countMatching() {
+      const { combinations, maxCombinations, model } = this
+
+      return (condition) =>
+        isFinished(condition) &&
+        combinations > 0 &&
+        combinations <= maxCombinations
+          ? Math.round(matchingPart(condition, model.options) * combinations)
+          : null
+    },
 
     group: (state) => (id) => state.groups.find((group) => group.id === id),
 
@@ -264,12 +282,13 @@ export const useModelStore = defineStore('model', {
     },
 
     /**
-     * Prepares the lines for the options that the model is about to have: an option or a value is
-     * deleted. Asks first when products or matching values would be lost, or when a condition changes.
+     * Prepares the lines and the exclusions for the options that the model is about to have: an option
+     * or a value is deleted. Asks first when products or matching values would be lost, or when a
+     * condition or an exclusion changes.
      *
      * @return {Promise<boolean>} False when the user cancels: nothing has changed
      */
-    async prepareLines(options, $t) {
+    async prepareRules(options, $t) {
       const tables = changeTables(this.model.lines, options)
       const mappings = changeMappings(this.model.lines, options)
       const conditions = changeConditions(
@@ -278,7 +297,15 @@ export const useModelStore = defineStore('model', {
         options,
       )
 
-      if (!(await this.confirmLoss({ tables, mappings, conditions }, $t))) {
+      const exclusions = changeExclusions(
+        this.model.exclusions,
+        this.model.options,
+        options,
+        this.maxCombinations,
+      )
+      const changes = { tables, mappings, conditions, exclusions }
+
+      if (!(await this.confirmLoss(changes, $t))) {
         return false
       }
 
@@ -290,6 +317,16 @@ export const useModelStore = defineStore('model', {
       })
       conditions.forEach(({ line, condition, active }) => {
         Object.assign(line, { condition, active })
+      })
+      exclusions.forEach(({ exclusion, condition }) => {
+        if (condition) {
+          exclusion.groups = condition.groups
+        } else {
+          this.model.exclusions.splice(
+            this.model.exclusions.indexOf(exclusion),
+            1,
+          )
+        }
       })
 
       return true
@@ -332,7 +369,12 @@ export const useModelStore = defineStore('model', {
     readFields($t) {
       const issues = []
       const add = (issue) =>
-        issues.push({ severity: 'error', line: null, ...issue })
+        issues.push({
+          severity: 'error',
+          line: null,
+          exclusion: null,
+          ...issue,
+        })
       const model = JSON.parse(JSON.stringify(this.model))
       const settings = model.settings
 
@@ -358,9 +400,25 @@ export const useModelStore = defineStore('model', {
             tab: 'lines',
             line: line.code,
             place: $t('Line %line%', { line: line.label || line.code }),
-            message: $t('Choose a value for each test of the condition.'),
+            message: $t('Choose a value for each test.'),
           })
         }
+      })
+
+      model.exclusions = model.exclusions.flatMap((exclusion, index) => {
+        if (isFinished(exclusion)) {
+          return [exclusion]
+        }
+
+        add({
+          tab: 'exclusions',
+          exclusion: index + 1,
+          place: $t('Exclusion %exclusion%', { exclusion: index + 1 }),
+          message: $t('Choose a value for each test.'),
+        })
+
+        // Not left out: the server gives the number of the exclusions in its answer.
+        return neverTrue(model.options) ?? []
       })
 
       if (settings.priceRoundingStep !== null) {
