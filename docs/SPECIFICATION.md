@@ -241,6 +241,12 @@ The editor offers a simple builder for the common cases ("fixed number", "other 
 - **Exclusion rule** (model level): option sets matching it are not sold, so no combination is
   generated for them (e.g. a slat type that does not exist above a given height). Exclusions are
   stored in the model `settings`.
+- **Deleting an option or a value** corrects the rules that use it, after a confirmation that names
+  them. The tests on a deleted value leave the rule, without changing its result for the combinations
+  that stay; the tests on a deleted option are read with its default value, like the combinations
+  that stay (§7.3). A line whose condition can no longer be true is disabled and keeps its condition:
+  without it, the line would be in every kit. A line whose condition is always true loses it. An
+  exclusion that would remove nothing, or everything, is deleted.
 - The options of a model give at most 5,000 option sets before exclusions (memory guard).
 
 ### 5.7 Price

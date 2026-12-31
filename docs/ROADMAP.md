@@ -143,8 +143,12 @@ as JSON comes with phase 3.
   - [x] Review fixes of 4c-2: the missing combinations are found row by row; the reason why a choice is
         not used is given; the attributes of the components must exist in the shop, like the products;
         the editor shows the public names of the attributes.
-  - [ ] **4d. Conditions and exclusions**: condition builder, used by the lines and by the Exclusions
-        tab.
+  - [x] **4d-1. Condition of a line**: always used, or only if tests on the options of the kit pass (and,
+        or), with the number of combinations concerned. The deletion of an option or a value corrects the
+        conditions, after a confirmation (specification §5.6). *(Used in the back office of 8.1.7, 8.2.7
+        and 9.2.2 on 2026-12-31; the deletion of a whole option on 8.2.7 only, without a save.)*
+  - [ ] **4d-2. Exclusions**: tab with one card for each rule, same fields, number of combinations
+        removed and left; problems shown on their rule; same correction after a deletion.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export

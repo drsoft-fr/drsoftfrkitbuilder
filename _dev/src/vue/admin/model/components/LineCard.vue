@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
 import { changeTable, toFixed, toTable } from '@/js/admin/model/form/table.js'
+import LineCondition from '@/vue/admin/model/components/LineCondition.vue'
 import MappingField from '@/vue/admin/model/components/MappingField.vue'
 import ProductField from '@/vue/admin/model/components/ProductField.vue'
 import QuantityField from '@/vue/admin/model/components/QuantityField.vue'
@@ -120,14 +121,7 @@ const changeCode = (event) => {
       :line-code="line.code"
     />
 
-    <!-- Until conditions have their own fields. -->
-    <p v-if="line.condition" class="text-muted">
-      {{
-        $t(
-          'This line has a condition that this page does not show yet. It is kept as it is.',
-        )
-      }}
-    </p>
+    <LineCondition :id="id" v-model="line.condition" :name="name" />
 
     <ul class="kit-editor-issues" aria-live="polite">
       <li

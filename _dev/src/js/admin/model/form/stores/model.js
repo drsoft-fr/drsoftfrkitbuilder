@@ -9,6 +9,10 @@ import {
   renameInReference,
   settleCodes,
 } from '@/js/admin/model/form/codes.js'
+import {
+  changeConditions,
+  isFinished,
+} from '@/js/admin/model/form/condition.js'
 import { changeMappings } from '@/js/admin/model/form/mapping.js'
 import { changeTables } from '@/js/admin/model/form/table.js'
 import {
@@ -264,15 +268,20 @@ export const useModelStore = defineStore('model', {
 
     /**
      * Prepares the lines for the options that the model is about to have: an option or a value is
-     * deleted. Asks first when products or matching values would be lost.
+     * deleted. Asks first when products or matching values would be lost, or when a condition changes.
      *
      * @return {Promise<boolean>} False when the user cancels: nothing has changed
      */
     async prepareLines(options, $t) {
       const tables = changeTables(this.model.lines, options)
       const mappings = changeMappings(this.model.lines, options)
+      const conditions = changeConditions(
+        this.model.lines,
+        this.model.options,
+        options,
+      )
 
-      if (!(await this.confirmLoss(tables, $t, mappings))) {
+      if (!(await this.confirmLoss(tables, $t, mappings, conditions))) {
         return false
       }
 
@@ -282,26 +291,42 @@ export const useModelStore = defineStore('model', {
       mappings.forEach(({ line, mapping }) => {
         line.mapping = mapping
       })
+      conditions.forEach(({ line, condition, active }) => {
+        Object.assign(line, { condition, active })
+      })
 
       return true
     },
 
     /**
-     * Asks before a change that removes products from the tables, or matching values.
+     * Asks before a change that removes products from the tables or matching values, or that changes
+     * conditions.
      *
      * @param {{line: Object, lost: number}[]} tables
      * @param {{line: Object, lost: number}[]} mappings
+     * @param {{line: Object, effect: string}[]} conditions
      */
-    async confirmLoss(tables, $t, mappings = []) {
+    async confirmLoss(tables, $t, mappings = [], conditions = []) {
       const lines = new Set(
         [...tables, ...mappings]
           .filter((change) => change.lost > 0)
           .map(({ line }) => line),
       )
 
-      if (!lines.size) {
+      if (!lines.size && !conditions.length) {
         return true
       }
+
+      const namesOf = (list) => ({
+        lines: lineNames(list, this.model.lines).join(', '),
+      })
+      const linesWith = (effect) =>
+        conditions
+          .filter((change) => change.effect === effect)
+          .map(({ line }) => line)
+      const never = linesWith('never')
+      const always = linesWith('always')
+      const other = linesWith('changed')
 
       const count = (changes) =>
         changes.reduce((sum, change) => sum + change.lost, 0)
@@ -317,12 +342,25 @@ export const useModelStore = defineStore('model', {
           $t('Matching values that will be removed: %count%.', {
             count: values,
           }),
-        $t('Lines: %lines%.', {
-          lines: lineNames([...lines], this.model.lines).join(', '),
-        }),
+        lines.size && $t('Lines: %lines%.', namesOf([...lines])),
+        never.length &&
+          $t(
+            'Lines that will be disabled, because their condition can no longer be true: %lines%.',
+            namesOf(never),
+          ),
+        always.length &&
+          $t(
+            'Lines that every combination will use, because their condition will always be true: %lines%.',
+            namesOf(always),
+          ),
+        other.length &&
+          $t(
+            'Lines whose condition will lose a test or a value: %lines%.',
+            namesOf(other),
+          ),
       ]
         .filter(Boolean)
-        .join(' ')
+        .join('\n')
 
       const confirmed = await new Promise((resolve) => {
         answerQuestion = resolve
@@ -341,7 +379,7 @@ export const useModelStore = defineStore('model', {
     },
 
     /**
-     * The model to send, and the fields that its JSON form cannot hold because they are badly typed.
+     * The model to send, and the fields that its JSON form cannot hold: badly typed or not finished.
      * These fields get a valid value, so that the server can still check everything else.
      */
     readFields($t) {
@@ -364,6 +402,18 @@ export const useModelStore = defineStore('model', {
 
         parameter.defaultValue = value ?? '1'
         parameter.unit = parameter.unit?.trim() || null
+      })
+
+      model.lines.forEach((line) => {
+        if (line.condition && !isFinished(line.condition)) {
+          line.condition = null
+          add({
+            tab: 'lines',
+            line: line.code,
+            place: $t('Line %line%', { line: line.label || line.code }),
+            message: $t('Choose a value for each test of the condition.'),
+          })
+        }
       })
 
       if (settings.priceRoundingStep !== null) {

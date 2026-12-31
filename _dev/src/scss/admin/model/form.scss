@@ -157,6 +157,22 @@
     gap: 0.5rem;
   }
 
+  .kit-editor-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .kit-editor-case {
+    padding: 0 0.75rem;
+    border-left: 3px solid #bbcdd2;
+  }
+
+  .kit-editor-or {
+    margin: 0.5rem 0;
+    font-weight: 600;
+  }
+
   .kit-editor-table .custom-select {
     min-width: 12rem;
   }
@@ -218,6 +234,11 @@
 
   h3 {
     font-weight: 700;
+  }
+
+  // One sentence on each line.
+  p {
+    white-space: pre-line;
   }
 }
 

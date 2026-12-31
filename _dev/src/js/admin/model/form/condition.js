@@ -1,0 +1,152 @@
+import { choices } from './table.js'
+
+/**
+ * Condition of a line: groups of tests on the options of the kit. It is true when all the tests of at
+ * least one group pass, like Condition.php. A line without condition is always used.
+ *
+ * A test without value is not finished: the server does not accept it (see readFields in the store).
+ */
+
+const passes = ({ attributeGroupId, operator, attributeIds }, choice) =>
+  attributeIds.includes(choice[attributeGroupId]) !==
+  (operator === 'not_equals')
+
+const matches = ({ groups }, choice) =>
+  groups.some((tests) => tests.every((test) => passes(test, choice)))
+
+export const isFinished = ({ groups }) =>
+  groups.flat().every((test) => test.attributeIds.length > 0)
+
+/**
+ * A new test, on the first option that these tests do not use yet.
+ */
+export const newTest = (options, tests = []) => ({
+  attributeGroupId: (
+    options.find(
+      (option) =>
+        !tests.some(
+          (test) => test.attributeGroupId === option.attributeGroupId,
+        ),
+    ) ?? options[0]
+  ).attributeGroupId,
+  operator: 'equals',
+  attributeIds: [],
+})
+
+/**
+ * The test with another operator. Only "in" takes several values: one of them is not chosen at random.
+ */
+export const changeOperator = (test, operator) => ({
+  ...test,
+  operator,
+  attributeIds:
+    operator === 'in' || test.attributeIds.length === 1
+      ? test.attributeIds
+      : [],
+})
+
+/**
+ * Part of the combinations of the kit for which the condition is true, from 0 to 1. Only the options
+ * that the condition reads are combined: the others do not change this part.
+ */
+export function matchingPart(condition, options) {
+  const used = new Set(
+    condition.groups.flat().map((test) => test.attributeGroupId),
+  )
+  const cases = choices(
+    options
+      .map((option) => option.attributeGroupId)
+      .filter((id) => used.has(id)),
+    options,
+  )
+
+  return (
+    cases.filter((choice) => matches(condition, choice)).length / cases.length
+  )
+}
+
+/**
+ * What a test becomes: itself, with fewer values, or true or false when its answer is always the same.
+ */
+function changeTest(test, before, after) {
+  const find = (options) =>
+    options.find((option) => option.attributeGroupId === test.attributeGroupId)
+  const old = find(before)
+  const option = find(after)
+
+  // Already unknown before this change: the page shows it, the person decides.
+  if (!old) {
+    return test
+  }
+
+  // The combinations that stay are those of the default value (specification §7.3).
+  if (!option?.values.length) {
+    return passes(test, { [old.attributeGroupId]: old.defaultAttributeId })
+  }
+
+  const has = ({ values }, id) =>
+    values.some((value) => value.attributeId === id)
+  const attributeIds = test.attributeIds.filter(
+    (id) => has(option, id) || !has(old, id),
+  )
+
+  if (attributeIds.length === test.attributeIds.length) {
+    return test
+  }
+
+  return attributeIds.length
+    ? { ...test, attributeIds }
+    : test.operator === 'not_equals'
+}
+
+/**
+ * The condition when the options of the model change: one of them, or one of their values, is deleted.
+ *
+ * @return {Object|boolean} True or false when its answer is now the same for every combination
+ */
+export function changeCondition(condition, before, after) {
+  const groups = condition.groups
+    .map((tests) => tests.map((test) => changeTest(test, before, after)))
+    .filter((tests) => !tests.includes(false))
+    .map((tests) => tests.filter((test) => test !== true))
+
+  if (!groups.length) {
+    return false
+  }
+
+  return groups.some((tests) => !tests.length) || { ...condition, groups }
+}
+
+/**
+ * What the conditions of the lines become when the options change. Only the lines that change.
+ *
+ * - `effect`: "changed", "always" (the condition is not needed any more), or "never": the line is
+ *   disabled and keeps its condition. Without it, the line would be in every kit.
+ *
+ * @return {{line: Object, effect: string, condition: Object|null, active: boolean}[]}
+ */
+export const changeConditions = (lines, before, after) =>
+  lines
+    .filter((line) => line.condition)
+    .map((line) => {
+      const { active } = line
+      const condition = changeCondition(line.condition, before, after)
+
+      if (condition === false) {
+        return {
+          line,
+          effect: 'never',
+          condition: line.condition,
+          active: false,
+        }
+      }
+
+      return condition === true
+        ? { line, effect: 'always', condition: null, active }
+        : { line, effect: 'changed', condition, active }
+    })
+    .filter(
+      ({ line, condition, active }) =>
+        active !== line.active ||
+        JSON.stringify(condition) !== JSON.stringify(line.condition),
+    )

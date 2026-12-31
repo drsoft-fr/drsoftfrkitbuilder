@@ -22,7 +22,7 @@ const sameTarget = (one, other) =>
 /**
  * Every choice of one value for each of these options: { option: value }.
  */
-const choices = (groupIds, options) =>
+export const choices = (groupIds, options) =>
   groupIds.reduce(
     (rows, id) =>
       rows.flatMap((row) =>
