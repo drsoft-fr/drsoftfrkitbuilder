@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import { itemKey } from '@/js/admin/model/form/utils.js'
 import ConditionField from '@/vue/admin/model/components/ConditionField.vue'
 import IssueList from '@/vue/admin/model/components/IssueList.vue'
 import RowActions from '@/vue/admin/model/components/RowActions.vue'
@@ -16,7 +17,7 @@ const name = computed(() =>
   $t('Exclusion %exclusion%', { exclusion: props.index + 1 }),
 )
 const issues = computed(() =>
-  store.issues.filter((issue) => issue.exclusion === props.index + 1),
+  store.issues.filter((issue) => issue.exclusion === itemKey(props.exclusion)),
 )
 const count = computed(() => store.countMatching(props.exclusion))
 

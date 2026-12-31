@@ -16,15 +16,19 @@ import {
   matchingPart,
   neverTrue,
 } from '@/js/admin/model/form/condition.js'
+import {
+  followExclusions,
+  isError,
+  issueId,
+} from '@/js/admin/model/form/issues.js'
 import { describeLoss } from '@/js/admin/model/form/loss.js'
 import { changeMappings } from '@/js/admin/model/form/mapping.js'
 import { changeTables } from '@/js/admin/model/form/table.js'
-import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
-
-const isError = (issue) => issue.severity === 'error'
-// The place names the line by its label, which can change while the problem stays.
-const issueId = ({ tab, line, place, message }) =>
-  JSON.stringify([tab, line ?? place, message])
+import {
+  describeProduct,
+  itemKey,
+  readDecimal,
+} from '@/js/admin/model/form/utils.js'
 
 // Not crypto.randomUUID(): it does not exist on a shop without HTTPS.
 const randomKey = () =>
@@ -75,6 +79,7 @@ export const useModelStore = defineStore('model', {
     // { severity, text } of the last save. `signIn` when the session may have expired.
     message: null,
     // { severity, tab, line, exclusion, place, message } of each problem, up to date with what is typed.
+    // `line` is a code, `exclusion` a key (itemKey).
     issues: [],
     // Those listed at the top of the page: found when the page opens or when the model is saved. The
     // corrected ones leave the list; new ones do not enter it, the page would move while typing.
@@ -365,9 +370,12 @@ export const useModelStore = defineStore('model', {
     /**
      * The model to send, and the fields that its JSON form cannot hold: badly typed or not finished.
      * These fields get a valid value, so that the server can still check everything else.
+     *
+     * @return {{model: Object, issues: Object[], keys: number[]}} `keys`: of the exclusions sent
      */
     readFields($t) {
       const issues = []
+      const keys = []
       const add = (issue) =>
         issues.push({
           severity: 'error',
@@ -406,19 +414,28 @@ export const useModelStore = defineStore('model', {
       })
 
       model.exclusions = model.exclusions.flatMap((exclusion, index) => {
-        if (isFinished(exclusion)) {
-          return [exclusion]
+        const key = itemKey(this.model.exclusions[index])
+        const finished = isFinished(exclusion)
+
+        if (!finished) {
+          add({
+            tab: 'exclusions',
+            exclusion: key,
+            place: $t('Exclusion %exclusion%', { exclusion: index + 1 }),
+            message: $t('Choose a value for each test.'),
+          })
         }
 
-        add({
-          tab: 'exclusions',
-          exclusion: index + 1,
-          place: $t('Exclusion %exclusion%', { exclusion: index + 1 }),
-          message: $t('Choose a value for each test.'),
-        })
+        // Replaced rather than left out: the server gives the number of the exclusions in its answer.
+        const sent = finished ? exclusion : neverTrue(model.options)
 
-        // Not left out: the server gives the number of the exclusions in its answer.
-        return neverTrue(model.options) ?? []
+        if (!sent) {
+          return []
+        }
+
+        keys.push(key)
+
+        return [sent]
       })
 
       if (settings.priceRoundingStep !== null) {
@@ -449,7 +466,7 @@ export const useModelStore = defineStore('model', {
         })
       }
 
-      return { model, issues }
+      return { model, issues, keys }
     },
 
     /**
@@ -457,7 +474,7 @@ export const useModelStore = defineStore('model', {
      */
     async check($t) {
       const number = ++this.checks
-      const { model, issues } = this.readFields($t)
+      const { model, issues, keys } = this.readFields($t)
       let data = null
 
       try {
@@ -472,7 +489,7 @@ export const useModelStore = defineStore('model', {
         return
       }
 
-      this.issues = [...issues, ...data.issues]
+      this.issues = [...issues, ...followExclusions(data.issues, keys)]
       this.listed = this.listNext
         ? this.issues
         : this.issues.filter((issue) =>
@@ -490,7 +507,7 @@ export const useModelStore = defineStore('model', {
         return
       }
 
-      const { model, issues } = this.readFields($t)
+      const { model, issues, keys } = this.readFields($t)
 
       this.message = null
       // The answer of a check that is still running would be out of date.
@@ -523,7 +540,7 @@ export const useModelStore = defineStore('model', {
           // The page checks the saved model again: it lists the warnings.
           this.listNext = true
         } else {
-          this.issues = this.listed = data.issues ?? []
+          this.issues = this.listed = followExclusions(data.issues ?? [], keys)
         }
 
         this.message = {

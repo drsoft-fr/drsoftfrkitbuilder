@@ -3,7 +3,8 @@ import { lineNames } from './utils.js'
 const count = (changes) => changes.reduce((sum, change) => sum + change.lost, 0)
 
 /**
- * What a change removes from the lines and the exclusions, one sentence for each kind of loss. Empty when nothing is lost.
+ * What a change removes from the lines and the exclusions, one sentence for each kind of loss. Empty
+ * when nothing is lost.
  *
  * @param {Object} changes
  * @param {{line: Object, lost: number}[]} [changes.tables]
@@ -33,8 +34,11 @@ export function describeLoss(
   const changed = withEffect('changed')
   const deleted = exclusions.filter(({ condition }) => condition === null)
   const corrected = exclusions.filter(({ condition }) => condition !== null)
-  const numbersOf = (changes) => ({
-    exclusions: changes.map(({ number }) => number).join(', '),
+  // With the word, like their cards: a number alone would look like a count.
+  const exclusionsOf = (changes) => ({
+    exclusions: changes
+      .map(({ number }) => $t('Exclusion %exclusion%', { exclusion: number }))
+      .join(', '),
   })
 
   return [
@@ -63,12 +67,12 @@ export function describeLoss(
     deleted.length &&
       $t(
         'Exclusions that will be deleted, because they would remove no combination, or all of them: %exclusions%.',
-        numbersOf(deleted),
+        exclusionsOf(deleted),
       ),
     corrected.length &&
       $t(
         'Exclusions that will lose a test or a value: %exclusions%.',
-        numbersOf(corrected),
+        exclusionsOf(corrected),
       ),
   ]
     .filter(Boolean)

@@ -157,6 +157,9 @@ as JSON comes with phase 3.
         and saved in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-31; a deletion that corrects an
         exclusion saved on 8.1.7 and 9.2.2 only; the deletion of a whole option asked on 8.1.7 only, then
         cancelled.)*
+  - [x] Review fixes of 4d-2: a problem follows its exclusion when another one is deleted; the
+        confirmation says "Exclusion 2", not "2", which looked like a count; no check is sent during a
+        save. *(Used and saved in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-31.)*
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.
       *(`make test-database SHOP=…` runs it on SQLite with the Doctrine DBAL of a shop, 2.13 and 3.x.)*
 - [x] One JSON form for the editor, the database, the revisions and the export

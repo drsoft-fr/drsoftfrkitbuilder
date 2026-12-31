@@ -43,8 +43,8 @@ test('one sentence for each kind of loss, and each line once', () => {
       'Matching values that will be removed: 1.',
       'Lines: Posts.',
       'Lines that will be disabled, because their condition can no longer be true: Plates.',
-      'Exclusions that will be deleted, because they would remove no combination, or all of them: 1, 3.',
-      'Exclusions that will lose a test or a value: 2.',
+      'Exclusions that will be deleted, because they would remove no combination, or all of them: Exclusion 1, Exclusion 3.',
+      'Exclusions that will lose a test or a value: Exclusion 2.',
     ].join('\n'),
   )
 })

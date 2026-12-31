@@ -77,7 +77,12 @@ watch(
 
 const issueList = ref(null)
 
+// Waits for a pause in the typing.
+let timer = null
+
 const save = async () => {
+  // The save checks everything: a check now would only make the shop work twice.
+  clearTimeout(timer)
   await store.save($t)
   await nextTick()
 
@@ -85,9 +90,6 @@ const save = async () => {
     issueList.value.scrollIntoView({ block: 'center' })
   }
 }
-
-// Waits for a pause in the typing.
-let timer = null
 
 watch(
   () => store.model,

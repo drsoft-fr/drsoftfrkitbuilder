@@ -466,6 +466,7 @@ $wrong['name'] = '';
 $wrong['options'][1]['values'][1]['code'] = 'é';
 $wrong['parameters'][1]['code'] = 'max';
 $wrong['lines'][0]['quantityFormula'] = 'ceil(WIDTH) + ?';
+$wrong['exclusions'][] = ['groups' => [[['attributeGroupId' => 1, 'operator' => 'equals', 'attributeIds' => [99]]]]];
 $wrong['settings']['referencePattern'] = '{option:9}';
 $wrongModel = $normalizer->denormalize($wrong);
 $found = (new ModelValidator())->validate($wrongModel);
@@ -480,9 +481,11 @@ $check($shown === [
     'options / Couleur, Vert / The code "é" is not valid: use 1 to 32 letters without accent, digits or the characters _ . -',
     'parameters / Parameter max / "max" is the name of a function: choose another code.',
     'lines / Line Panels / The formula is not valid at character 15.',
+    'exclusions / Exclusion 2 / The value "#99" is used here, but the option "Couleur" does not have it.',
     'settings / Reference pattern / The reference pattern contains {option:9}, which the model does not have.',
 ], 'Problems shown: ' . implode("\n", $shown));
-$check(array_column($problems, 'line') === [null, null, null, 'panels', null] && $problems[3]['severity'] === 'error', 'The problems of a line carry its code.');
+$check(array_column($problems, 'line') === [null, null, null, 'panels', null, null] && $problems[3]['severity'] === 'error', 'The problems of a line carry its code.');
+$check(array_column($problems, 'exclusion') === [null, null, null, null, 2, null], 'The problems of an exclusion carry its number, from 1.');
 $withoutGroups = new ModelEditorPresenter($normalizer, new AttributeRepository($connection, 'missing_'), $products, $translator);
 $check(count($withoutGroups->issues([$issueOfLine], $wrongModel, 2)) === 1, 'The attributes of the shop are not read for a problem that names none.');
 $page = $presenter->page($normalizer->denormalize($data, 4, 3, 2), 2);
