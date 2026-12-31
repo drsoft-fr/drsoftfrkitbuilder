@@ -13,13 +13,10 @@ import {
   changeConditions,
   isFinished,
 } from '@/js/admin/model/form/condition.js'
+import { describeLoss } from '@/js/admin/model/form/loss.js'
 import { changeMappings } from '@/js/admin/model/form/mapping.js'
 import { changeTables } from '@/js/admin/model/form/table.js'
-import {
-  describeProduct,
-  lineNames,
-  readDecimal,
-} from '@/js/admin/model/form/utils.js'
+import { describeProduct, readDecimal } from '@/js/admin/model/form/utils.js'
 
 const isError = (issue) => issue.severity === 'error'
 // The place names the line by its label, which can change while the problem stays.
@@ -281,7 +278,7 @@ export const useModelStore = defineStore('model', {
         options,
       )
 
-      if (!(await this.confirmLoss(tables, $t, mappings, conditions))) {
+      if (!(await this.confirmLoss({ tables, mappings, conditions }, $t))) {
         return false
       }
 
@@ -299,68 +296,18 @@ export const useModelStore = defineStore('model', {
     },
 
     /**
-     * Asks before a change that removes products from the tables or matching values, or that changes
-     * conditions.
+     * Asks before a change that removes work, see describeLoss().
      *
-     * @param {{line: Object, lost: number}[]} tables
-     * @param {{line: Object, lost: number}[]} mappings
-     * @param {{line: Object, effect: string}[]} conditions
+     * @return {Promise<boolean>} True at once when nothing is lost
      */
-    async confirmLoss(tables, $t, mappings = [], conditions = []) {
-      const lines = new Set(
-        [...tables, ...mappings]
-          .filter((change) => change.lost > 0)
-          .map(({ line }) => line),
-      )
+    async confirmLoss(changes, $t) {
+      const question = describeLoss(changes, this.model.lines, $t)
 
-      if (!lines.size && !conditions.length) {
+      if (question === '') {
         return true
       }
 
-      const namesOf = (list) => ({
-        lines: lineNames(list, this.model.lines).join(', '),
-      })
-      const linesWith = (effect) =>
-        conditions
-          .filter((change) => change.effect === effect)
-          .map(({ line }) => line)
-      const never = linesWith('never')
-      const always = linesWith('always')
-      const other = linesWith('changed')
-
-      const count = (changes) =>
-        changes.reduce((sum, change) => sum + change.lost, 0)
-      const products = count(tables)
-      const values = count(mappings)
-
-      this.question = [
-        products &&
-          $t('Table rows whose product will be removed: %count%.', {
-            count: products,
-          }),
-        values &&
-          $t('Matching values that will be removed: %count%.', {
-            count: values,
-          }),
-        lines.size && $t('Lines: %lines%.', namesOf([...lines])),
-        never.length &&
-          $t(
-            'Lines that will be disabled, because their condition can no longer be true: %lines%.',
-            namesOf(never),
-          ),
-        always.length &&
-          $t(
-            'Lines that every combination will use, because their condition will always be true: %lines%.',
-            namesOf(always),
-          ),
-        other.length &&
-          $t(
-            'Lines whose condition will lose a test or a value: %lines%.',
-            namesOf(other),
-          ),
-      ]
-        .filter(Boolean)
-        .join('\n')
+      this.question = question
 
       const confirmed = await new Promise((resolve) => {
         answerQuestion = resolve

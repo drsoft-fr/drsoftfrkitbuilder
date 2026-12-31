@@ -3,7 +3,10 @@
  * not in `cells`. A table without options has one row at most, like a product that is always the same.
  */
 
-const valuesOf = (options, groupId) =>
+/**
+ * IDs of the values of an option, none when the model does not have it.
+ */
+export const valuesOf = (options, groupId) =>
   options
     .find((option) => option.attributeGroupId === groupId)
     ?.values.map((value) => value.attributeId) ?? []

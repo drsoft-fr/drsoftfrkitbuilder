@@ -68,7 +68,7 @@ const toggle = async (event) => {
     store.model.options,
   )
 
-  if (await store.confirmLoss([{ line, lost }], $t)) {
+  if (await store.confirmLoss({ tables: [{ line, lost }] }, $t)) {
     line.resolver = changed
   } else {
     event.target.checked = !event.target.checked

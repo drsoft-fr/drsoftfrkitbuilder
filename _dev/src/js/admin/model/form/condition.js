@@ -1,4 +1,4 @@
-import { choices } from './table.js'
+import { choices, valuesOf } from './table.js'
 
 /**
  * Condition of a line: groups of tests on the options of the kit. It is true when all the tests of at
@@ -14,8 +14,46 @@ const passes = ({ attributeGroupId, operator, attributeIds }, choice) =>
 const matches = ({ groups }, choice) =>
   groups.some((tests) => tests.every((test) => passes(test, choice)))
 
-export const isFinished = ({ groups }) =>
-  groups.flat().every((test) => test.attributeIds.length > 0)
+const hasValue = (test) => test.attributeIds.length > 0
+
+export const isFinished = ({ groups }) => groups.flat().every(hasValue)
+
+/**
+ * Whether the kit has all the options and values that the condition reads.
+ */
+export const isInKit = ({ groups }, options) =>
+  groups
+    .flat()
+    .every(
+      ({ attributeGroupId, attributeIds }) =>
+        options.some(
+          (option) => option.attributeGroupId === attributeGroupId,
+        ) &&
+        attributeIds.every((id) =>
+          valuesOf(options, attributeGroupId).includes(id),
+        ),
+    )
+
+/**
+ * Whether the condition can be true for a combination of these options. The options do not depend on
+ * each other: a group can pass when each option has a value that passes its own tests. A test that is
+ * not finished says nothing yet.
+ */
+const canMatch = ({ groups }, options) =>
+  groups.some((tests) =>
+    tests.every(({ attributeGroupId }) => {
+      const own = tests.filter(
+        (test) => test.attributeGroupId === attributeGroupId && hasValue(test),
+      )
+
+      return (
+        !own.length ||
+        valuesOf(options, attributeGroupId).some((id) =>
+          own.every((test) => passes(test, { [attributeGroupId]: id })),
+        )
+      )
+    }),
+  )
 
 /**
  * A new test, on the first option that these tests do not use yet.
@@ -74,8 +112,8 @@ function changeTest(test, before, after) {
   const old = find(before)
   const option = find(after)
 
-  // Already unknown before this change: the page shows it, the person decides.
-  if (!old) {
+  // Already unknown before this change, or not finished: the page shows it, the person decides.
+  if (!old || !hasValue(test)) {
     return test
   }
 
@@ -114,7 +152,14 @@ export function changeCondition(condition, before, after) {
     return false
   }
 
-  return groups.some((tests) => !tests.length) || { ...condition, groups }
+  if (groups.some((tests) => !tests.length)) {
+    return true
+  }
+
+  // "Is not A" can no longer be true once A is the only value left, and does not name the deleted one.
+  return canMatch(condition, before) && !canMatch({ groups }, after)
+    ? false
+    : { ...condition, groups }
 }
 
 /**

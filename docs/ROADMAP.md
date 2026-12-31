@@ -147,6 +147,11 @@ as JSON comes with phase 3.
         or), with the number of combinations concerned. The deletion of an option or a value corrects the
         conditions, after a confirmation (specification §5.6). *(Used in the back office of 8.1.7, 8.2.7
         and 9.2.2 on 2026-12-31; the deletion of a whole option on 8.2.7 only, without a save.)*
+  - [x] Review fixes of 4d-1: a line is also disabled when the values left can no longer pass its condition
+        ("is not A" once A is the only value); a test that is not finished no longer disables a line; a
+        condition put aside does not come back with a value that the kit lost; the text of the
+        confirmation has its own file, `loss.js`. *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2
+        on 2026-12-31; saved on 8.1.7 only.)*
   - [ ] **4d-2. Exclusions**: tab with one card for each rule, same fields, number of combinations
         removed and left; problems shown on their rule; same correction after a deletion.
 - [x] Give `KitModel` its identity (id, name, active, revision, lock version) and its repository.

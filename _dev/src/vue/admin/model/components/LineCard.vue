@@ -36,7 +36,7 @@ const changeForm = async (event) => {
 
   const { table, lost } = changeTable(line.resolver, [], store.model.options)
 
-  if (await store.confirmLoss([{ line, lost }], $t)) {
+  if (await store.confirmLoss({ tables: [{ line, lost }] }, $t)) {
     line.resolver = toFixed(table)
   } else {
     event.target.value = 'table'

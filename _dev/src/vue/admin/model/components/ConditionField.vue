@@ -2,6 +2,7 @@
 import { inject, nextTick, ref } from 'vue'
 import { changeOperator, newTest } from '@/js/admin/model/form/condition.js'
 import { useModelStore } from '@/js/admin/model/form/stores/model.js'
+import { valuesOf } from '@/js/admin/model/form/table.js'
 
 // Groups of tests on the options of the kit: all the tests of one group must pass.
 const props = defineProps({
@@ -38,11 +39,8 @@ const optionsOf = ({ attributeGroupId }) => {
       ]
 }
 
-const valuesOf = ({ attributeGroupId, attributeIds }) => {
-  const ids =
-    store.model.options
-      .find((option) => option.attributeGroupId === attributeGroupId)
-      ?.values.map((value) => value.attributeId) ?? []
+const choicesOf = ({ attributeGroupId, attributeIds }) => {
+  const ids = valuesOf(store.model.options, attributeGroupId)
   const nameOf = (id) => store.attributeName(attributeGroupId, id)
 
   return [
@@ -75,7 +73,7 @@ const toggleValue = (index, row, test, id, checked) =>
   changeTest(index, row, {
     ...test,
     // In the order of the kit: ticked again, a value comes back at the same place.
-    attributeIds: valuesOf(test)
+    attributeIds: choicesOf(test)
       .map((value) => value.id)
       .filter((other) =>
         other === id ? checked : test.attributeIds.includes(other),
@@ -164,7 +162,7 @@ const labelOf = (text, index, row) =>
             :aria-label="labelOf($t('Value of the kit'), index, row)"
           >
             <label
-              v-for="value in valuesOf(test)"
+              v-for="value in choicesOf(test)"
               :key="value.id"
               class="kit-editor-check"
             >
@@ -200,7 +198,7 @@ const labelOf = (text, index, row) =>
           >
             <option value="" disabled>{{ $t('Choose a value') }}</option>
             <option
-              v-for="value in valuesOf(test)"
+              v-for="value in choicesOf(test)"
               :key="value.id"
               :value="value.id"
             >

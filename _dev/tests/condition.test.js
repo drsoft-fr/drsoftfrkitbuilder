@@ -5,6 +5,7 @@ import {
   changeConditions,
   changeOperator,
   isFinished,
+  isInKit,
   matchingPart,
   newTest,
 } from '../src/js/admin/model/form/condition.js'
@@ -45,6 +46,12 @@ test('an option or a value that the kit does not have is never matched', () => {
   assert.equal(matchingPart(when([is(1, 19)]), options), 0)
 })
 
+test('a condition that reads something the kit does not have', () => {
+  assert.equal(isInKit(when([is(1, 11), isIn(2, 21, 22)]), options), true)
+  assert.equal(isInKit(when([is(1, 11)], [isIn(2, 21, 29)]), options), false)
+  assert.equal(isInKit(when([check('equals', 9)]), options), false)
+})
+
 test('a new test uses a free option and is not finished', () => {
   assert.deepEqual(newTest(options), check('equals', 1))
   assert.deepEqual(newTest(options, [is(1, 11)]), check('equals', 2))
@@ -57,7 +64,10 @@ test('another operator keeps the value when there is one', () => {
   assert.deepEqual(changeOperator(is(1, 11), 'not_equals'), isNot(1, 11))
   assert.deepEqual(changeOperator(is(1, 11), 'in'), isIn(1, 11))
   assert.deepEqual(changeOperator(isIn(1, 11), 'equals'), is(1, 11))
-  assert.deepEqual(changeOperator(isIn(1, 11, 12), 'equals'), check('equals', 1))
+  assert.deepEqual(
+    changeOperator(isIn(1, 11, 12), 'equals'),
+    check('equals', 1),
+  )
 })
 
 test('a deleted value leaves the condition', () => {
@@ -72,7 +82,12 @@ test('a deleted value leaves the condition', () => {
   )
   // The other group, or the other test, stays.
   assert.deepEqual(
-    change(when([is(2, 22), is(1, 11)], [is(1, 12)]), height, withoutBase, slats),
+    change(
+      when([is(2, 22), is(1, 11)], [is(1, 12)]),
+      height,
+      withoutBase,
+      slats,
+    ),
     when([is(1, 12)]),
   )
   assert.deepEqual(
@@ -92,6 +107,41 @@ test('a deleted option is read with its default value', () => {
   assert.equal(
     changeCondition(when([isNot(3, 31)]), [option(3, 31, 31)], [option(3, 31)]),
     false,
+  )
+})
+
+test('a condition that no value left can pass is never true', () => {
+  const withoutPlates = option(2, 21, 21)
+  const small = option(1, 11, 11, 12)
+
+  // "Is not on the ground" says the same as "is on plates".
+  assert.equal(
+    change(when([isNot(2, 21)]), height, withoutPlates, slats),
+    false,
+  )
+  assert.equal(
+    change(when([isNot(1, 11), isNot(1, 12)]), small, fixing, slats),
+    false,
+  )
+  // Another case can still be true.
+  assert.deepEqual(
+    change(when([isNot(2, 21)], [is(1, 12)]), height, withoutPlates, slats),
+    when([isNot(2, 21)], [is(1, 12)]),
+  )
+  // Never true before: the page says it already, the deletion changes nothing.
+  assert.deepEqual(
+    change(when([is(1, 11), is(1, 12)]), height, withoutPlates, slats),
+    when([is(1, 11), is(1, 12)]),
+  )
+})
+
+test('a test that is not finished has no answer yet', () => {
+  const condition = when([is(1, 11), check('equals', 3)])
+
+  assert.deepEqual(change(condition, height, fixing), condition)
+  assert.deepEqual(
+    change(when([check('not_equals', 3)]), height, fixing),
+    when([check('not_equals', 3)]),
   )
 })
 

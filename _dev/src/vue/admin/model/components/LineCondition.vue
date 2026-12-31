@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import {
   isFinished,
+  isInKit,
   matchingPart,
   newTest,
 } from '@/js/admin/model/form/condition.js'
@@ -18,7 +19,7 @@ const condition = defineModel({ type: Object, default: null })
 const $t = inject('$t')
 const store = useModelStore()
 
-// A condition left by mistake comes back.
+// A condition left by mistake comes back, unless the kit lost one of its values since.
 let left = null
 
 const changeForm = (event) => {
@@ -26,7 +27,10 @@ const changeForm = (event) => {
     left = condition.value
     condition.value = null
   } else {
-    condition.value = left ?? { groups: [[newTest(store.model.options)]] }
+    const { options } = store.model
+
+    condition.value =
+      left && isInKit(left, options) ? left : { groups: [[newTest(options)]] }
   }
 }
 

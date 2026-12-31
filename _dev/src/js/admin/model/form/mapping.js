@@ -1,3 +1,5 @@
+import { valuesOf } from './table.js'
+
 /**
  * Mapping of a line: how to find the combination of its products. For each attribute of these
  * products, a rule gives the value to take. Without a rule, it is the value of the kit, when the kit
@@ -70,10 +72,7 @@ export function readMapping({ resolver, mapping }, products, groups, options) {
   // Each row of a table is one case: its product is only used with the kit values of this row.
   const findMissing = (groupId, rule) => {
     const optionId = rule?.type === 'option' ? rule.optionGroupId : groupId
-    const kitValues =
-      options
-        .find((option) => option.attributeGroupId === optionId)
-        ?.values.map((value) => value.attributeId) ?? []
+    const kitValues = valuesOf(options, optionId)
     const missingValues = new Set()
     const missingProducts = new Set()
 
