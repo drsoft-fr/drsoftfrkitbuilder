@@ -25,6 +25,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\CatalogRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitModelRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\ProductRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
@@ -447,6 +448,33 @@ $check($products->details([1, 4], 2) === [
     ]],
     ['id' => 4, 'name' => '#4', 'reference' => '', 'active' => true, 'combinations' => []],
 ], 'Products with the names and the attributes of their combinations.');
+
+// Description of the catalog for the export and the import, default language first.
+foreach ([
+    'CREATE TABLE ps_lang (id_lang INTEGER, iso_code TEXT)',
+    "INSERT INTO ps_lang VALUES (1, 'en'), (2, 'fr')",
+    'CREATE TABLE ps_configuration (name TEXT, value TEXT, id_shop INTEGER, id_shop_group INTEGER)',
+    "INSERT INTO ps_configuration VALUES ('PS_LANG_DEFAULT', '2', NULL, NULL), ('PS_LANG_DEFAULT', '1', 1, 1)",
+] as $statement) {
+    $connection->executeStatement($statement);
+}
+
+$catalog = new CatalogRepository($connection, 'ps_');
+$check($catalog->attributeGroups() === [
+    ['id' => 2, 'names' => ['fr' => 'pa_hauteur'], 'attributes' => [['id' => 21, 'names' => ['fr' => '1.53']]]],
+    ['id' => 1, 'names' => ['fr' => 'pa_couleur', 'en' => 'pa_color'], 'attributes' => [
+        ['id' => 12, 'names' => ['fr' => 'Vert', 'en' => 'Green']],
+        ['id' => 11, 'names' => ['fr' => 'Gris']],
+    ]],
+    ['id' => 3, 'names' => ['fr' => 'Vide'], 'attributes' => []],
+], 'Attribute groups with their internal names in every language.');
+$post = ['id' => 1, 'reference' => 'POST-100%', 'names' => ['fr' => 'Poteau', 'en' => 'Post'], 'combinations' => [
+    ['id' => 7, 'attributeIds' => [11, 21]], ['id' => 8, 'attributeIds' => []],
+]];
+$check($catalog->products([]) === [] && $catalog->products([1, 3, 9]) === [$post], 'Products that exist, with the names of their own shop and their combinations.');
+$check($catalog->findProducts([], []) === [] && $catalog->findProducts(['POST-100%'], []) === [$post], 'Products by reference.');
+$check($catalog->findProducts([], ['Post', 'Poteau brouillon']) === [$post], 'Products by name in any language, without those that are not finished.');
+$check(array_column($catalog->findProducts(['CAP'], ['Poteau']), 'id') === [1, 2], 'Products by reference or by name.');
 
 // Model editor: problems are placed in a tab, with the names of the shop.
 $translator = new class() implements TranslatorInterface {

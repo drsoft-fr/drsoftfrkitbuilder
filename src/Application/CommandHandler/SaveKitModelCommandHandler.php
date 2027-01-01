@@ -39,7 +39,7 @@ final class SaveKitModelCommandHandler
         $issues = $this->checker->check($command->model);
 
         if (Issue::hasError($issues)) {
-            throw new InvalidModelException($issues);
+            throw new InvalidModelException($issues, $command->model);
         }
 
         return $this->repository->save($command->model, $command->employeeId, $command->creationKey);

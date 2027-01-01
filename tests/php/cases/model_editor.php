@@ -48,7 +48,7 @@ foreach (array_merge(array_slice(IssueCode::cases(), 0, $ofKit), FormulaError::c
 }
 
 // Texts written as they are in the controllers and in the presenter.
-foreach (['Controller/ModelController', 'Controller/ModelApiController', 'Controller/ModelActionTrait', 'Presenter/ModelEditorPresenter'] as $class) {
+foreach (['Controller/ModelController', 'Controller/ModelApiController', 'Controller/ModelFileController', 'Controller/ModelActionTrait', 'Presenter/ModelEditorPresenter'] as $class) {
     $code = (string) file_get_contents("$root/src/UI/Admin/$class.php");
     preg_match_all("/(?:translate\(|failure\(|Exception => |\['\w+', )'([^']+ [^']+)'/", $code, $found);
     $texts = array_merge($texts, $found[1]);

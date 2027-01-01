@@ -1002,6 +1002,86 @@
         <source>This exclusion removes no combination.</source>
         <target>Cette exclusion ne retire aucune déclinaison.</target>
       </trans-unit>
+      <trans-unit id="5ec3b681fcc355ad8562bcbb2d5db3b5">
+        <source>This kit model was not exported: it uses items that the shop no longer has. Correct it first. %items%</source>
+        <target>Ce modèle de kit n’a pas été exporté : il utilise des éléments qui n’existent plus dans la boutique. Corrigez-le d’abord. %items%</target>
+      </trans-unit>
+      <trans-unit id="2c9c93722b167ba367d9a08f60bf18f2">
+        <source>The form was not received entirely: the file may be too large. Nothing was imported.</source>
+        <target>Le formulaire n’a pas été reçu en entier : le fichier est peut-être trop volumineux. Rien n’a été importé.</target>
+      </trans-unit>
+      <trans-unit id="c2caaa300624ce2b5d1c8562ab962a45">
+        <source>Choose a file.</source>
+        <target>Choisissez un fichier.</target>
+      </trans-unit>
+      <trans-unit id="86aa13d3a1ef1f5001caeef7f5365a5e">
+        <source>This file is too large. Nothing was imported.</source>
+        <target>Ce fichier est trop volumineux. Rien n’a été importé.</target>
+      </trans-unit>
+      <trans-unit id="877e4d8d8ad29b3c0316b5927be4b181">
+        <source>The file could not be received. Nothing was imported.</source>
+        <target>Le fichier n’a pas pu être reçu. Rien n’a été importé.</target>
+      </trans-unit>
+      <trans-unit id="e4ea362728dfcf70f114c918641f0fb0">
+        <source>This file is not a kit model exported by this module, or it was changed (%path%). Nothing was imported.</source>
+        <target>Ce fichier n’est pas un modèle de kit exporté par ce module, ou il a été modifié (%path%). Rien n’a été importé.</target>
+      </trans-unit>
+      <trans-unit id="7d7ac5d3c3b8170ec86c29bf96b883fb">
+        <source>Nothing was imported: this shop does not have everything that the kit model uses. Correct the shop, then import the file again.</source>
+        <target>Rien n’a été importé : cette boutique n’a pas tout ce que le modèle de kit utilise. Corrigez la boutique, puis importez de nouveau le fichier.</target>
+      </trans-unit>
+      <trans-unit id="0ab3b2fb886aad37ae52b11af50a001e">
+        <source>Nothing was imported: this kit model has errors.</source>
+        <target>Rien n’a été importé : ce modèle de kit contient des erreurs.</target>
+      </trans-unit>
+      <trans-unit id="06345a2dad0a73108d3cea29a1638731">
+        <source>The kit model was imported.</source>
+        <target>Le modèle de kit a été importé.</target>
+      </trans-unit>
+      <trans-unit id="ac74b21d798040e95f18b64eb32d5a19">
+        <source>Attribute group "%name%"</source>
+        <target>Groupe d’attributs « %name% »</target>
+      </trans-unit>
+      <trans-unit id="eba23be83c282acb54667e5af0fe9b82">
+        <source>Value "%name%" of the attribute group "%parent%"</source>
+        <target>Valeur « %name% » du groupe d’attributs « %parent% »</target>
+      </trans-unit>
+      <trans-unit id="8fd927282e26be917bb048b581d99706">
+        <source>Combination "%name%" of the product "%parent%"</source>
+        <target>Déclinaison « %name% » du produit « %parent% »</target>
+      </trans-unit>
+      <trans-unit id="eea236af83116a1d90883ca3df73c11f">
+        <source>Product "%name%"</source>
+        <target>Produit « %name% »</target>
+      </trans-unit>
+      <trans-unit id="1424d3c4480b33b2edc7cd32a95ed966">
+        <source>Product "%name%", reference "%parent%"</source>
+        <target>Produit « %name% », référence « %parent% »</target>
+      </trans-unit>
+      <trans-unit id="f25005c25a860fbde9f859046f655698">
+        <source>%item%: not clear, several items match</source>
+        <target>%item% : plusieurs éléments correspondent, choix impossible</target>
+      </trans-unit>
+      <trans-unit id="3f8c7434a498c35b68ac50673859c9cd">
+        <source>Import a kit model</source>
+        <target>Importer un modèle de kit</target>
+      </trans-unit>
+      <trans-unit id="83ef4acc777830190fe8803a460ad120">
+        <source>The import creates a new kit model. It never changes the existing ones.</source>
+        <target>L’import crée un nouveau modèle de kit. Il ne modifie jamais ceux qui existent.</target>
+      </trans-unit>
+      <trans-unit id="929b7918ed7ff18c6fe1ff52645eecdb">
+        <source>The attributes and the products must already be in this shop. Attributes are found by their name, products by their reference, or by their name when they have none.</source>
+        <target>Les attributs et les produits doivent déjà exister dans cette boutique. Les attributs sont retrouvés par leur nom, les produits par leur référence, ou par leur nom s’ils n’en ont pas.</target>
+      </trans-unit>
+      <trans-unit id="2639a5cf396af32a17ad384ce76b61c3">
+        <source>File made by the "Export" action of a kit model (2 MB at most)</source>
+        <target>Fichier créé par l’action « Exporter » d’un modèle de kit (2 Mo au plus)</target>
+      </trans-unit>
+      <trans-unit id="72d6d7a1885885bb55a565fd1070581a">
+        <source>Import</source>
+        <target>Importer</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

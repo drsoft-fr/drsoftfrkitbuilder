@@ -102,6 +102,14 @@ final class KitModelGridDefinitionFactory extends AbstractFilterableGridDefiniti
                     'route_param_field' => 'id',
                     'clickable_row' => true,
                 ]))
+            ->add((new LinkRowAction('export'))
+                ->setName($this->trans('Export', [], 'Admin.Actions'))
+                ->setIcon('cloud_download')
+                ->setOptions([
+                    'route' => 'admin_drsoft_fr_kit_builder_model_export',
+                    'route_param_name' => 'id',
+                    'route_param_field' => 'id',
+                ]))
             // The next two write: they are submitted with POST, never opened with a link.
             ->add((new SubmitRowAction('duplicate'))
                 ->setName($this->trans('Duplicate', [], 'Admin.Actions'))

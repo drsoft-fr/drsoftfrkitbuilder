@@ -63,6 +63,20 @@ final class ReferencePattern
     }
 
     /**
+     * Same pattern, for options that have other IDs.
+     *
+     * @param callable(int): int $newId
+     */
+    public function withOptionIds(callable $newId): self
+    {
+        return new self((string) preg_replace_callback(
+            '/\{option:(\d+)\}/',
+            static fn (array $token): string => '{option:' . $newId((int) $token[1]) . '}',
+            $this->pattern
+        ));
+    }
+
+    /**
      * @param array<int, string> $optionCodes Attribute group ID => short code of the value
      * @param array<string, Rational> $parameters
      */

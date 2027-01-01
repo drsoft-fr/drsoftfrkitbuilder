@@ -11,7 +11,7 @@ Status legend: `todo`, `in progress`, `done`.
 | 0 | Technical checks (spike) | done — 8.2.7 and 9.0 to 9.2 read; 8.1 and performance moved to phase 1 |
 | 1 | Module skeleton | done — tested on 8.1.7, 8.2.7 and 9.2.2 |
 | 2 | Domain: rules, formulas, composition | done — unit-tested, no page uses it yet |
-| 3 | Model editor (back office) | in progress — saving and models grid done; Options, Parameters and Settings tabs done |
+| 3 | Model editor (back office) | done — used on 8.1.7, 8.2.7 and 9.2.2, JSON export and import included |
 | 4 | Kits, adoption and preview (dry run) | todo |
 | 5 | Publish, in-place sync, history and rollback | todo |
 | 6 | Automatic resync and stock of kits | todo |
@@ -175,8 +175,13 @@ as JSON comes with phase 3.
 - [x] Replace PrimeVue, no longer open source from version 5, with Reka UI. *(Used in the back office
       of 8.1.7, 8.2.7 and 9.2.2 on 2026-12-29.)*
 - [x] Editor requests: size limit (2 MB), attributes must exist in the shop.
-- [ ] Save from the editor with structure validation and revision, in one short transaction with the optimistic
-      lock (§7.6); JSON export and import.
+- [x] Save from the editor with structure validation and revision, in one short transaction with the optimistic
+      lock (§7.6).
+- [x] JSON export and import of one model (§9.6); all the models at once: with the full backup of phase 7.
+      *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on 2027-01-01: identical after a round trip,
+      refusals, same file sent twice, save refused from a second tab. A file of 8.1.7 was imported in
+      9.2.2, also with all its IDs changed. Example of §3 built, exported and reimported, cycle and
+      invalid formulas refused: on 8.2.7.)*
 
 Done when: the example model of §3 can be built in the back office without typing any JSON, saved,
 exported, reimported identical, and an invalid formula or a cycle is refused with a clear message;

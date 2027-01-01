@@ -204,6 +204,22 @@ final class DataReader
         return $map;
     }
 
+    /**
+     * @return array<string, string> Texts by name
+     */
+    public function texts(string $key): array
+    {
+        return $this->object($key, static function (self $texts): array {
+            $read = [];
+
+            foreach (array_keys($texts->data) as $name) {
+                $read[(string) $name] = $texts->string((string) $name);
+            }
+
+            return $read;
+        });
+    }
+
     public function error(string $key, string $problem): InvalidModelDataException
     {
         return new InvalidModelDataException($this->pathOf($key), $problem);

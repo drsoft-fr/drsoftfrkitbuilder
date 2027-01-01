@@ -1,0 +1,36 @@
+{% extends '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/base.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block main %}
+    <p><a href="{{ path('admin_drsoft_fr_kit_builder_model_index') }}">{{ 'Back to the list'|trans }}</a></p>
+
+    {% if error %}
+        <div class="alert alert-danger" role="alert">
+            <p class="alert-text">{{ error }}</p>
+            {% if details %}
+                <ul class="alert-text mb-0">
+                    {% for detail in details %}
+                        <li>{{ detail }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('admin_drsoft_fr_kit_builder_model_import_file') }}" enctype="multipart/form-data" class="card">
+        <h3 class="card-header">{{ 'Import a kit model'|trans }}</h3>
+        <div class="card-body">
+            <p>{{ 'The import creates a new kit model. It never changes the existing ones.'|trans }}</p>
+            <p>{{ 'The attributes and the products must already be in this shop. Attributes are found by their name, products by their reference, or by their name when they have none.'|trans }}</p>
+            <input type="hidden" name="creationKey" value="{{ creationKey }}">
+            <div class="form-group mb-0">
+                <label for="kit-model-file">{{ 'File made by the "Export" action of a kit model (2 MB at most)'|trans }}</label>
+                <input type="file" class="form-control-file" id="kit-model-file" name="file" accept=".json,application/json" required>
+            </div>
+        </div>
+        <div class="card-footer text-right">
+            <button type="submit" class="btn btn-primary">{{ 'Import'|trans }}</button>
+        </div>
+    </form>
+{% endblock %}

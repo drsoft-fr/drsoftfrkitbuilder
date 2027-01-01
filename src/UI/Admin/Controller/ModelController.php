@@ -63,6 +63,11 @@ final class ModelController extends FrameworkBundleAdminController
                     'desc' => $this->translate('Create a kit model'),
                     'icon' => 'add_circle_outline',
                 ],
+                'import' => [
+                    'href' => $this->generateUrl('admin_drsoft_fr_kit_builder_model_import'),
+                    'desc' => $this->translate('Import a kit model'),
+                    'icon' => 'cloud_upload',
+                ],
             ] : [],
         ]);
     }

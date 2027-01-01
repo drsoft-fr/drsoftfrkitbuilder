@@ -62,6 +62,40 @@ services:
       - '@drsoft_fr.module.kit_builder.application.service.model_checker'
       - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
 
+  drsoft_fr.module.kit_builder.application.normalizer.kit_model_file_normalizer:
+    class: DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelFileNormalizer
+    arguments:
+      - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_normalizer'
+
+  drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.catalog_repository:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\CatalogRepository
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+
+  drsoft_fr.module.kit_builder.application.service.model_id_translator:
+    class: DrSoftFr\Module\KitBuilder\Application\Service\ModelIdTranslator
+
+  drsoft_fr.module.kit_builder.application.service.catalog_matcher:
+    class: DrSoftFr\Module\KitBuilder\Application\Service\CatalogMatcher
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.catalog_repository'
+
+  drsoft_fr.module.kit_builder.application.service.model_exporter:
+    class: DrSoftFr\Module\KitBuilder\Application\Service\ModelExporter
+    arguments:
+      - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_file_normalizer'
+      - '@drsoft_fr.module.kit_builder.application.service.model_id_translator'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.catalog_repository'
+
+  drsoft_fr.module.kit_builder.application.command_handler.import_kit_model:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\ImportKitModelCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.application.normalizer.kit_model_file_normalizer'
+      - '@drsoft_fr.module.kit_builder.application.service.catalog_matcher'
+      - '@drsoft_fr.module.kit_builder.application.service.model_id_translator'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.save_kit_model'
+
   drsoft_fr.module.kit_builder.application.command_handler.duplicate_kit_model:
     class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\DuplicateKitModelCommandHandler
     arguments:
@@ -144,6 +178,17 @@ services:
       - '@drsoft_fr.module.kit_builder.application.command_handler.save_kit_model'
       - '@drsoft_fr.module.kit_builder.application.service.model_checker'
       - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.product_repository'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.model_editor'
+      - '@translator'
+
+  DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelFileController:
+    tags: [ 'controller.service_arguments' ]
+    arguments:
+      - '@drsoft_fr.module.kit_builder.module'
+      - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.application.service.model_exporter'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.import_kit_model'
       - '@drsoft_fr.module.kit_builder.ui.admin.presenter.model_editor'
       - '@translator'
 

@@ -496,7 +496,7 @@ module conventions (Symfony controllers and Twig, PrestaShop grids, Vue 3 for th
 
 ### 9.1 Models
 
-Grid: name, number of kits using it, last revision, active. Actions: edit, duplicate, export JSON,
+Grid: name, number of kits using it, last revision, active. Actions: edit, export JSON, duplicate,
 import JSON, delete (refused while kits use it).
 
 ### 9.2 Model editor
@@ -549,9 +549,19 @@ overwrites (combination price impact, weight impact, reference, quantity).
 PrestaShop's "Reset" and "Uninstall" keep their standard behaviour: they delete the module data
 (§12). Two JSON exports let the administrator keep it:
 
-- **Models**: one model or all of them, usable on another shop. Attribute groups, values and
-  products have other IDs there, so the file also holds their names and references. When one of
-  them is missing, the import is refused with the list of what is missing.
+- **One model**, usable on another shop. Attribute groups, values and products have other IDs there,
+  so the file also describes them. An import always creates a new model; the same file sent twice from
+  one page makes one model. Items are found again this way, never by their ID alone:
+  - attribute groups by their internal name, values by their name in the group. Names are compared
+    without regard to case, in the default language of the shop, or else in another language that the
+    file has too;
+  - products by their reference, or by their name when the exported product has no reference. A
+    reference that the shop does not have is a missing product, even if another one has the same name;
+  - combinations by their attributes.
+
+  The import is refused, with the whole list, when an item is missing, or when several ones match and
+  none is the exported item itself (same ID, names and reference). Disabled lines follow the same rule. A
+  model whose items were deleted from the shop is not exported: its file could not be imported.
 - **Full backup**: models with their revisions, kits, compositions of past orders and sync log.
   It is restored on the same shop only, into an empty module, because it holds product,
   combination and order IDs. The import checks the file version, then writes everything in one

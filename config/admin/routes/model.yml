@@ -29,6 +29,29 @@ admin_drsoft_fr_kit_builder_model_create:
     _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelApiController::createAction
     _legacy_controller: AdminDrSoftFrKitBuilderModel
 
+admin_drsoft_fr_kit_builder_model_import:
+  path: /import
+  methods: [ GET ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelFileController::importAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
+admin_drsoft_fr_kit_builder_model_import_file:
+  path: /import
+  methods: [ POST ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelFileController::importFileAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
+admin_drsoft_fr_kit_builder_model_export:
+  path: /{id}/export
+  methods: [ GET ]
+  requirements:
+    id: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelFileController::exportAction
+    _legacy_controller: AdminDrSoftFrKitBuilderModel
+
 admin_drsoft_fr_kit_builder_model_edit:
   path: /{id}/edit
   methods: [ GET ]
