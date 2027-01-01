@@ -1034,6 +1034,10 @@
         <source>Nothing was imported: this kit model has errors.</source>
         <target>Rien n’a été importé : ce modèle de kit contient des erreurs.</target>
       </trans-unit>
+      <trans-unit id="a4602e05ad44ffda5cd9e1f227f9c5e9">
+        <source>This file was already imported from this page, and its kit model was changed since. Nothing was imported: choose the file again to make another kit model.</source>
+        <target>Ce fichier a déjà été importé depuis cette page, et son modèle de kit a été modifié depuis. Rien n’a été importé : choisissez de nouveau le fichier pour créer un autre modèle de kit.</target>
+      </trans-unit>
       <trans-unit id="06345a2dad0a73108d3cea29a1638731">
         <source>The kit model was imported.</source>
         <target>Le modèle de kit a été importé.</target>

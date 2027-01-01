@@ -182,6 +182,10 @@ as JSON comes with phase 3.
       refusals, same file sent twice, save refused from a second tab. A file of 8.1.7 was imported in
       9.2.2, also with all its IDs changed. Example of §3 built, exported and reimported, cycle and
       invalid formulas refused: on 8.2.7.)*
+- [x] Review fixes of the export and import: a file sent again after its model was changed gets a clear
+      message, then can make another model; an attribute under the wrong group is always reported by the
+      export; names are compared as texts. *(Used in the back office of 8.1.7, 8.2.7 and 9.2.2 on
+      2027-01-01.)*
 
 Done when: the example model of §3 can be built in the back office without typing any JSON, saved,
 exported, reimported identical, and an invalid formula or a cycle is refused with a clear message;

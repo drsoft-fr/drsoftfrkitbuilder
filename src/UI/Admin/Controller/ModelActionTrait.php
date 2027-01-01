@@ -67,6 +67,14 @@ trait ModelActionTrait
         ];
     }
 
+    /**
+     * 32 hexadecimal digits, made once for a page: the same creation sent twice makes one model.
+     */
+    private function isCreationKey(string $key): bool
+    {
+        return 1 === preg_match('/^[0-9a-f]{32}$/D', $key);
+    }
+
     private function languageId(): int
     {
         return (int) Context::getContext()->language->id;

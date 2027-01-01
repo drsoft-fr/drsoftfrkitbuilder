@@ -13,6 +13,7 @@ use DrSoftFr\Module\KitBuilder\Application\Port\CatalogReaderInterface;
  *
  * @phpstan-import-type Group from CatalogReaderInterface
  * @phpstan-import-type Product from CatalogReaderInterface
+ * @phpstan-import-type Problem from MissingCatalogItemsException
  */
 final class CatalogMatcher
 {
@@ -31,83 +32,136 @@ final class CatalogMatcher
      */
     public function match(array $groups, array $products): array
     {
-        $ids = ['groups' => [], 'attributes' => [], 'products' => [], 'combinations' => []];
-        $problems = [];
-        $report = static function (string $type, string $name, string $parent, bool $ambiguous) use (&$problems): void {
-            $problems[] = ['type' => $type, 'name' => $name, 'parent' => $parent, 'ambiguous' => $ambiguous];
-        };
+        [$groupIds, $attributeIds, $groupProblems] = $this->matchGroups($groups);
+        [$productIds, $combinationIds, $productProblems] = $this->matchProducts($products, $groups, $attributeIds);
+        $problems = [...$groupProblems, ...$productProblems];
 
-        $found = $this->pair($groups, $this->catalog->attributeGroups(), $this->sameName(...));
-        $allAttributes = [];
-        $attributeNames = [];
+        return [] === $problems
+            ? ['groups' => $groupIds, 'attributes' => $attributeIds, 'products' => $productIds, 'combinations' => $combinationIds]
+            : throw new MissingCatalogItemsException($problems);
+    }
 
-        foreach ($groups as $index => $group) {
-            $attributeNames += array_combine(array_column($group['attributes'], 'id'), array_map($this->name(...), $group['attributes']));
+    /**
+     * @param Group[] $groups
+     *
+     * @return array{array<int, int>, array<int, array<int, int>>, Problem[]} Group IDs, attribute IDs, problems
+     */
+    private function matchGroups(array $groups): array
+    {
+        $groupIds = $attributeIds = $problems = [];
 
-            if (!is_array($found[$index])) {
-                $report(MissingCatalogItemsException::GROUP, $this->name($group), '', $found[$index]);
+        foreach ($this->pair($groups, $this->catalog->attributeGroups(), $this->sameName(...)) as $index => $found) {
+            $group = $groups[$index];
+
+            if (!is_array($found)) {
+                $problems[] = $this->problem(MissingCatalogItemsException::GROUP, $this->name($group), '', $found);
 
                 continue;
             }
 
-            $ids['groups'][$group['id']] = $found[$index]['id'];
-            $ids['attributes'][$group['id']] = [];
+            $groupIds[$group['id']] = $found['id'];
+            $attributeIds[$group['id']] = [];
 
-            foreach ($this->pair($group['attributes'], $found[$index]['attributes'], $this->sameName(...)) as $position => $attribute) {
-                $wanted = $group['attributes'][$position];
+            foreach ($this->pair($group['attributes'], $found['attributes'], $this->sameName(...)) as $position => $foundAttribute) {
+                $attribute = $group['attributes'][$position];
 
-                if (is_array($attribute)) {
-                    $ids['attributes'][$group['id']][$wanted['id']] = $allAttributes[$wanted['id']] = $attribute['id'];
+                if (is_array($foundAttribute)) {
+                    $attributeIds[$group['id']][$attribute['id']] = $foundAttribute['id'];
                 } else {
-                    $report(MissingCatalogItemsException::ATTRIBUTE, $this->name($wanted), $this->name($group), $attribute);
+                    $problems[] = $this->problem(MissingCatalogItemsException::ATTRIBUTE, $this->name($attribute), $this->name($group), $foundAttribute);
                 }
             }
         }
 
-        foreach ($this->pair($products, $this->candidates($products), $this->sameProduct(...)) as $index => $product) {
-            $wanted = $products[$index];
+        return [$groupIds, $attributeIds, $problems];
+    }
 
-            if (!is_array($product)) {
-                $report(MissingCatalogItemsException::PRODUCT, $this->name($wanted), $wanted['reference'], $product);
+    /**
+     * @param Product[] $products
+     * @param Group[] $groups
+     * @param array<int, array<int, int>> $attributeIds Those that were found, by group
+     *
+     * @return array{array<int, int>, array<int, array<int, int>>, Problem[]} Product IDs, combination IDs, problems
+     */
+    private function matchProducts(array $products, array $groups, array $attributeIds): array
+    {
+        $productIds = $combinationIds = $problems = [];
+        // An attribute is in one group only: the group does not matter any more.
+        $allAttributeIds = array_replace([], ...$attributeIds);
+        $attributeNames = [];
+
+        foreach ($groups as $group) {
+            foreach ($group['attributes'] as $attribute) {
+                $attributeNames[$attribute['id']] = $this->name($attribute);
+            }
+        }
+
+        foreach ($this->pair($products, $this->candidates($products), $this->sameProduct(...)) as $index => $found) {
+            $product = $products[$index];
+
+            if (!is_array($found)) {
+                $problems[] = $this->problem(MissingCatalogItemsException::PRODUCT, $this->name($product), $product['reference'], $found);
 
                 continue;
             }
 
-            $ids['products'][$wanted['id']] = $product['id'];
-            $ids['combinations'][$wanted['id']] = [];
-            // The combinations of an attribute already reported cannot be looked for.
-            $combinations = array_filter(
-                $wanted['combinations'],
-                static fn (array $combination): bool => [] === array_diff($combination['attributeIds'], array_keys($allAttributes))
-            );
-            $sameAttributes = static function (array $combination, array $candidate) use ($allAttributes): bool {
-                $expected = array_map(static fn (int $id): int => $allAttributes[$id], $combination['attributeIds']);
-                sort($expected);
-                sort($candidate['attributeIds']);
+            $productIds[$product['id']] = $found['id'];
+            $combinationIds[$product['id']] = [];
 
-                return $expected === $candidate['attributeIds'];
-            };
+            foreach ($this->pairCombinations($product['combinations'], $found['combinations'], $allAttributeIds) as $position => $foundCombination) {
+                $combination = $product['combinations'][$position];
 
-            foreach ($this->pair($combinations, $product['combinations'], $sameAttributes) as $position => $combination) {
-                $wantedCombination = $combinations[$position];
-
-                if (is_array($combination)) {
-                    $ids['combinations'][$wanted['id']][$wantedCombination['id']] = $combination['id'];
+                if (is_array($foundCombination)) {
+                    $combinationIds[$product['id']][$combination['id']] = $foundCombination['id'];
 
                     continue;
                 }
 
-                $names = array_map(static fn (int $id): string => $attributeNames[$id], $wantedCombination['attributeIds']);
-                $report(
+                $names = array_map(static fn (int $id): string => $attributeNames[$id], $combination['attributeIds']);
+                $problems[] = $this->problem(
                     MissingCatalogItemsException::COMBINATION,
-                    [] === $names ? '#' . $wantedCombination['id'] : implode(', ', $names),
-                    $this->name($wanted),
-                    $combination
+                    [] === $names ? '#' . $combination['id'] : implode(', ', $names),
+                    $this->name($product),
+                    $foundCombination
                 );
             }
         }
 
-        return [] === $problems ? $ids : throw new MissingCatalogItemsException($problems);
+        return [$productIds, $combinationIds, $problems];
+    }
+
+    /**
+     * Same result as pair(). The combinations of an attribute already reported are left out: they cannot
+     * be looked for.
+     *
+     * @param array<int, array{id: int, attributeIds: int[]}> $wanted
+     * @param array<int, array{id: int, attributeIds: int[]}> $candidates
+     * @param array<int, int> $attributeIds
+     *
+     * @return array<int, array<string, mixed>|bool>
+     */
+    private function pairCombinations(array $wanted, array $candidates, array $attributeIds): array
+    {
+        $sorted = static function (array $combination): array {
+            sort($combination['attributeIds']);
+
+            return $combination;
+        };
+        $translated = [];
+
+        foreach ($wanted as $position => $combination) {
+            $known = array_intersect_key($attributeIds, array_flip($combination['attributeIds']));
+
+            if (count($known) === count($combination['attributeIds'])) {
+                $translated[$position] = $sorted(['attributeIds' => array_values($known)] + $combination);
+            }
+        }
+
+        return $this->pair(
+            $translated,
+            array_map($sorted, $candidates),
+            static fn (array $combination, array $candidate): bool => $combination['attributeIds'] === $candidate['attributeIds']
+        );
     }
 
     /**
@@ -149,8 +203,22 @@ final class CatalogMatcher
     {
         return $item['id'] === $candidate['id']
             && ($item['reference'] ?? '') === ($candidate['reference'] ?? '')
-            // Not the order of the languages, which depends on the default one.
-            && ($item['names'] ?? []) == ($candidate['names'] ?? []);
+            && $this->sortedNames($item) === $this->sortedNames($candidate);
+    }
+
+    /**
+     * The order of the languages depends on the default one of the shop.
+     *
+     * @param array<string, mixed> $item A combination has no name
+     *
+     * @return array<string, string>
+     */
+    private function sortedNames(array $item): array
+    {
+        $names = $item['names'] ?? [];
+        ksort($names);
+
+        return $names;
     }
 
     /**
@@ -203,6 +271,14 @@ final class CatalogMatcher
         }
 
         return $this->catalog->findProducts(array_values(array_unique($references)), array_values(array_unique($names)));
+    }
+
+    /**
+     * @return Problem
+     */
+    private function problem(string $type, string $name, string $parent, bool $ambiguous): array
+    {
+        return ['type' => $type, 'name' => $name, 'parent' => $parent, 'ambiguous' => $ambiguous];
     }
 
     private function simplify(string $text): string

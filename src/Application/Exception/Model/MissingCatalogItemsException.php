@@ -8,6 +8,8 @@ use DrSoftFr\Module\KitBuilder\Application\Exception\ApplicationException;
 
 /**
  * A model uses items that cannot be told for sure in this shop: nothing was exported or imported.
+ *
+ * @phpstan-type Problem array{type: string, name: string, parent: string, ambiguous: bool}
  */
 final class MissingCatalogItemsException extends ApplicationException
 {
@@ -17,7 +19,7 @@ final class MissingCatalogItemsException extends ApplicationException
     public const COMBINATION = 'combination';
 
     /**
-     * @param array<int, array{type: string, name: string, parent: string, ambiguous: bool}> $items
+     * @param Problem[] $items
      *        `parent`: group of an attribute, product of a combination, reference of a product.
      *        `ambiguous`: several items match, instead of none
      */

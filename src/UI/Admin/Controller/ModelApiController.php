@@ -33,9 +33,9 @@ final class ModelApiController extends FrameworkBundleAdminController
     use ModelActionTrait;
 
     /**
-     * In bytes. A model of 5,000 table cells takes about 500 KB.
+     * In bytes, for a request and for an imported file. A model of 5,000 table cells takes about 500 KB.
      */
-    private const MAX_REQUEST_SIZE = 2097152;
+    public const MAX_REQUEST_SIZE = 2097152;
 
     public function __construct(
         private readonly KitModelNormalizer $normalizer,
@@ -59,7 +59,7 @@ final class ModelApiController extends FrameworkBundleAdminController
         $answer = $this->readAndSave($request, function (DataReader $data): SaveKitModelCommand {
             $key = $data->string('creationKey');
 
-            if (1 !== preg_match('/^[0-9a-f]{32}$/D', $key)) {
+            if (!$this->isCreationKey($key)) {
                 throw $data->error('creationKey', '32 hexadecimal digits are expected');
             }
 
@@ -139,7 +139,7 @@ final class ModelApiController extends FrameworkBundleAdminController
             return new JsonResponse([
                 'success' => false,
                 'message' => $this->translate('The kit model was not saved: correct the errors shown above.'),
-                'issues' => $this->presenter->issues($e->issues, $command->model, $this->languageId()),
+                'issues' => $this->presenter->issues($e->issues, $e->model, $this->languageId()),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (DomainException|ApplicationException $e) {
             return new JsonResponse(['success' => false, 'message' => $this->errorMessage($e)], Response::HTTP_CONFLICT);

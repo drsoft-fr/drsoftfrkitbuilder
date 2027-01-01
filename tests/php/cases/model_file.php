@@ -236,6 +236,22 @@ $check($problems(static fn () => $export($poor, $model)) === [
     'product|#300||none', 'combination|#7|#102|none', 'group|#6||none', 'attribute|#12|#1|none',
 ], 'A file that could not be imported is not made.');
 
+// The same attribute under two groups, in rules of a disabled line that nothing checks. The order of the
+// rules does not matter: the wrong one is always reported.
+$mixed = $data;
+$mixed['lines'][2]['condition'] = ['groups' => [[['attributeGroupId' => 2, 'operator' => 'equals', 'attributeIds' => [11]]]]];
+$check($problems(static fn () => $export($shop(0), $models->denormalize($mixed))) === ['attribute|#11|#2|none'], 'An attribute under the wrong group is reported.');
+$mixed['lines'] = array_reverse($mixed['lines']);
+$check($problems(static fn () => $export($shop(0), $models->denormalize($mixed))) === ['attribute|#11|#2|none'], 'The order of the rules does not matter.');
+
+// Names made of digits are texts: 1.50 and 1.5 are not the same name.
+$itself = $shop(0);
+$itself->groups[1]['attributes'][] = ['id' => 7003] + $itself->groups[1]['attributes'][0];
+$renamed = $file;
+$itself->groups[1]['attributes'][0]['names']['en'] = '1.50';
+$renamed['attributeGroups'][1]['attributes'][0]['names']['en'] = '1.5';
+$check($problems(static fn () => $import($itself, $renamed)) === ['attribute|1.23 m|Hauteur|several'], 'An item whose name changed is not taken for the exported one.');
+
 // Files that were not made by the export, or were changed: refused, with the place.
 foreach ([
     'format' => static fn (array $file): array => ['format' => 'other'] + $file,

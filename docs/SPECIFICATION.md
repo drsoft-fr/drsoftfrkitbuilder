@@ -572,7 +572,7 @@ its structure, then the same checks as the editor.
 
 ### 9.7 Permissions
 
-Native back office tab permissions: view (read), create, duplicate and import (create), edit models
+Native back office tab permissions: view and export (read), create, duplicate and import (create), edit models
 and kits (update), publish (update), delete (delete). Each page is its own tab (Kits, Models,
 Diagnostics), so access can be granted per page. Every action checks its permission on the server (`@AdminSecurity`); a missing permission
 denies (fail closed). Writes also check that multistore is still disabled: it is refused at

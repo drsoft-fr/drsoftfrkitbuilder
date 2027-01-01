@@ -12,6 +12,7 @@ use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\MissingCatalogItemsException;
 use DrSoftFr\Module\KitBuilder\Application\Service\ModelExporter;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\DomainException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Asset\AssetManifest;
@@ -26,16 +27,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Export and import of a kit model (specification §9.6).
+ *
+ * @phpstan-import-type Problem from MissingCatalogItemsException
  */
 final class ModelFileController extends FrameworkBundleAdminController
 {
     use ModelActionTrait;
     use ModulePageTrait;
-
-    /**
-     * In bytes, like the requests of the editor.
-     */
-    private const MAX_FILE_SIZE = 2097152;
 
     public function __construct(
         drsoftfrkitbuilder $module,
@@ -85,7 +83,7 @@ final class ModelFileController extends FrameworkBundleAdminController
      */
     public function importAction(): Response
     {
-        return $this->renderImport(bin2hex(random_bytes(16)));
+        return $this->renderImport($this->newCreationKey());
     }
 
     /**
@@ -97,9 +95,9 @@ final class ModelFileController extends FrameworkBundleAdminController
     {
         $pageKey = $request->request->get('creationKey');
 
-        if (!is_string($pageKey) || 1 !== preg_match('/^[0-9a-f]{32}$/D', $pageKey)) {
+        if (!is_string($pageKey) || !$this->isCreationKey($pageKey)) {
             // PHP drops the whole form when it is larger than post_max_size.
-            return $this->renderImport(bin2hex(random_bytes(16)), $this->translate('The form was not received entirely: the file may be too large. Nothing was imported.'));
+            return $this->renderImport($this->newCreationKey(), $this->translate('The form was not received entirely: the file may be too large. Nothing was imported.'));
         }
 
         $file = $request->files->get('file');
@@ -108,7 +106,7 @@ final class ModelFileController extends FrameworkBundleAdminController
             return $this->renderImport($pageKey, $this->translate('Choose a file.'));
         }
 
-        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || ($file->isValid() && $file->getSize() > self::MAX_FILE_SIZE)) {
+        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || ($file->isValid() && $file->getSize() > ModelApiController::MAX_REQUEST_SIZE)) {
             return $this->renderImport($pageKey, $this->translate('This file is too large. Nothing was imported.'));
         }
 
@@ -145,6 +143,11 @@ final class ModelFileController extends FrameworkBundleAdminController
                     array_filter($this->presenter->issues($e->issues, $e->model, $this->languageId()), static fn (array $issue): bool => 'error' === $issue['severity'])
                 )
             );
+        } catch (ModelChangedException) {
+            // With the same key, the same file would be refused again and again.
+            return $this->renderImport($this->newCreationKey(), $this->translate(
+                'This file was already imported from this page, and its kit model was changed since. Nothing was imported: choose the file again to make another kit model.'
+            ));
         } catch (DomainException|ApplicationException $e) {
             return $this->renderImport($pageKey, $this->errorMessage($e));
         }
@@ -152,6 +155,11 @@ final class ModelFileController extends FrameworkBundleAdminController
         $this->addFlash('success', $this->translate('The kit model was imported.'));
 
         return $this->redirectToRoute('admin_drsoft_fr_kit_builder_model_edit', ['id' => $model->id]);
+    }
+
+    private function newCreationKey(): string
+    {
+        return bin2hex(random_bytes(16));
     }
 
     /**
@@ -168,7 +176,7 @@ final class ModelFileController extends FrameworkBundleAdminController
     }
 
     /**
-     * @param array<int, array{type: string, name: string, parent: string, ambiguous: bool}> $items
+     * @param Problem[] $items
      *
      * @return string[]
      */
