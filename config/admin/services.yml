@@ -139,6 +139,78 @@ services:
       - '@prestashop.core.grid.filter.form_factory'
       - '@prestashop.core.hook.dispatcher'
 
+  drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_repository:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitRepository
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+
+  drsoft_fr.module.kit_builder.application.command_handler.adopt_kit:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\AdoptKitCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.product_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+
+  drsoft_fr.module.kit_builder.application.command_handler.change_kit_parameters:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\ChangeKitParametersCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+
+  drsoft_fr.module.kit_builder.application.command_handler.detach_kit:
+    class: DrSoftFr\Module\KitBuilder\Application\CommandHandler\DetachKitCommandHandler
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker'
+
+  drsoft_fr.module.kit_builder.ui.admin.presenter.kit:
+    class: DrSoftFr\Module\KitBuilder\UI\Admin\Presenter\KitPresenter
+    arguments:
+      - '@translator'
+
+  # Tag: see the grid of the models.
+  drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit:
+    class: DrSoftFr\Module\KitBuilder\UI\Admin\Grid\Definition\Factory\KitGridDefinitionFactory
+    arguments:
+      - '@prestashop.core.hook.dispatcher'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.kit'
+    calls:
+      - [ setTranslator, [ '@translator' ] ]
+    tags: [ 'core.grid_definition_factory' ]
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.query_builder.kit:
+    class: DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitQueryBuilder
+    arguments:
+      - '@doctrine.dbal.default_connection'
+      - '%database_prefix%'
+      - "@=service('prestashop.adapter.legacy.context').getContext().language.id"
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.data_factory.kit:
+    class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.query_builder.kit'
+      - '@prestashop.core.hook.dispatcher'
+      - '@prestashop.core.grid.query.doctrine_query_parser'
+      - 'drsoft_fr_kit_builder_kit'
+
+  drsoft_fr.module.kit_builder.ui.admin.grid.data.kit:
+    class: DrSoftFr\Module\KitBuilder\UI\Admin\Grid\Data\KitGridDataFactory
+    arguments:
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.data_factory.kit'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.kit'
+
+  drsoft_fr.module.kit_builder.infrastructure.grid.factory.kit:
+    class: PrestaShop\PrestaShop\Core\Grid\GridFactory
+    arguments:
+      - '@drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit'
+      - '@drsoft_fr.module.kit_builder.ui.admin.grid.data.kit'
+      - '@prestashop.core.grid.filter.form_factory'
+      - '@prestashop.core.hook.dispatcher'
+
   drsoft_fr.module.kit_builder.infrastructure.shop.multistore_checker:
     class: DrSoftFr\Module\KitBuilder\Infrastructure\Shop\MultistoreChecker
 
@@ -158,6 +230,16 @@ services:
     arguments:
       - '@drsoft_fr.module.kit_builder.module'
       - '@drsoft_fr.module.kit_builder.infrastructure.asset.asset_manifest'
+      - '@drsoft_fr.module.kit_builder.infrastructure.grid.factory.kit'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.kit_model_repository'
+      - '@drsoft_fr.module.kit_builder.infrastructure.persistence.doctrine.product_repository'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.adopt_kit'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.change_kit_parameters'
+      - '@drsoft_fr.module.kit_builder.application.command_handler.detach_kit'
+      - '@drsoft_fr.module.kit_builder.ui.admin.presenter.kit'
+      - '@translator'
 
   DrSoftFr\Module\KitBuilder\UI\Admin\Controller\ModelController:
     tags: [ 'controller.service_arguments' ]

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace DrSoftFr\Module\KitBuilder\UI\Admin\Controller;
 
-use Context;
 use DrSoftFr\Module\KitBuilder\Application\Exception\ApplicationException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\MultistoreEnabledException;
@@ -15,16 +14,14 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Shared\Logging\ErrorLogger;
-use drsoftfrkitbuilder;
 use PrestaShopLogger;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Shared by the controllers that act on a kit model.
  */
 trait ModelActionTrait
 {
-    private readonly TranslatorInterface $translator;
+    use AdminActionTrait;
 
     private function errorMessage(DomainException|ApplicationException $e): string
     {
@@ -73,25 +70,5 @@ trait ModelActionTrait
     private function isCreationKey(string $key): bool
     {
         return 1 === preg_match('/^[0-9a-f]{32}$/D', $key);
-    }
-
-    private function languageId(): int
-    {
-        return (int) Context::getContext()->language->id;
-    }
-
-    private function employeeId(): ?int
-    {
-        $id = (int) (Context::getContext()->employee->id ?? 0);
-
-        return $id > 0 ? $id : null;
-    }
-
-    /**
-     * @param array<string, mixed> $parameters
-     */
-    private function translate(string $message, array $parameters = []): string
-    {
-        return $this->translator->trans($message, $parameters, drsoftfrkitbuilder::TRANSLATION_DOMAIN);
     }
 }

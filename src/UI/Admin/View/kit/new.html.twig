@@ -1,0 +1,73 @@
+{% extends '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/base.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block main %}
+    {% if error %}
+        <div class="alert alert-danger" role="alert"><p class="alert-text">{{ error }}</p></div>
+    {% endif %}
+
+    {% if models is empty %}
+        <div class="alert alert-info" role="alert">
+            <p class="alert-text">
+                {{ 'Create a kit model first, or enable one.'|trans }}
+                <a href="{{ path('admin_drsoft_fr_kit_builder_model_index') }}">{{ 'Kit models'|trans }}</a>
+            </p>
+        </div>
+    {% else %}
+        <form method="post" action="{{ path('admin_drsoft_fr_kit_builder_kit_adopt') }}" class="card">
+            <h3 class="card-header">{{ 'Attach a product'|trans }}</h3>
+            <div class="card-body">
+                <p>{{ 'Choose an existing product and the kit model that will manage its combinations. Nothing changes in the shop.'|trans }}</p>
+
+                <div class="form-group">
+                    <label for="kit-builder-search">{{ 'Product'|trans }}</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="kit-builder-search" name="search" value="{{ search }}"
+                               placeholder="{{ 'Type a name, a reference or an ID.'|trans }}">
+                        {# First button of the form: the one that the Enter key uses. #}
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-outline-secondary"
+                                    formaction="{{ path('admin_drsoft_fr_kit_builder_kit_search') }}">{{ 'Search'|trans({}, 'Admin.Actions') }}</button>
+                        </div>
+                    </div>
+                </div>
+
+                {% if products is not empty %}
+                    <fieldset class="form-group">
+                        <legend class="sr-only">{{ 'Choose a product'|trans }}</legend>
+                        {% for product in products %}
+                            <div class="form-check">
+                                <input type="radio" class="form-check-input" name="product" value="{{ product.id }}"
+                                       id="kit-builder-product-{{ product.id }}"
+                                       {% if product.id == productId or products|length == 1 %}checked{% endif %}>
+                                <label class="form-check-label" for="kit-builder-product-{{ product.id }}">
+                                    #{{ product.id }} - {{ product.name }}{% if product.reference %} ({{ product.reference }}){% endif %}
+                                    {% if not product.active %}<span class="badge badge-secondary">{{ 'Disabled'|trans({}, 'Admin.Global') }}</span>{% endif %}
+                                </label>
+                            </div>
+                        {% endfor %}
+                        {% if products|length >= searchLimit %}
+                            <small class="form-text">{{ 'Only the first %count% products are shown: type more letters.'|trans({'%count%': searchLimit}) }}</small>
+                        {% endif %}
+                    </fieldset>
+                {% elseif search %}
+                    <p>{{ 'No result'|trans }}</p>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="kit-builder-model">{{ 'Kit model'|trans }}</label>
+                    <select class="form-control custom-select" id="kit-builder-model" name="model">
+                        {% for id, name in models %}
+                            <option value="{{ id }}" {% if id == modelId %}selected{% endif %}>{{ name }} (#{{ id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <a class="btn btn-outline-secondary" href="{{ path('admin_drsoft_fr_kit_builder_kit_index') }}">{{ 'Back to the list'|trans }}</a>
+                <button type="submit" class="btn btn-primary" {% if products is empty %}disabled{% endif %}>{{ 'Attach'|trans }}</button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

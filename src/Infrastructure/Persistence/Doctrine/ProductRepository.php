@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine;
 
 use Doctrine\DBAL\Connection;
+use DrSoftFr\Module\KitBuilder\Application\Port\KitProductCheckerInterface;
 use DrSoftFr\Module\KitBuilder\Application\Port\ProductCheckerInterface;
 
 /**
- * Reads the products of the shop that the lines of a model use, never writes them.
+ * Reads the products of the shop that the models and the kits use, never writes them.
  */
-final class ProductRepository implements ProductCheckerInterface
+final class ProductRepository implements ProductCheckerInterface, KitProductCheckerInterface
 {
     public const SEARCH_LIMIT = 20;
 
@@ -42,6 +43,19 @@ final class ProductRepository implements ProductCheckerInterface
         }
 
         return $states;
+    }
+
+    public function acceptsCombinations(int $productId): ?bool
+    {
+        $row = $this->connection->fetchAssociative(
+            "SELECT product_type, cache_is_pack, is_virtual FROM {$this->databasePrefix}product WHERE state = 1 AND id_product = ?",
+            [$productId]
+        );
+
+        // The type is empty for a product older than PrestaShop 1.7.8: the two flags tell.
+        return false === $row
+            ? null
+            : !in_array($row['product_type'], ['pack', 'virtual'], true) && !$row['cache_is_pack'] && !$row['is_virtual'];
     }
 
     /**

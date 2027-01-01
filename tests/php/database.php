@@ -17,16 +17,26 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Domain\Entity\Kit;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\DamagedKitException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\KitBusyException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\KitChangedException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\KitNotFoundException;
+use DrSoftFr\Module\KitBuilder\Domain\Exception\Kit\ProductAlreadyKitException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Kit\KitStatus;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Number\Rational;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitModelQueryBuilder;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Grid\QueryBuilder\KitQueryBuilder;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\AttributeRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\CatalogRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitModelRepository;
+use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\KitRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\Doctrine\ProductRepository;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use DrSoftFr\Module\KitBuilder\Domain\Service\ModelValidator;
@@ -92,10 +102,17 @@ final class TestConnection extends Connection
             };
         }
 
+        return $this->foreignKeys(fn () => parent::delete($table, $criteria, $types));
+    }
+
+    /**
+     * The SQLite driver of DBAL 2 does not recognize this error; its MySQL driver does (1451, 1452).
+     */
+    private function foreignKeys(callable $write)
+    {
         try {
-            return parent::delete($table, $criteria, $types);
+            return $write();
         } catch (DriverException $e) {
-            // The SQLite driver of DBAL 2 does not recognize this error; its MySQL driver does (1451).
             if (!$e instanceof ForeignKeyConstraintViolationException && str_contains($e->getMessage(), 'FOREIGN KEY constraint failed')) {
                 throw new ForeignKeyConstraintViolationException($e->getMessage(), $e->getPrevious());
             }
@@ -111,7 +128,7 @@ final class TestConnection extends Connection
             };
         }
 
-        return parent::insert($table, $data, $types);
+        return $this->foreignKeys(fn () => parent::insert($table, $data, $types));
     }
 }
 
@@ -273,8 +290,8 @@ foreach (['{"type":"old"}', '{'] as $damage) {
 
 // Models grid.
 $grid = new KitModelQueryBuilder($connection, 'ps_');
-$search = static function (array $filters = [], ?string $orderBy = 'id', ?string $orderWay = 'asc', ?int $limit = null, ?int $offset = null) use ($grid): array {
-    $criteria = new class($filters, $orderBy, $orderWay, $limit, $offset) implements SearchCriteriaInterface {
+$criteria = static function (array $filters, ?string $orderBy, ?string $orderWay, ?int $limit, ?int $offset): SearchCriteriaInterface {
+    return new class($filters, $orderBy, $orderWay, $limit, $offset) implements SearchCriteriaInterface {
         public function __construct(private array $filters, private ?string $orderBy, private ?string $orderWay, private ?int $limit, private ?int $offset)
         {
         }
@@ -304,6 +321,9 @@ $search = static function (array $filters = [], ?string $orderBy = 'id', ?string
             return $this->filters;
         }
     };
+};
+$search = static function (array $filters = [], ?string $orderBy = 'id', ?string $orderWay = 'asc', ?int $limit = null, ?int $offset = null) use ($grid, $criteria): array {
+    $criteria = $criteria($filters, $orderBy, $orderWay, $limit, $offset);
     $select = $grid->getSearchQueryBuilder($criteria);
     $total = $grid->getCountQueryBuilder($criteria);
     $connection = $select->getConnection();
@@ -524,4 +544,159 @@ $check([$page['id'], $page['model']['name'], $page['model']['lines'], $page['pro
 $check($normalizer->normalize($normalizer->denormalize($page['model'])) === $page['model'], 'A new model can be sent back as it is.');
 
 $dbal = (new ReflectionClass(Connection::class))->hasMethod('fetchAssoc') ? '2' : '3';
+// Products that can be kits: PrestaShop gives no combinations to a pack or a virtual product.
+foreach (["product_type TEXT DEFAULT 'standard'", 'cache_is_pack INTEGER DEFAULT 0', 'is_virtual INTEGER DEFAULT 0'] as $column) {
+    $connection->executeStatement("ALTER TABLE ps_product ADD COLUMN $column");
+}
+
+$accepted = [];
+
+foreach ([
+    [['product_type' => 'combinations'], true],
+    [['product_type' => 'standard', 'active' => 0], true],
+    [['product_type' => ''], true],
+    [['product_type' => 'pack'], false],
+    [['product_type' => 'virtual'], false],
+    [['product_type' => '', 'cache_is_pack' => 1], false],
+    [['product_type' => '', 'is_virtual' => 1], false],
+    [['product_type' => 'standard', 'state' => 0], null],
+] as $index => [$row, $expected]) {
+    $connection->insert('ps_product', $row + ['id_product' => 9000 + $index, 'state' => 1]);
+    $check($products->acceptsCombinations(9000 + $index) === $expected, 'Product that can be a kit: ' . json_encode($row));
+}
+
+$check($products->acceptsCombinations(8999) === null, 'An unknown product gives null.');
+
+// Kits. Last, because they use the PrestaShop tables created above.
+$connection->executeStatement('DELETE FROM ps_' . TableNames::KIT);
+$connection->executeStatement('DELETE FROM ps_' . TableNames::MODEL);
+$kits = new KitRepository($connection, 'ps_');
+$model = $repository->save($normalizer->denormalize(['name' => 'Kits'] + $data), null);
+$otherModel = $repository->save($normalizer->denormalize(['name' => 'Others', 'active' => false] + $data), null);
+$thrown = static function (callable $action): ?Throwable {
+    try {
+        $action();
+    } catch (Throwable $t) {
+        return $t;
+    }
+
+    return null;
+};
+
+$check($kits->find(501) === null, 'An unknown kit gives null.');
+$kits->add(Kit::adopt(501, $model->id, ['LENGTH' => Rational::fromString('12.5')]));
+$kits->add(Kit::adopt(502, $model->id, []));
+$kits->add(Kit::adopt(503, $otherModel->id, []));
+$read = $kits->find(501);
+$check([$read->productId, $read->modelId, $read->status(), $read->lockVersion, $read->parameters()['LENGTH']->toString()] === [501, $model->id, KitStatus::New, 0, '12.5'], 'A kit must be read as it was saved.');
+$check($kits->find(502)?->parameters() === [], 'A kit without parameters.');
+$check($thrown(static fn () => $kits->add(Kit::adopt(501, $otherModel->id, []))) instanceof ProductAlreadyKitException, 'A product has one kit.');
+$check($kits->find(501)?->modelId === $model->id, 'The first kit stays.');
+$check($thrown(static fn () => $kits->add(Kit::adopt(504, 9999, []))) instanceof ModelNotFoundException, 'The model was deleted in the meantime.');
+
+$old = $kits->find(501);
+$read->changeParameters(['LENGTH' => Rational::fromInt(50)]);
+$kits->save($read);
+$check($kits->find(501)?->lockVersion === 1 && $kits->find(501)->parameters()['LENGTH']->toInt() === 50, 'A save adds a lock version.');
+$old->changeParameters([]);
+$check($thrown(static fn () => $kits->save($old)) instanceof KitChangedException, 'A save based on an old version must be refused.');
+$check($kits->find(501)?->parameters()['LENGTH']->toInt() === 50, 'A refused save changes nothing.');
+
+// Saving the model: published kits need a resync, and every kit of this model gets a new version.
+$published = new DateTimeImmutable('2030-01-02 03:04:05');
+
+foreach ([501, 503] as $product) {
+    $kit = $kits->find($product);
+    $kit->markSynced(1, 1, $published);
+    $kits->save($kit);
+}
+
+$failing = $kits->find(502);
+$failing->markError();
+$kits->save($failing);
+$kits->add(Kit::adopt(505, $model->id, []));
+$read = $kits->find(501);
+$check($read->status() === KitStatus::Synced && $read->lastSyncDate() == $published && $read->lastSyncRevision() === 1, 'The last sync is stored.');
+$versions = static fn (): array => array_map(static fn (int $product): array => [$kits->find($product)->status(), $kits->find($product)->lockVersion], [501, 502, 503, 505]);
+$before = $versions();
+$repository->save($model, null);
+$check($versions() === $before, 'A model saved without change leaves its kits alone.');
+$thrown(static fn () => $repository->save($normalizer->denormalize(['lines' => [$data['lines'][0], $data['lines'][0]]] + $data, $model->id, 1, 0), null));
+$check($versions() === $before, 'A failed save of the model leaves its kits alone.');
+$repository->save($normalizer->denormalize(['name' => 'Kits 2'] + $data, $model->id, 1, 0), null);
+$check($versions() === [
+    [KitStatus::ToResync, $before[0][1] + 1],
+    [KitStatus::Error, $before[1][1] + 1],
+    $before[2],
+    [KitStatus::New, $before[3][1] + 1],
+], 'A model saved with a change: only its own kits, by the rule of the kit.');
+$read->changeParameters([]);
+$check($thrown(static fn () => $kits->save($read)) instanceof KitChangedException, 'A form opened before the model was saved must be refused.');
+
+// What a kit needs to know about the models.
+$check($repository->activeModels() === [$model->id => 'Kits 2'], 'Only the active models take new kits.');
+$fixed = ['resolver' => ['type' => 'fixed', 'productId' => 777, 'combinationId' => null]] + $data['lines'][0];
+$table = ['resolver' => ['type' => 'table', 'attributeGroupIds' => [1], 'cells' => [['attributeIds' => [1 => 11], 'productId' => 778, 'combinationId' => null]]]] + $data['lines'][0];
+$off = ['code' => 'off', 'active' => false, 'resolver' => ['type' => 'fixed', 'productId' => 779, 'combinationId' => null]] + $data['lines'][0];
+$repository->save($normalizer->denormalize(['name' => 'Fixed', 'lines' => [$fixed, $off]] + $data), null);
+$repository->save($normalizer->denormalize(['name' => 'Table', 'lines' => [$table]] + $data), null);
+$check([$repository->modelsUsing(777), $repository->modelsUsing(778), $repository->modelsUsing(779), $repository->modelsUsing(77)] === [['Fixed'], ['Table'], [], []], 'Models that use a product, in their active lines.');
+
+// Damaged data: named, and the kit can still be detached.
+foreach ([['parameters' => '{'], ['parameters' => '"x"'], ['parameters' => '{"A":"x"}'], ['status' => 'old']] as $damage) {
+    $connection->update('ps_' . TableNames::KIT, $damage, ['id_product' => 505]);
+    $check($thrown(static fn () => $kits->find(505)) instanceof DamagedKitException, 'Damaged kit: ' . json_encode($damage));
+    $connection->update('ps_' . TableNames::KIT, ['parameters' => '{}', 'status' => 'new'], ['id_product' => 505]);
+}
+
+$connection->deleteDeadlock = true;
+$check($thrown(static fn () => $kits->remove(505)) instanceof KitBusyException, 'A deadlock is something to try again.');
+$connection->deleteDeadlock = false;
+$connection->update('ps_' . TableNames::KIT, ['parameters' => '{'], ['id_product' => 505]);
+$kits->remove(505);
+$check($kits->find(505) === null && $thrown(static fn () => $kits->remove(505)) instanceof KitNotFoundException, 'Detach, once.');
+
+// Kits grid: a name in one language, a name in no language, a product that was deleted.
+foreach (['product_attribute', 'product_lang', 'product'] as $table) {
+    $connection->executeStatement("DELETE FROM ps_$table");
+}
+
+$insert = static function (string $table, array $row) use ($connection): void {
+    $connection->insert('ps_' . $table, $row);
+};
+$insert('product', ['id_product' => 501, 'id_shop_default' => 1]);
+$insert('product', ['id_product' => 503, 'id_shop_default' => 1]);
+$insert('product_lang', ['id_product' => 501, 'id_shop' => 1, 'id_lang' => 2, 'name' => 'Kit 100%']);
+$insert('product_lang', ['id_product' => 501, 'id_shop' => 1, 'id_lang' => 1, 'name' => 'Other language']);
+$insert('product_attribute', ['id_product' => 501, 'id_product_attribute' => 1]);
+$insert('product_attribute', ['id_product' => 501, 'id_product_attribute' => 2]);
+$grid = new KitQueryBuilder($connection, 'ps_', 2);
+$list = static function (array $filters = [], ?string $orderBy = null, ?string $orderWay = null, ?int $limit = null, ?int $offset = null) use ($grid, $criteria): array {
+    $search = $criteria($filters, $orderBy, $orderWay, $limit, $offset);
+    $select = $grid->getSearchQueryBuilder($search);
+    $total = $grid->getCountQueryBuilder($search);
+    $connection = $select->getConnection();
+
+    return [
+        array_map(
+            static fn (array $row): array => [(int) $row['id_product'], $row['product_name'], $row['model_name'], (int) $row['combinations'], $row['status']],
+            $connection->fetchAllAssociative($select->getSQL(), $select->getParameters())
+        ),
+        (int) $connection->fetchOne($total->getSQL(), $total->getParameters()),
+    ];
+};
+$rows = [
+    501 => [501, 'Kit 100%', 'Kits 2', 2, 'to_resync'],
+    502 => [502, null, 'Kits 2', 0, 'error'],
+    503 => [503, null, 'Others', 0, 'synced'],
+];
+$check($list() === [array_values($rows), 3], 'The kits grid shows every kit, whatever its product has become.');
+$check($list(['product_name' => '%']) === [[$rows[501]], 1], 'Filter by product, % being an ordinary character.');
+$check($list(['model_name' => 'Oth']) === [[$rows[503]], 1], 'Filter by model.');
+$check($list(['status' => 'error', 'product_name' => '', 'unknown' => 'x']) === [[$rows[502]], 1], 'Filter by status; empty and unknown filters are ignored.');
+$check($list(['id_product' => '502']) === [[$rows[502]], 1], 'Filter by product ID.');
+$check($list([], 'combinations', 'desc', 2, 0) === [[$rows[501], $rows[502]], 3], 'Sort by a computed column, then by product ID.');
+$check($list([], 'model_name', 'desc', 1, 1) === [[$rows[501]], 3], 'Sort by model, second page.');
+$check($list([], 'status; DROP TABLE x', 'asc, 1') === [array_values($rows), 3], 'An unknown sort column or order is ignored.');
+
 echo "OK: $checks database checks (DBAL $dbal)\n";

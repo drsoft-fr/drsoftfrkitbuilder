@@ -3,10 +3,7 @@
 {% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
 
 {% block main %}
-    <div class="card">
-        <h3 class="card-header">{{ 'Kits'|trans }}</h3>
-        <div class="card-body">
-            <p class="mb-0">{{ 'No kit yet. Kits are products managed by a kit model.'|trans }}</p>
-        </div>
-    </div>
+    <p>{{ 'A kit is a product whose combinations are managed by a kit model.'|trans }}</p>
+
+    {% include '@PrestaShop/Admin/Common/Grid/grid_panel.html.twig' with {'grid': kitGrid} %}
 {% endblock %}

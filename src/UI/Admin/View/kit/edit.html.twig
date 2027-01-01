@@ -1,0 +1,72 @@
+{% extends '@Modules/drsoftfrkitbuilder/src/UI/Admin/View/base.html.twig' %}
+
+{% trans_default_domain 'Modules.Drsoftfrkitbuilder.Admin' %}
+
+{% block main %}
+    {% if error %}
+        <div class="alert alert-danger" role="alert"><p class="alert-text">{{ error }}</p></div>
+    {% endif %}
+    {% if product is null %}
+        <div class="alert alert-warning" role="alert">
+            <p class="alert-text">{{ 'This product no longer exists in the shop: detach it from the list of kits.'|trans }}</p>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <h3 class="card-header">{{ productName }}</h3>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">{{ 'Product'|trans }}</dt>
+                <dd class="col-sm-9">
+                    {% if product is null %}#{{ kit.productId }}{% else %}<a href="{{ productUrl }}">#{{ kit.productId }} - {{ productName }}</a>{% endif %}
+                </dd>
+                <dt class="col-sm-3">{{ 'Kit model'|trans }}</dt>
+                <dd class="col-sm-9"><a href="{{ path('admin_drsoft_fr_kit_builder_model_edit', {id: model.id}) }}">{{ model.name }}</a></dd>
+                <dt class="col-sm-3">{{ 'Combinations'|trans }}</dt>
+                <dd class="col-sm-9">{{ product is null ? 0 : product.combinations|length }}</dd>
+                <dt class="col-sm-3">{{ 'Status'|trans }}</dt>
+                <dd class="col-sm-9">
+                    <span class="badge rounded" style="background-color: {{ status.color }}; color: {{ is_color_bright(status.color) ? '#383838' : 'white' }};">{{ status.label }}</span>
+                </dd>
+                <dt class="col-sm-3">{{ 'Last sync'|trans }}</dt>
+                <dd class="col-sm-9 mb-0">{{ kit.lastSyncDate is null ? '-' : kit.lastSyncDate|date('Y-m-d H:i') }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <form method="post" action="{{ path('admin_drsoft_fr_kit_builder_kit_parameters', {productId: kit.productId}) }}" class="card mt-3">
+        <h3 class="card-header">{{ 'Parameters'|trans }}</h3>
+        <div class="card-body">
+            {% if model.parameters is empty %}
+                <p class="mb-0">{{ 'This kit model has no parameter.'|trans }}</p>
+            {% else %}
+                <p>{{ 'An empty field takes the value of the kit model.'|trans }}</p>
+                <input type="hidden" name="model" value="{{ kit.modelId }}">
+                <input type="hidden" name="lockVersion" value="{{ lockVersion }}">
+                {% for parameter in model.parameters %}
+                    {% set field = 'kit-builder-parameter-' ~ parameter.code %}
+                    <div class="form-group row">
+                        <label class="col-sm-3 col-form-label" for="{{ field }}">
+                            {{ parameter.label ?: parameter.code }}{% if parameter.unit %} ({{ parameter.unit }}){% endif %}
+                        </label>
+                        <div class="col-sm-4">
+                            <input type="text" inputmode="decimal" autocomplete="off" id="{{ field }}" name="parameters[{{ parameter.code }}]"
+                                   class="form-control{% if parameter.code in invalid %} is-invalid{% endif %}"
+                                   {% if parameter.code in invalid %}aria-invalid="true"{% endif %}
+                                   value="{{ values[parameter.code]|default('') }}"
+                                   placeholder="{{ parameter.defaultValue.toString }}"
+                                   {% if readOnly %}disabled{% endif %}>
+                        </div>
+                        <div class="col-sm-5 col-form-label"><code>{{ parameter.code }}</code></div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+            <a class="btn btn-outline-secondary" href="{{ path('admin_drsoft_fr_kit_builder_kit_index') }}">{{ 'Back to the list'|trans }}</a>
+            {% if model.parameters is not empty and not readOnly %}
+                <button type="submit" class="btn btn-primary">{{ 'Save'|trans({}, 'Admin.Actions') }}</button>
+            {% endif %}
+        </div>
+    </form>
+{% endblock %}

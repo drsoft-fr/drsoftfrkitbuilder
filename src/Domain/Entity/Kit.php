@@ -124,15 +124,19 @@ final class Kit
 
     /**
      * @param array<string, Rational> $parameters
+     *
+     * @return bool False when the kit already has these values: nothing to save
      */
-    public function changeParameters(array $parameters): void
+    public function changeParameters(array $parameters): bool
     {
         if ($this->hasParameters($parameters)) {
-            return;
+            return false;
         }
 
         $this->parameters = $parameters;
         $this->markToResync();
+
+        return true;
     }
 
     /**

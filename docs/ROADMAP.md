@@ -193,8 +193,11 @@ saving from two tabs opened on the same model refuses the second save.
 
 ## Phase 4 — Kits, adoption and preview
 
-- [ ] Kits grid (§9.3); attach a product to a model with parameter values.
-- [ ] Saving a model marks its published kits "to resync" (§7.7), in the same transaction.
+- [x] Kits grid (§9.3); attach a product to a model with parameter values. *(Used in the back office
+      of 8.1.7, 8.2.7 and 9.2.2 on 2027-01-01. Also there: change the parameters, detach. A pack or a
+      virtual product is refused.)*
+- [x] Saving a model marks its published kits "to resync" (§7.7), in the same transaction.
+      *(Checked by the database tests only: no kit can be published before phase 5.)*
 - [ ] Adoption analysis: match current combinations to option sets by signature; list create /
       update / delete / unmatched.
 - [ ] Preview table (§7.1): composition, price, weight, reference, quantity, errors, differences

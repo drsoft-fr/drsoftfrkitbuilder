@@ -527,16 +527,19 @@ valid addresses to the first tab. They hold a token, so they go to that window o
 
 ### 9.3 Kits
 
-Grid: product (name, ID, link), model, parameters, status (in sync / to resync / error), number of
-combinations, last sync. Actions: preview, publish, resync, history, detach.
+Grid: product (name, ID), model, parameters, status (§7.7), number of combinations, last sync. The
+link to the product is on the page of the kit (§9.4). Actions: preview, publish, resync, history, detach.
 
-**Adopt a product**: pick an existing product and a model; the module matches the product's
+**Attach a product**: pick an existing product and an active model. Only the link is stored: nothing
+changes in the shop, and detaching the product undoes it. Refused when the product is already a kit,
+is a pack or a virtual product (PrestaShop gives them no combinations), or is used by an active line
+of a model (§5.3). Then, in the preview (§7.1), the module matches the product's
 current combinations to option sets (signatures) and lists what it would create, update or
 delete before anything happens.
 
 ### 9.4 Kit page
 
-Parameter values, preview table (§7.1), publish button, sync history with restore.
+Link to the product, parameter values (an empty field takes the value of the model), preview table (§7.1), publish button, sync history with restore.
 
 ### 9.5 Product page block
 

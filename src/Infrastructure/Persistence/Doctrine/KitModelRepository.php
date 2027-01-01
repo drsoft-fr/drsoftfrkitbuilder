@@ -10,6 +10,7 @@ use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use DrSoftFr\Module\KitBuilder\Application\Exception\Model\InvalidModelDataException;
 use DrSoftFr\Module\KitBuilder\Application\Normalizer\KitModelNormalizer;
+use DrSoftFr\Module\KitBuilder\Application\Port\KitModelReaderInterface;
 use DrSoftFr\Module\KitBuilder\Domain\Entity\KitModel;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\DamagedModelException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelBusyException;
@@ -17,6 +18,7 @@ use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelChangedException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelInUseException;
 use DrSoftFr\Module\KitBuilder\Domain\Exception\Model\ModelNotFoundException;
 use DrSoftFr\Module\KitBuilder\Domain\Repository\KitModelRepositoryInterface;
+use DrSoftFr\Module\KitBuilder\Domain\ValueObject\Kit\KitStatus;
 use DrSoftFr\Module\KitBuilder\Domain\ValueObject\KitModel\DeletedModel;
 use DrSoftFr\Module\KitBuilder\Infrastructure\Persistence\TableNames;
 use JsonException;
@@ -25,7 +27,7 @@ use JsonException;
  * Stores a model in its tables: columns for what the database can constrain, JSON for the rest.
  * Both come from the same normalized form.
  */
-final class KitModelRepository implements KitModelRepositoryInterface
+final class KitModelRepository implements KitModelRepositoryInterface, KitModelReaderInterface
 {
     public function __construct(
         private readonly Connection $connection,
@@ -78,6 +80,36 @@ final class KitModelRepository implements KitModelRepositoryInterface
         } catch (RetryableException $e) {
             throw ModelBusyException::because($e);
         }
+    }
+
+    public function activeModels(): array
+    {
+        $names = $this->connection->fetchAllKeyValue(
+            sprintf('SELECT id, name FROM %s WHERE active = 1 ORDER BY name, id', $this->table(TableNames::MODEL))
+        );
+
+        return array_map('strval', $names);
+    }
+
+    public function modelsUsing(int $productId): array
+    {
+        $names = [];
+
+        foreach ($this->connection->fetchAllAssociative(sprintf(
+            'SELECT m.id, m.name, l.resolver FROM %s l INNER JOIN %s m ON m.id = l.id_model WHERE l.active = 1 ORDER BY m.name, m.id',
+            $this->table(TableNames::MODEL_LINE),
+            $this->table(TableNames::MODEL)
+        )) as $row) {
+            // Not strict: a damaged model must not prevent the others from being used.
+            $resolver = (array) json_decode((string) $row['resolver'], true);
+            array_walk_recursive($resolver, static function (mixed $value, int|string $key) use ($productId, $row, &$names): void {
+                if ('productId' === $key && $productId === $value) {
+                    $names[(int) $row['id']] = (string) $row['name'];
+                }
+            });
+        }
+
+        return array_values($names);
     }
 
     private function remove(int $id): DeletedModel
@@ -172,8 +204,25 @@ final class KitModelRepository implements KitModelRepositoryInterface
 
         $this->insertChildren($id, $data);
         $this->addRevision($id, $revision + 1, $data, $employeeId, $now);
+        $this->markKitsToResync($id, $now);
 
         return $model->savedAs($id, $revision + 1, $model->lockVersion + 1);
+    }
+
+    /**
+     * Same rule as Kit::markToResync(), for all the kits of the model at once. Every kit gets a new lock
+     * version, even when its status stays the same: it refuses the end of a publish, or a form, that is
+     * based on the old rules (specification §7.6).
+     */
+    private function markKitsToResync(int $modelId, string $now): void
+    {
+        $this->connection->executeStatement(
+            sprintf(
+                'UPDATE %s SET status = CASE WHEN status = ? THEN ? ELSE status END, lock_version = lock_version + 1, date_upd = ? WHERE id_model = ?',
+                $this->table(TableNames::KIT)
+            ),
+            [KitStatus::Synced->value, KitStatus::ToResync->value, $now, $modelId]
+        );
     }
 
     private function read(int $id): ?KitModel

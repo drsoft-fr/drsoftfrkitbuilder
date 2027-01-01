@@ -30,10 +30,6 @@
         <source>Diagnostics</source>
         <target>Diagnostic</target>
       </trans-unit>
-      <trans-unit id="d4f8f7131906853897d55e172313e6f6">
-        <source>No kit yet. Kits are products managed by a kit model.</source>
-        <target>Aucun kit pour l’instant. Un kit est un produit géré par un modèle de kit.</target>
-      </trans-unit>
       <trans-unit id="53b3cae42737979c884275593a01f468">
         <source>Module:</source>
         <target>Module :</target>
@@ -1085,6 +1081,130 @@
       <trans-unit id="72d6d7a1885885bb55a565fd1070581a">
         <source>Import</source>
         <target>Importer</target>
+      </trans-unit>
+      <trans-unit id="0df466e67210684ddad304adfc0646b0">
+        <source>A kit is a product whose combinations are managed by a kit model.</source>
+        <target>Un kit est un produit dont les déclinaisons sont gérées par un modèle de kit.</target>
+      </trans-unit>
+      <trans-unit id="37162438f5562e592246280ee442ef50">
+        <source>Attach a product</source>
+        <target>Rattacher un produit</target>
+      </trans-unit>
+      <trans-unit id="7193518e6f5f0076ef05680742323f9c">
+        <source>Attach</source>
+        <target>Rattacher</target>
+      </trans-unit>
+      <trans-unit id="f200763a0dca7d4843032c057804f9e9">
+        <source>Detach</source>
+        <target>Détacher</target>
+      </trans-unit>
+      <trans-unit id="141f4167521c1d2a0bb3618ec19aeab7">
+        <source>Detach a product</source>
+        <target>Détacher un produit</target>
+      </trans-unit>
+      <trans-unit id="448235f58b15b7a2e27a9fcaf9b24324">
+        <source>The kit builder will no longer manage this product and will forget its parameters. The product and its combinations stay as they are.</source>
+        <target>Le module ne gérera plus ce produit et oubliera ses paramètres. Le produit et ses déclinaisons restent tels quels.</target>
+      </trans-unit>
+      <trans-unit id="207338d75cd4d4d630afa9f99886dd06">
+        <source>The product is attached to the kit model. Nothing has changed in the shop.</source>
+        <target>Le produit est rattaché au modèle de kit. Rien n’a changé dans la boutique.</target>
+      </trans-unit>
+      <trans-unit id="ac8a8be639d59a64d274c58244a2ef20">
+        <source>The product is detached. Its combinations stay as they are.</source>
+        <target>Le produit est détaché. Ses déclinaisons restent telles quelles.</target>
+      </trans-unit>
+      <trans-unit id="6f797ab809c1de3d2e446fee67b95a2d">
+        <source>The parameters were saved. Nothing has changed in the shop.</source>
+        <target>Les paramètres ont été enregistrés. Rien n’a changé dans la boutique.</target>
+      </trans-unit>
+      <trans-unit id="662a256c587b8f6b9c98bbbbfc10a23a">
+        <source>The parameters were not saved: some values are not valid numbers.</source>
+        <target>Les paramètres n’ont pas été enregistrés : certaines valeurs ne sont pas des nombres valides.</target>
+      </trans-unit>
+      <trans-unit id="8dd3cb50b43e9a534ca879cfbaa61e72">
+        <source>This product is a component of a kit model (%models%): it cannot be a kit.</source>
+        <target>Ce produit est un composant d’un modèle de kit (%models%) : il ne peut pas être un kit.</target>
+      </trans-unit>
+      <trans-unit id="9b2af770deb8f35418056f8f8bcdd818">
+        <source>This product is not a kit any more.</source>
+        <target>Ce produit n’est plus un kit.</target>
+      </trans-unit>
+      <trans-unit id="f067d3fab5e27e908f5c76a8c636debd">
+        <source>This product is already a kit.</source>
+        <target>Ce produit est déjà un kit.</target>
+      </trans-unit>
+      <trans-unit id="8d24203c6fdc94dd27e36f64f16a548f">
+        <source>This kit or its model was changed since you opened it. Nothing was saved: check the values and try again.</source>
+        <target>Ce kit ou son modèle a été modifié depuis que vous l’avez ouvert. Rien n’a été enregistré : vérifiez les valeurs et recommencez.</target>
+      </trans-unit>
+      <trans-unit id="47968b50f30854611466626302f6f254">
+        <source>Choose a product of the shop.</source>
+        <target>Choisissez un produit de la boutique.</target>
+      </trans-unit>
+      <trans-unit id="5825f8b013e138e5b2edea07afab4b60">
+        <source>This kit model is disabled: choose another one.</source>
+        <target>Ce modèle de kit est désactivé : choisissez-en un autre.</target>
+      </trans-unit>
+      <trans-unit id="5a4ce7e333545dbbce39371c15768ffb">
+        <source>The stored data of this kit is damaged. The details are in the PrestaShop logs.</source>
+        <target>Les données enregistrées de ce kit sont abîmées. Le détail est dans les journaux de PrestaShop.</target>
+      </trans-unit>
+      <trans-unit id="313f610b72f9427124b89376aa342c82">
+        <source>Create a kit model first, or enable one.</source>
+        <target>Créez d’abord un modèle de kit, ou activez-en un.</target>
+      </trans-unit>
+      <trans-unit id="4bca496d8cb238d8ea7bbab81de1e327">
+        <source>Choose an existing product and the kit model that will manage its combinations. Nothing changes in the shop.</source>
+        <target>Choisissez un produit existant et le modèle de kit qui gérera ses déclinaisons. Rien ne change dans la boutique.</target>
+      </trans-unit>
+      <trans-unit id="c9ea77c42e9b022326871358abad93e1">
+        <source>This product no longer exists in the shop: detach it from the list of kits.</source>
+        <target>Ce produit n’existe plus dans la boutique : détachez-le depuis la liste des kits.</target>
+      </trans-unit>
+      <trans-unit id="9a3ce7c67f1bed1333028d50877ba328">
+        <source>This kit model has no parameter.</source>
+        <target>Ce modèle de kit n’a aucun paramètre.</target>
+      </trans-unit>
+      <trans-unit id="aac86fe8cff66755875b049a4d1aa54b">
+        <source>An empty field takes the value of the kit model.</source>
+        <target>Un champ vide prend la valeur du modèle de kit.</target>
+      </trans-unit>
+      <trans-unit id="ac79ed58d48ef720d19dea4cb9b3f276">
+        <source>Never published</source>
+        <target>Jamais publié</target>
+      </trans-unit>
+      <trans-unit id="ac62e1a1d9d295a3f293a77777280660">
+        <source>In sync</source>
+        <target>À jour</target>
+      </trans-unit>
+      <trans-unit id="7e05410c8437155450d82e144bd4cd1e">
+        <source>To resync</source>
+        <target>À resynchroniser</target>
+      </trans-unit>
+      <trans-unit id="e3177229fa1c8054a27e40f4156cb754">
+        <source>In error</source>
+        <target>En erreur</target>
+      </trans-unit>
+      <trans-unit id="97f08a40f22a625d0cbfe03db3349108">
+        <source>Product ID</source>
+        <target>ID du produit</target>
+      </trans-unit>
+      <trans-unit id="893e9440f673cfc45496f87678ca03a7">
+        <source>Kit model</source>
+        <target>Modèle de kit</target>
+      </trans-unit>
+      <trans-unit id="ec53a8c4f07baed5d8825072c89799be">
+        <source>Status</source>
+        <target>Statut</target>
+      </trans-unit>
+      <trans-unit id="b6113bd359f5ca6a539969d13dd77e97">
+        <source>Last sync</source>
+        <target>Dernière synchronisation</target>
+      </trans-unit>
+      <trans-unit id="288483761175b7a2af5a023ac9de489a">
+        <source>A pack or a virtual product cannot have combinations: it cannot be a kit.</source>
+        <target>Un pack ou un produit virtuel ne peut pas avoir de déclinaisons : il ne peut pas être un kit.</target>
       </trans-unit>
     </body>
   </file>

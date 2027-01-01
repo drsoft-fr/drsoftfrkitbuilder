@@ -5,3 +5,60 @@ admin_drsoft_fr_kit_builder_kit_index:
     _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::indexAction
     _legacy_controller: AdminDrSoftFrKitBuilderKit
     _legacy_link: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_grid_search:
+  path: /
+  methods: [ POST ]
+  defaults:
+    _controller: PrestaShopBundle\Controller\Admin\CommonController::searchGridAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+    gridDefinitionFactoryServiceId: drsoft_fr.module.kit_builder.ui.admin.grid.definition.factory.kit
+    redirectRoute: admin_drsoft_fr_kit_builder_kit_index
+
+admin_drsoft_fr_kit_builder_kit_new:
+  path: /new
+  methods: [ GET ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::newAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_adopt:
+  path: /new
+  methods: [ POST ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::adoptAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_search:
+  path: /new/search
+  methods: [ POST ]
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::searchAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_edit:
+  path: /{productId}
+  methods: [ GET ]
+  requirements:
+    productId: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::editAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_parameters:
+  path: /{productId}/parameters
+  methods: [ POST ]
+  requirements:
+    productId: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::parametersAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
+
+admin_drsoft_fr_kit_builder_kit_detach:
+  path: /{productId}/detach
+  methods: [ POST ]
+  requirements:
+    productId: '\d+'
+  defaults:
+    _controller: DrSoftFr\Module\KitBuilder\UI\Admin\Controller\KitController::detachAction
+    _legacy_controller: AdminDrSoftFrKitBuilderKit
