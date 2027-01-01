@@ -214,6 +214,9 @@ composition and the difference with the current prices, and **nothing in the sho
       per-kit lock (§7.6), journaled in `sync_log` (add the plan, progress, model revision and last
       activity columns); in-place update by signature; creation; obsolete combinations deleted only when
       ticked. Every write refuses to run when multistore is enabled.
+      A product without combinations is a "standard" product: PrestaShop refuses to create
+      combinations until its type is changed to "combinations".
+- [ ] Detaching a kit is refused while a publish of this kit is running.
 - [ ] Adding and removing an option on an existing kit (§7.3), keeping combination IDs.
 - [ ] End of a publish without lost change (§7.6): kit loaded, compared, then saved with its lock
       version; component and model changes always save the kit.

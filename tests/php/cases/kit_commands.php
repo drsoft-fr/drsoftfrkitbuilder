@@ -149,12 +149,13 @@ $refused(static fn () => $change(new ChangeKitParametersCommand(10, 1, 0, [])), 
 $adopt(new AdoptKitCommand(10, 1));
 $check($kits->stored?->status() === KitStatus::New && [] === $kits->stored->parameters(), 'A product that was just attached is new, with the values of the model.');
 
-$change(new ChangeKitParametersCommand(10, 1, 0, [$code => '12.5']));
+$check($change(new ChangeKitParametersCommand(10, 1, 0, [$code => '12.5'])), 'A change is announced.');
 $check($kits->stored->parameters()[$code]->toString() === '12.5', 'The value of the kit is stored.');
 $writes = $kits->writes;
-$change(new ChangeKitParametersCommand(10, 1, 7, [$code => '12.50']));
-$check($kits->writes === $writes, 'The same values sent again succeed, and write nothing.');
+$changed = $change(new ChangeKitParametersCommand(10, 1, 7, [$code => '12.50']));
+$check(!$changed && $kits->writes === $writes, 'The same values sent again succeed, and write nothing.');
 $refused(static fn () => $change(new ChangeKitParametersCommand(10, 1, 7, [$code => '13'])), KitChangedException::class, 'Old version.');
+$refused(static fn () => $change(new ChangeKitParametersCommand(10, 1, 7, [$code => '12.5', 'DELETED' => '5'])), KitChangedException::class, 'Parameter deleted from the model since.');
 $refused(static fn () => $change(new ChangeKitParametersCommand(10, 2, 0, [$code => '13'])), KitChangedException::class, 'Attached to another model since.');
 
 foreach (['', 'abc', '1e3', '1.1234567', '100000000000000', '99999999999999999999'] as $text) {

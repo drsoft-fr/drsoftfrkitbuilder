@@ -636,6 +636,7 @@ deduplicated per request.
 
 Errors are logged through PrestaShop's logger with the kit, model and option set, and the
 `sync_log` ID as correlation ID, so one publish can be followed from the kit page to the logs.
+Attaching a product, changing its parameters and detaching it are logged there too, with the employee.
 Every publish, resync and rollback has a `sync_log` entry (who, when, trigger, result, previous
 values): that is the audit trail. A failed publish leaves its entry *failed* with the error and the
 previous values, from which the kit can be restored (§7.5).

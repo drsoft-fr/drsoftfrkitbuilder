@@ -51,7 +51,7 @@
                             <small class="form-text">{{ 'Only the first %count% products are shown: type more letters.'|trans({'%count%': searchLimit}) }}</small>
                         {% endif %}
                     </fieldset>
-                {% elseif search %}
+                {% elseif search is not empty %}
                     <p>{{ 'No result'|trans }}</p>
                 {% endif %}
 

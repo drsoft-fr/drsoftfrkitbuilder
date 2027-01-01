@@ -31,6 +31,8 @@ final class ChangeKitParametersCommandHandler
     }
 
     /**
+     * @return bool False when the kit already had these values: nothing was written
+     *
      * @throws MultistoreEnabledException
      * @throws KitNotFoundException
      * @throws DamagedKitException
@@ -40,7 +42,7 @@ final class ChangeKitParametersCommandHandler
      * @throws InvalidKitParametersException
      * @throws KitBusyException
      */
-    public function __invoke(ChangeKitParametersCommand $command): void
+    public function __invoke(ChangeKitParametersCommand $command): bool
     {
         if ($this->multistore->isEnabled()) {
             throw MultistoreEnabledException::create();
@@ -55,16 +57,27 @@ final class ChangeKitParametersCommandHandler
 
         $model = $this->models->find($kit->modelId) ?? throw ModelNotFoundException::forModel($kit->modelId);
 
-        // The same values sent twice (double click, lost answer) succeed, whatever version was read.
-        if (!$kit->changeParameters($this->parameters($model, $command->parameters))) {
-            return;
+        $isOutdated = $kit->lockVersion !== $command->lockVersion;
+
+        try {
+            $parameters = $this->parameters($model, $command->parameters);
+        } catch (InvalidKitParametersException $e) {
+            // The model may have lost a parameter since: the values are not what is wrong.
+            throw $isOutdated ? KitChangedException::forProduct($command->productId) : $e;
         }
 
-        if ($kit->lockVersion !== $command->lockVersion) {
+        // The same values sent twice (double click, lost answer) succeed, whatever version was read.
+        if (!$kit->changeParameters($parameters)) {
+            return false;
+        }
+
+        if ($isOutdated) {
             throw KitChangedException::forProduct($command->productId);
         }
 
         $this->kits->save($kit);
+
+        return true;
     }
 
     /**

@@ -119,6 +119,7 @@ final class KitController extends FrameworkBundleAdminController
 
         try {
             ($this->adopt)(new AdoptKitCommand($productId, $modelId));
+            $this->log(sprintf('kit attached to the model %d', $modelId), $productId);
             $this->addFlash('success', $this->translate('The product is attached to the kit model. Nothing has changed in the shop.'));
         } catch (ProductAlreadyKitException $e) {
             // Also the answer to a double click: the page of the kit shows what is stored.
@@ -147,18 +148,19 @@ final class KitController extends FrameworkBundleAdminController
     {
         $texts = $this->parameterTexts($request);
         $lockVersion = (int) $this->text($request, 'lockVersion');
+        // An empty field means the value of the model. French keyboards give a comma.
+        $parameters = array_map(
+            static fn (string $text): string => str_replace(',', '.', $text),
+            array_filter($texts, static fn (string $text): bool => '' !== $text)
+        );
 
         try {
-            ($this->changeParameters)(new ChangeKitParametersCommand(
-                $productId,
-                (int) $this->text($request, 'model'),
-                $lockVersion,
-                // An empty field means the value of the model. French keyboards give a comma.
-                array_map(
-                    static fn (string $text): string => str_replace(',', '.', $text),
-                    array_filter($texts, static fn (string $text): bool => '' !== $text)
-                )
-            ));
+            $command = new ChangeKitParametersCommand($productId, (int) $this->text($request, 'model'), $lockVersion, $parameters);
+
+            if (($this->changeParameters)($command)) {
+                $this->log('kit parameters changed: ' . json_encode($parameters, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT), $productId);
+            }
+
             $this->addFlash('success', $this->translate('The parameters were saved. Nothing has changed in the shop.'));
         } catch (InvalidKitParametersException $e) {
             return $this->renderEdit($productId, $e, $texts, $lockVersion);
@@ -176,7 +178,7 @@ final class KitController extends FrameworkBundleAdminController
     {
         try {
             ($this->detach)(new DetachKitCommand($productId));
-            PrestaShopLogger::addLog('drsoftfrkitbuilder - kit detached', 1, null, 'Product', $productId, true, $this->employeeId());
+            $this->log('kit detached', $productId);
             $this->addFlash('success', $this->translate('The product is detached. Its combinations stay as they are.'));
         } catch (DomainException|ApplicationException $e) {
             $this->addFlash('error', $this->errorMessage($e));
@@ -279,6 +281,14 @@ final class KitController extends FrameworkBundleAdminController
     private function productUrl(int $productId): string
     {
         return Context::getContext()->link->getAdminLink('AdminProducts', true, ['id_product' => $productId, 'updateproduct' => 1]);
+    }
+
+    /**
+     * Who did what on a kit: its row only keeps the last values, and detaching deletes it.
+     */
+    private function log(string $action, int $productId): void
+    {
+        PrestaShopLogger::addLog('drsoftfrkitbuilder - ' . $action, 1, null, 'Product', $productId, true, $this->employeeId());
     }
 
     private function errorMessage(DomainException|ApplicationException $e): string
